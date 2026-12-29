@@ -7,7 +7,11 @@
 
 ## Ce que fait Havi
 
-- **Salons :** créer, renommer, déplacer, verrouiller et supprimer des salons textuels, vocaux et d'annonces, et créer des catégories.
+- **Modèles prêts :** communauté, jeux vidéo, entre amis, études, groupe de foi, et boutique ou projet. Havi ajoute les rôles, catégories et salons, avec les bonnes permissions, sans toucher à ce que tu as déjà.
+- **Salons :** créer, modifier et supprimer des salons textuels, vocaux, d'annonces, de forum et de conférence, et des catégories.
+- **Accès :** choisir qui voit et utilise chaque salon avec des mots simples, ou régler chaque permission pour chaque rôle.
+- **Rôles :** créer, modifier, donner et retirer des rôles, à partir de membre, modérateur ou admin.
+- **Protection :** suspendre les invitations pendant un raid, écarter les comptes trop récents, expulser les bots que le propriétaire n'a pas ajoutés, ou tout activer d'un seul bouton.
 - **Salons temporaires :** créer un salon, ou transformer un salon existant, pour qu'il se verrouille ou se supprime tout seul au moment choisi.
 - **Annonces :** écrire un message, voir l'aperçu et le publier, avec ou sans notification.
 - **Modération :** avertir, exclure temporairement, expulser, bannir et effacer des messages, avec un historique de chaque cas et un salon de journal facultatif.
@@ -19,16 +23,19 @@ Le tableau de bord existe en français et en anglais, fonctionne sur téléphone
 
 ![Les salons dans le tableau de bord](docs/channels-fr.png)
 
-## Bientôt
+## Commencer avec Havi
 
-Ces fonctions sont en cours de création et **ne sont pas encore disponibles** :
+Si quelqu'un t'a envoyé le lien d'invitation de Havi, voici tout ce qu'il te faut :
 
-- Un seul Havi que tout le monde peut ajouter à son serveur. Pour l'instant, chaque copie de Havi ne s'occupe que des serveurs de son propriétaire.
-- Des modèles de serveur prêts à l'emploi, par exemple communauté, jeux vidéo et études.
-- Les forums et salons de conférence, les rôles, et des choix simples pour décider qui voit et utilise chaque salon.
-- Une protection contre les raids, les comptes tout neufs et les bots indésirables.
+1. Dans Discord, crée ton serveur si tu n'en as pas encore.
+2. Ouvre le lien d'invitation, choisis ton serveur et accepte **Administrateur**.
+3. Dans **Paramètres du serveur, Rôles**, place le rôle de Havi tout en haut.
+4. Écris `/dashboard` dans ton serveur, puis ouvre le lien privé que Havi te donne.
+5. Sous **Modèles prêts**, choisis un modèle. Ouvre ensuite **Protection** et appuie sur **Sécuriser mon serveur**.
 
-## Installer ton propre Havi
+Chacun ne voit que les serveurs dont il est propriétaire ou admin.
+
+## Faire tourner ton propre Havi
 
 Tout se passe dans le navigateur. Ces étapes utilisent [Railway](https://railway.com) pour garder Havi en ligne. Vérifie d'abord ses prix et son offre gratuite : Havi s'arrête quand le crédit est épuisé.
 
@@ -40,7 +47,15 @@ Tout se passe dans le navigateur. Ces étapes utilisent [Railway](https://railwa
 6. **Obtiens une adresse.** Dans les **Settings** du service, sous **Networking**, appuie sur **Generate Domain**.
 7. **Invite Havi.** Déploie les changements, puis ouvre le lien d'invitation affiché dans les journaux de déploiement (deploy logs) du service. Accepte **Administrateur**, qui permet à Havi de voir les salons cachés.
 8. **Monte son rôle.** Dans Discord, ouvre **Paramètres du serveur, Rôles** et place le rôle de Havi au-dessus des membres qu'il doit modérer.
-9. **Ouvre le tableau de bord.** Écris `dashboard` à Havi en message privé.
+9. **Laisse-le voir qui arrive.** Sur la page **Bot** du portail développeur, active **Server Members Intent**, enregistre, puis redémarre le service dans Railway. La protection contre les raids, les nouveaux comptes et les bots indésirables en a besoin.
+10. **Ouvre le tableau de bord.** Écris `/dashboard` dans ton serveur.
+
+Facultatif :
+
+- **Connexion avec Discord :** sur la page **OAuth2** du portail développeur, ajoute la redirection `https://ton-adresse/auth/callback`, copie le client secret et ajoute-le dans Railway sous le nom `DISCORD_CLIENT_SECRET`.
+- **Garder Havi pour toi :** ajoute la variable `HAVI_PRIVATE` avec la valeur `1`. Havi ne s'occupe alors que de tes serveurs.
+
+Discord demande qu'un bot soit vérifié pour rejoindre plus de 100 serveurs.
 
 N'utilise chaque jeton qu'à un seul endroit. Avec deux copies sur le même jeton, tout arrive deux fois.
 
@@ -55,15 +70,16 @@ Installe la version LTS de [Node.js](https://nodejs.org) et télécharge ce dép
 
 ### Tableau de bord
 
-Écris `dashboard` à Havi en message privé. Il répond avec un lien privé qui fonctionne une seule fois, pendant 10 minutes. Seul le propriétaire du serveur en reçoit un. Tu restes connecté pendant 30 jours, et les **Réglages** ont un bouton pour te déconnecter partout.
+Utilise `/dashboard` dans ton serveur, ou écris `dashboard` à Havi en message privé. Tu reçois un lien privé qui fonctionne une seule fois, pendant 10 minutes. Seuls le propriétaire et les admins d'un serveur en reçoivent un. Tu restes connecté pendant 30 jours, et les **Réglages** ont un bouton pour te déconnecter partout.
 
 ### Messages privés
 
-Havi écrit en premier au propriétaire du serveur, pour apparaître dans ses messages. Il n'obéit qu'au propriétaire et demande une confirmation avant de supprimer, publier ou sanctionner. Il répond en anglais, sauf si tu utilises l'assistant IA.
+Havi écrit en premier au propriétaire du serveur, pour apparaître dans ses messages. Il obéit au propriétaire et aux admins, chacun pour ses serveurs, et demande une confirmation avant de supprimer, publier ou sanctionner. Il répond en anglais, sauf si tu utilises l'assistant IA.
 
 | Écris | Havi va |
 | --- | --- |
 | `aide` | Montrer tout ce que tu peux écrire |
+| `servers`, `server 2` | Lister tes serveurs, et passer au deuxième |
 | `salons` | Lister tes salons |
 | `créer 🎬 soirée film` | Créer un salon |
 | `temp 🎂 24h anniversaire` | Créer un salon qui se verrouille après 24 heures |
@@ -78,6 +94,7 @@ Havi écrit en premier au propriétaire du serveur, pour apparaître dans ses me
 
 | Commande | Ce qu'elle fait |
 | --- | --- |
+| `/dashboard` | Donne au propriétaire ou à un admin un lien privé vers le tableau de bord |
 | `/channel` | Salons : `create` (créer), `rename` (renommer), `topic` (sujet), `move` (déplacer), `lock` (verrouiller), `unlock` (déverrouiller), `delete` (supprimer) |
 | `/temp` | `create` crée un salon temporaire, `convert` transforme un salon existant, `keep` annule le minuteur |
 | `/category create` | Crée une catégorie |
@@ -90,13 +107,14 @@ Chaque commande demande la permission Discord correspondante.
 
 ### Assistant IA
 
-Dans le tableau de bord, sous **Réglages**, ajoute une clé API Anthropic. Anthropic facture l'utilisation sur ton compte, alors fixe une limite de dépenses chez eux. Ce que tu écris, et les détails du serveur nécessaires pour répondre (noms et sujets des salons, réglages AutoMod, cas de modération, membres dont tu parles), sont envoyés à Anthropic. Les messages des membres ne le sont pas.
+La personne qui fait tourner Havi peut ajouter une clé API Anthropic dans le tableau de bord, sous **Réglages**. L'assistant ne répond alors qu'à elle. Anthropic facture l'utilisation sur ton compte, alors fixe une limite de dépenses chez eux. Ce que tu écris, et les détails du serveur nécessaires pour répondre (noms et sujets des salons, réglages AutoMod, cas de modération, membres dont tu parles), sont envoyés à Anthropic. Les messages des membres ne le sont pas.
 
 ## Bon à savoir
 
-- Havi nomme les salons `├・emoji・nom-du-salon`, par exemple `├・🎬・soirée-film`.
+- Les noms de salons ressemblent à `🎬・soirée-film`. Chaque serveur peut choisir un autre style sous **Modèles prêts**. Le premier serveur de la personne qui fait tourner Havi commence avec `├・🎬・soirée-film`.
+- Pour chaque serveur, Havi garde ses réglages, les minuteurs des salons et l'historique de modération. Il efface les réglages et l'historique quand on le retire du serveur.
 - Les salons temporaires se verrouillent par défaut, ce qui garde leurs messages. Les salons vocaux ne peuvent être que supprimés. Si Havi est éteint au moment prévu, il les ferme à son prochain démarrage.
-- Les salons d'annonces demandent le mode Communauté, dans les paramètres du serveur.
+- Les salons d'annonces, de forum et de conférence demandent le mode Communauté, dans les paramètres du serveur.
 - Discord n'autorise que quelques changements de nom ou de sujet par salon toutes les 10 minutes.
 - **Mises à jour :** Railway installe ce qui se trouve dans le dépôt que tu as relié. Si c'est ta propre copie, appuie sur **Sync fork** sur GitHub pour recevoir les nouvelles versions. Sur un ordinateur, Havi se met à jour tout seul.
 - **Si ton jeton fuite :** Havi est administrateur, donc le jeton permettrait de contrôler ton serveur. Appuie sur **Reset Token** dans le portail développeur, puis remplace `DISCORD_TOKEN` dans Railway, ou dans le fichier `.env` sur un ordinateur.

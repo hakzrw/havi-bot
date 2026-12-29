@@ -6,6 +6,7 @@ import path from 'node:path';
 import test, { after, before } from 'node:test';
 import { startDashboard } from '../src/dashboard.js';
 import { Assistant } from '../src/assistant.js';
+import { Managers } from '../src/managers.js';
 import { JsonFile } from '../src/json-file.js';
 import { TempStore } from '../src/store.js';
 import { ChannelType, fakeClient } from './fake-client.js';
@@ -15,6 +16,9 @@ const { client, guild } = fakeClient();
 const store = new TempStore(path.join(dir, 't.json'));
 const ctx = { store, cases: new JsonFile(path.join(dir, 'c.json'), []), settings: new JsonFile(path.join(dir, 's.json'), {}), assistant: new Assistant(), serves: () => true };
 let origin; let cookie; let link;
+
+ctx.managers = new Managers(client, ctx);
+ctx.settings.data._home = guild.id;
 
 before(async () => {
   link = await startDashboard({ client, ctx, invite: () => 'https://discord.com/invite', saveKey: () => {}, updates: { version: '1.0.0', on: true, check: async () => null }, dataDir: dir, port: 0 });

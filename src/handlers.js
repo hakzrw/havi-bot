@@ -5,7 +5,10 @@ import {
 import { ACTIONS, clearMessages, moderate } from './moderation.js';
 import { formatName, parseName, UserError } from './names.js';
 
-export const TYPES = { text: ChannelType.GuildText, voice: ChannelType.GuildVoice, announcement: ChannelType.GuildAnnouncement };
+export const TYPES = { text: ChannelType.GuildText, voice: ChannelType.GuildVoice, announcement: ChannelType.GuildAnnouncement, forum: ChannelType.GuildForum, stage: ChannelType.GuildStageVoice };
+const VOICE = new Set([ChannelType.GuildVoice, ChannelType.GuildStageVoice]);
+// The home server uses ├・emoji・name. Other servers start with emoji・name and can choose.
+export const styleOf = (guild, settings) => settings?.data[guild.id]?.style ?? (!settings || settings.data._home === guild.id ? 'haven' : 'simple');
 const LOCKED = { SendMessages: false, SendMessagesInThreads: false, CreatePublicThreads: false };
 const UNLOCKED = { SendMessages: null, SendMessagesInThreads: null, CreatePublicThreads: null };
 const stamp = (ms, style = 'F') => `<t:${Math.floor(ms / 1000)}:${style}>`;
@@ -24,9 +27,9 @@ function requireAccess(i, channel, permission = P.ManageChannels) {
 }
 
 // Shared by the slash commands and the dashboard.
-export async function createChannel(guild, { emoji, name, type, category, topic, isPrivate, creatorId, reason }) {
-  const options = { name: formatName(emoji, name), type, parent: category?.id, reason };
-  if (topic && type !== ChannelType.GuildVoice) options.topic = topic;
+export async function createChannel(guild, { emoji, name, type, category, topic, isPrivate, creatorId, reason, style = 'haven', extra = {} }) {
+  const options = { ...extra, name: formatName(emoji, name, style, VOICE.has(type)), type, parent: category?.id, reason };
+  if (topic && !VOICE.has(type)) options.topic = topic;
   if (isPrivate) {
     options.permissionOverwrites = [
       { id: guild.roles.everyone.id, deny: [P.ViewChannel] },
@@ -53,13 +56,14 @@ export async function unlockChannel(channel) {
 
 export async function startTimer(channel, store, expiresAt, action) {
   store.set(channel.id, { expiresAt, action });
+  if (!channel.send) return; // forums have no messages of their own
   await channel.send(`⏳ This channel is open until ${stamp(expiresAt)} (${stamp(expiresAt, 'R')}).`)
     .catch((e) => console.error('Could not post the closing time:', e.message));
 }
 
 // Gives a channel that already exists a closing time, or changes the one it has.
 export async function makeTemporary(channel, store, expiresAt, action) {
-  if (action === 'lock' && channel.type === ChannelType.GuildVoice) throw new UserError('A voice channel can only be deleted when the time is up, not locked.', 'voice_lock');
+  if (action === 'lock' && VOICE.has(channel.type)) throw new UserError('A voice channel can only be deleted when the time is up, not locked.', 'voice_lock');
   if (channel.manageable === false) throw new UserError("I can't manage that channel, so I couldn't close it. Give my role access to it first.", 'no_access');
   // Discord never lets these two be deleted, so the timer would fail at the end.
   if (action === 'delete' && [channel.guild.rulesChannelId, channel.guild.publicUpdatesChannelId].includes(channel.id)) {
@@ -68,7 +72,7 @@ export async function makeTemporary(channel, store, expiresAt, action) {
   await startTimer(channel, store, expiresAt, action);
 }
 
-function createFromCommand(i, type) {
+function createFromCommand(i, type, ctx) {
   const category = i.options.getChannel('category');
   if (category) requireAccess(i, category);
   return createChannel(i.guild, {
@@ -76,21 +80,22 @@ function createFromCommand(i, type) {
     name: i.options.getString('name', true),
     topic: i.options.getString('topic'),
     isPrivate: i.options.getBoolean('private') ?? false,
-    type, category, creatorId: i.user.id, reason: `Requested by ${i.user.tag}`,
+    type, category, style: styleOf(i.guild, ctx?.settings), creatorId: i.user.id, reason: `Requested by ${i.user.tag}`,
   });
 }
 
 const channelActions = {
-  async create(i) {
-    const channel = await createFromCommand(i, TYPES[i.options.getString('type') ?? 'text']);
+  async create(i, store, ctx) {
+    const channel = await createFromCommand(i, TYPES[i.options.getString('type') ?? 'text'], ctx);
     await i.editReply(`Created ${channel}.`);
   },
-  async rename(i) {
+  async rename(i, store, ctx) {
     const channel = i.options.getChannel('channel', true);
     requireAccess(i, channel);
     const emoji = i.options.getString('emoji') ?? parseName(channel.name).emoji;
-    if (!emoji) throw new UserError('That channel has no emoji yet, so please fill in the emoji option too.');
-    await channel.setName(formatName(emoji, i.options.getString('name', true)));
+    const style = styleOf(i.guild, ctx?.settings);
+    if (!emoji && style !== 'plain') throw new UserError('That channel has no emoji yet, so please fill in the emoji option too.');
+    await channel.setName(formatName(emoji ?? '', i.options.getString('name', true), style, VOICE.has(channel.type)));
     await i.editReply(`Renamed it to ${channel}.`);
   },
   async topic(i) {
@@ -147,8 +152,8 @@ const channelActions = {
 };
 
 const tempActions = {
-  async create(i, store) {
-    const channel = await createFromCommand(i, ChannelType.GuildText);
+  async create(i, store, ctx) {
+    const channel = await createFromCommand(i, ChannelType.GuildText, ctx);
     const action = i.options.getString('ending') ?? 'lock';
     const expiresAt = Date.now() + i.options.getInteger('hours', true) * 3_600_000;
     const ending = action === 'delete' ? 'be deleted with its messages' : 'be locked, and its messages will stay';
@@ -235,7 +240,7 @@ export function explain(error) {
   return 'Something went wrong. The details are in the window where the bot is running.';
 }
 
-const permissionFor = (name) => ACTIONS[name]?.permission ?? { announce: P.ManageGuild, clear: P.ManageMessages, cases: P.ModerateMembers }[name] ?? P.ManageChannels;
+const permissionFor = (name) => ACTIONS[name]?.permission ?? { announce: P.ManageGuild, clear: P.ManageMessages, cases: P.ModerateMembers, dashboard: P.Administrator }[name] ?? P.ManageChannels;
 
 export async function handle(i, store, ctx = {}) {
   const isAnnounce = i.isModalSubmit() && i.customId.startsWith('announce:');
@@ -249,11 +254,13 @@ export async function handle(i, store, ctx = {}) {
     }
     await i.deferReply({ flags: MessageFlags.Ephemeral });
     if (isAnnounce) await submitAnnouncement(i);
-    else if (i.commandName === 'channel') await channelActions[i.options.getSubcommand()](i);
-    else if (i.commandName === 'temp') await tempActions[i.options.getSubcommand()](i, store);
+    else if (i.commandName === 'channel') await channelActions[i.options.getSubcommand()](i, store, ctx);
+    else if (i.commandName === 'temp') await tempActions[i.options.getSubcommand()](i, store, ctx);
     else if (i.commandName === 'category') {
       const category = await i.guild.channels.create({ name: i.options.getString('name', true), type: ChannelType.GuildCategory });
       await i.editReply(`Created the category **${category.name}**.`);
+    } else if (i.commandName === 'dashboard') {
+      await i.editReply(ctx.publicUrl ? { content: `Here is your private link. It works once, for 10 minutes.\n${ctx.publicUrl}/login#${ctx.sessions.createLink(i.user.id)}`, flags: MessageFlags.SuppressEmbeds } : 'The dashboard is open on the computer where I run.');
     } else await moderationCommand(i, ctx);
   } catch (error) {
     const content = explain(error);
@@ -269,11 +276,12 @@ export async function closeExpired(client, store) {
       if (item.action === 'delete') await channel.delete('Temporary channel ended');
       else {
         await lockChannel(channel);
-        await channel.send('🔒 This channel is now closed. Thank you, everyone!').catch(() => {});
+        await channel.send?.('🔒 This channel is now closed. Thank you, everyone!')?.catch(() => {});
       }
       store.remove(id);
     } catch (error) {
-      if (error.code === 10003) store.remove(id); // someone already deleted it
+      // Someone already deleted it, or Havi is no longer in that server.
+      if (error.code === 10003 || (error.code === 50001 && !client.channels.cache?.has(id))) store.remove(id);
       else console.error(`Could not close channel ${id}, will try again:`, error.message);
     }
   }

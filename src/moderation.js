@@ -10,7 +10,7 @@ export const ACTIONS = {
   unban: { permission: P.BanMembers, past: 'unbanned' },
 };
 const MAX_MINUTES = 28 * 24 * 60;
-const MAX_CASES = 5000;
+const MAX_CASES = 2000;
 
 const nobody = { parse: [] };
 
@@ -54,9 +54,10 @@ export async function moderate(guild, { action, userId, minutes, reason, deleteH
   if (action === 'unban') await guild.members.unban(userId, audit);
   if (['warn', 'timeout'].includes(action)) told = await tell();
 
-  const entry = { id: (cases.data.at(-1)?.id ?? 0) + 1, guildId: guild.id, action, userId, userName: user.username, by: by.name, reason: why, at: Date.now(), ...(action === 'timeout' ? { minutes } : {}) };
+  const entry = { id: (cases.data.findLast((c) => c.guildId === guild.id)?.id ?? 0) + 1, guildId: guild.id, action, userId, userName: user.username, by: by.name, reason: why, at: Date.now(), ...(action === 'timeout' ? { minutes } : {}) };
   cases.data.push(entry);
-  if (cases.data.length > MAX_CASES) cases.data.splice(0, cases.data.length - MAX_CASES);
+  // Each server keeps its latest cases.
+  if (cases.data.filter((c) => c.guildId === guild.id).length > MAX_CASES) cases.data.splice(cases.data.findIndex((c) => c.guildId === guild.id), 1);
   cases.save();
   await log(guild, settings, `**Case ${entry.id}** · ${user.username} (<@${userId}>) was ${rule.past}${entry.minutes ? ` for ${entry.minutes} minutes` : ''} by ${by.name}.\nReason: ${why}`);
   return { entry, told, past: rule.past };

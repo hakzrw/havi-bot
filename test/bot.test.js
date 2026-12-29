@@ -65,7 +65,7 @@ test('names follow the server format', () => {
 });
 
 test('command definitions pass validation', () => {
-  assert.deepEqual(commands.map((c) => c.toJSON().name), ['channel', 'temp', 'category', 'announce', 'warn', 'timeout', 'untimeout', 'kick', 'ban', 'unban', 'clear', 'cases']);
+  assert.deepEqual(commands.map((c) => c.toJSON().name), ['dashboard', 'channel', 'temp', 'category', 'announce', 'warn', 'timeout', 'untimeout', 'kick', 'ban', 'unban', 'clear', 'cases']);
 });
 
 test('create formats the name and private hides it', async () => {

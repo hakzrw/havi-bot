@@ -7,7 +7,11 @@
 
 ## What Havi does
 
-- **Channels:** create, rename, move, lock and delete text, voice and announcement channels, and create categories.
+- **Ready-made setups:** community, gaming, friends, study, faith group, and shop or project. Havi adds the roles, categories and channels, with the right permissions, and leaves what you already have alone.
+- **Channels:** create, edit and delete text, voice, announcement, forum and stage channels, and categories.
+- **Access:** choose who can see and use each channel in plain words, or set every permission for each role.
+- **Roles:** create, edit, give and take away roles, starting from member, moderator or admin.
+- **Protection:** pause invites during a raid, keep out accounts that are too new, remove bots the owner didn't add, or turn it all on with one button.
 - **Temporary channels:** make a new channel, or turn an existing one, into one that locks or deletes itself at the time you choose.
 - **Announcements:** write a message, see a preview, and post it with or without a ping.
 - **Moderation:** warn, time out, kick, ban and clear messages, with a history of every case and an optional log channel.
@@ -19,16 +23,19 @@ The dashboard is in English and French, works on phones, and has a dark theme.
 
 ![Channels in the dashboard](docs/channels.png)
 
-## Coming next
+## Start with Havi
 
-These are being built and are **not available yet**:
+If someone sent you Havi's invite link, this is all you need:
 
-- One Havi that anyone can add to their server. For now, each copy of Havi serves only its owner's servers.
-- Ready-made server setups, such as community, gaming and study.
-- Forum and stage channels, roles, and simple choices for who can see and use each channel.
-- Protection against raids, new throwaway accounts and unwanted bots.
+1. In Discord, create your server if you don't have one yet.
+2. Open the invite link, choose your server and approve **Administrator**.
+3. In **Server Settings, Roles**, drag Havi's role to the top.
+4. Write `/dashboard` in your server, and open the private link Havi gives you.
+5. Under **Ready-made setups**, pick one. Then open **Protection** and press **Secure my server**.
 
-## Set up your own Havi
+Each person sees only the servers where they are the owner or an admin.
+
+## Run your own Havi
 
 Everything happens in the browser. These steps use [Railway](https://railway.com) to keep Havi online. Check its current prices and free allowance first: Havi stops when the allowance runs out.
 
@@ -40,7 +47,15 @@ Everything happens in the browser. These steps use [Railway](https://railway.com
 6. **Get an address.** In the service **Settings**, under **Networking**, press **Generate Domain**.
 7. **Invite Havi.** Deploy the changes, then open the invite link in the service's deploy logs. Approve **Administrator**, which lets Havi see hidden channels.
 8. **Raise its role.** In Discord, open **Server Settings, Roles** and drag Havi's role above the members it should moderate.
-9. **Open the dashboard.** Write `dashboard` to Havi in a direct message.
+9. **Let it see who joins.** On the **Bot** page of the Developer Portal, turn on **Server Members Intent**, save, and restart the service in Railway. The protection against raids, new accounts and unwanted bots needs it.
+10. **Open the dashboard.** Write `/dashboard` in your server.
+
+Optional:
+
+- **Sign in with Discord:** on the **OAuth2** page of the Developer Portal, add the redirect `https://your-address/auth/callback`, copy the client secret, and add it in Railway as `DISCORD_CLIENT_SECRET`.
+- **Keep Havi to yourself:** add the variable `HAVI_PRIVATE` with the value `1`. Havi then serves only your own servers.
+
+Discord asks a bot to be verified before it can join more than 100 servers.
 
 Run each bot token in one place only. With two copies on the same token, everything happens twice.
 
@@ -55,15 +70,16 @@ Install the LTS version of [Node.js](https://nodejs.org) and download this repos
 
 ### Dashboard
 
-Write `dashboard` to Havi in a direct message. It answers with a private link that works once, for 10 minutes. Only the server owner gets one. You stay signed in for 30 days, and **Settings** has a button to sign out everywhere.
+Use `/dashboard` in your server, or write `dashboard` to Havi in a direct message. You get a private link that works once, for 10 minutes. Only the owner and admins of a server get one. You stay signed in for 30 days, and **Settings** has a button to sign out everywhere.
 
 ### Direct messages
 
-Havi writes to the server owner first, so it shows up in your messages. It obeys only the owner, and asks you to confirm before it deletes, posts or punishes.
+Havi writes to the server owner first, so it shows up in their messages. It obeys the owner and admins, each for their own servers, and asks you to confirm before it deletes, posts or punishes.
 
 | Write | Havi will |
 | --- | --- |
 | `help` | List everything you can write |
+| `servers`, `server 2` | List your servers, and switch to the second one |
 | `channels` | List your channels |
 | `create 🎬 movie night` | Create a channel |
 | `temp 🎂 24h birthday` | Create a channel that locks after 24 hours |
@@ -78,6 +94,7 @@ Havi writes to the server owner first, so it shows up in your messages. It obeys
 
 | Command | What it does |
 | --- | --- |
+| `/dashboard` | Gives the owner or an admin a private link to the dashboard |
 | `/channel` | `create`, `rename`, `topic`, `move`, `lock`, `unlock`, `delete` |
 | `/temp` | `create` a temporary channel, `convert` an existing one, or `keep` one open |
 | `/category create` | Creates a category |
@@ -90,13 +107,14 @@ Each command needs the matching Discord permission.
 
 ### AI helper
 
-In the dashboard, under **Settings**, add an Anthropic API key. Anthropic charges your account for use, so set a spending limit there. What you write, and the server details needed to answer (channel names, topics, AutoMod settings, moderation cases, members you ask about), are sent to Anthropic. Members' messages are not.
+The person who runs Havi can add an Anthropic API key in the dashboard, under **Settings**. The helper then answers only that person. Anthropic charges your account for use, so set a spending limit there. What you write, and the server details needed to answer (channel names, topics, AutoMod settings, moderation cases, members you ask about), are sent to Anthropic. Members' messages are not.
 
 ## Good to know
 
-- Havi names channels `├・emoji・channel-name`, for example `├・🎬・movie-night`.
+- Channel names look like `🎬・movie-night`. Each server can choose another style under **Ready-made setups**. The first server of the person who runs Havi starts with `├・🎬・movie-night`.
+- For each server, Havi keeps its settings, channel timers and moderation history. It deletes the settings and history when it is removed from the server.
 - Temporary channels lock by default, which keeps their messages. Voice channels can only be deleted. If Havi is off when the time comes, it closes them when it next starts.
-- Announcement channels need Community, in your server settings.
+- Announcement, forum and stage channels need Community, in your server settings.
 - Discord allows only a couple of name or topic changes per channel every 10 minutes.
 - **Updates:** Railway installs what is in the repository you connected. If that is your own copy, press **Sync fork** on GitHub to get new versions. On a computer, Havi updates itself.
 - **If your token leaks:** Havi is an administrator, so the token could be used to control your server. Press **Reset Token** in the Developer Portal, then replace `DISCORD_TOKEN` in Railway, or in the `.env` file on a computer.

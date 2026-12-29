@@ -1,6 +1,6 @@
 import { ChannelType, InteractionContextType, PermissionFlagsBits as P, SlashCommandBuilder } from 'discord.js';
 
-const MANAGED = [ChannelType.GuildText, ChannelType.GuildVoice, ChannelType.GuildAnnouncement];
+const MANAGED = [ChannelType.GuildText, ChannelType.GuildVoice, ChannelType.GuildAnnouncement, ChannelType.GuildForum, ChannelType.GuildStageVoice];
 const TEXT = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
 
 const nameOpt = (o) => o.setName('name').setDescription('Channel name, such as movie night').setRequired(true).setMaxLength(90);
@@ -23,11 +23,13 @@ const base = (name, description, permission) => new SlashCommandBuilder()
   .setContexts(InteractionContextType.Guild);
 
 export const commands = [
+  base('dashboard', 'Get a private link to set up and manage this server', P.Administrator),
+
   base('channel', 'Create and manage channels', P.ManageChannels)
     .addSubcommand((s) => s.setName('create').setDescription('Create a channel')
       .addStringOption(nameOpt).addStringOption(emojiOpt)
       .addStringOption((o) => o.setName('type').setDescription('Text if you leave this out').addChoices(
-        { name: 'Text', value: 'text' }, { name: 'Voice', value: 'voice' }, { name: 'Announcement', value: 'announcement' }))
+        { name: 'Text', value: 'text' }, { name: 'Voice', value: 'voice' }, { name: 'Announcement', value: 'announcement' }, { name: 'Forum', value: 'forum' }, { name: 'Stage', value: 'stage' }))
       .addChannelOption(categoryOpt).addStringOption(topicOpt).addBooleanOption(privateOpt))
     .addSubcommand((s) => s.setName('rename').setDescription('Rename a channel')
       .addChannelOption(channelOpt(MANAGED)).addStringOption(nameOpt)

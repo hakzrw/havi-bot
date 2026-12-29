@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { ButtonStyle } from 'discord.js';
+import { Managers } from '../src/managers.js';
 import { Assistant, TOOL_ACTIONS, TOOLS } from '../src/assistant.js';
 import { actions } from '../src/actions.js';
 import { handleButton, handleDirectMessage } from '../src/dm.js';
@@ -20,6 +21,8 @@ function setup() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mod-'));
   const { client, guild } = fakeClient();
   const ctx = { store: new TempStore(path.join(dir, 't.json')), cases: new JsonFile(path.join(dir, 'c.json'), []), settings: new JsonFile(path.join(dir, 's.json'), {}), assistant: new Assistant(), serves: () => true };
+  ctx.managers = new Managers(client, ctx);
+  ctx.settings.data._home = guild.id;
   return { client, guild, ctx, bob: fakeMember(guild, BOB, 'bob'), owner: { id: OWNER, name: 'hakz' } };
 }
 function dm(client, ctx, userId = OWNER) {

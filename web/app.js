@@ -1,13 +1,15 @@
-import { formatName, UserError } from '/names.js';
+import { formatName, STYLES, UserError } from '/names.js';
+import { CHANNEL_PERMS, pick as word, PRESETS, ROLE_PERMS, TEMPLATES } from '/templates.js';
+import { EN as EN2, FR as FR2 } from '/text.js';
 
 const EN = {
-  upHost: 'Havi runs online. New versions install themselves a few minutes after they reach GitHub.', noVolume: 'Havi has no storage yet, so it forgets its settings, history and timers at every update. In Railway, add a volume to the havi-bot service.', signOut: 'Sign out on all devices', signTitle: 'Sign-in',signText: 'Only the server owner can sign in, with a link that Havi sends by DM.',
+  upHost: 'Havi runs online. New versions install themselves a few minutes after they reach GitHub.', noVolume: 'Havi has no storage yet, so it forgets its settings, history and timers at every update. In Railway, add a volume to the havi-bot service.', signOut: 'Sign out on all devices', signTitle: 'Sign-in',signText: 'To sign in, use /dashboard in a server you own or manage, or write dashboard to Havi. Each person sees only the servers where they are the owner or an admin.',
   upTitle: 'Updates', upText: 'Havi looks for a new version every 5 minutes, installs it and restarts by itself. Your token and data stay as they are.', upOff: 'Automatic updates aren\'t set up in this copy.', upCheck: 'Check now', upNone: 'You have the latest version.', upYes: 'Version {v} is being installed. This page reconnects by itself.', version: 'Version', e_update: 'Couldn\'t check for updates. Try again later.',
   g_protect: 'Protect', moderation: 'Moderation', automod: 'AutoMod', settings: 'Settings', hidden: 'Hidden from the bot', giveAccess: 'Give the bot full access', accessText: 'The bot needs the Administrator permission to see hidden channels and do everything on this page. The button opens Discord, where you approve it.',
   findTitle: 'Find a member', findHelp: 'Type the start of a name, or paste a user ID.', find: 'Find', noMember: 'Nobody found.', a_warn: 'Warn', a_timeout: 'Timeout', a_untimeout: 'End timeout', a_kick: 'Kick', a_ban: 'Ban', a_unban: 'Unban', reason: 'Reason (the person sees it)', minutes: 'How long', m10: '10 minutes', h1: '1 hour', d1: '1 day', d7: '1 week', wipe: 'Also delete their messages', w0: 'No', w1: 'From the last hour', w24: 'From the last day', w168: 'From the last week',
   history: 'History', noCases: 'No warnings or punishments yet.', by: 'by', notTold: 'Done, but the bot couldn\'t send them a DM about it.', timedOut: 'Timed out', banId: 'Ban by user ID',
   amHelp: 'These filters block messages before anyone sees them. They run inside Discord, so they work even when the bot is off. Admins are never blocked.', f_invites: 'Invites to other servers', f_words: 'Your blocked words', f_profanity: 'Bad language, sexual content and slurs', f_spam: 'Spam', f_mentions: 'Messages that mention more than 8 people', turnOn: 'Turn on', turnOff: 'Turn off', on: 'On', off: 'Off', taken: 'Handled by another rule', wordsHelp: 'One word per line. Use *word* to also match it inside longer words.', otherRules: 'Rules from Discord or other bots', amNone: 'The bot can\'t manage AutoMod yet. Give it full access first.',
-  logTitle: 'Log channel', logHelp: 'The bot writes each punishment and AutoMod alert there. Pick a private channel.', logNone: 'No log channel', dmTitle: 'Control the server by DM', dmText: 'Right-click the bot in your server and choose Message, then write help. It only obeys the server owner.', aiTitle: 'AI helper in DMs', aiText: 'With an Anthropic API key, you can write to the bot normally. It makes changes for you and helps you solve problems. Anthropic charges your account for use, and receives what you write plus the server details needed to answer, such as channel names and moderation cases.', aiKey: 'API key', aiSpend: 'Create a key and set a spending limit', aiOn: 'The AI helper is on.', aiRemove: 'Turn off and remove the key',
+  logTitle: 'Log channel', logHelp: 'The bot writes each punishment and AutoMod alert there. Pick a private channel.', logNone: 'No log channel', dmTitle: 'Control the server by DM', dmText: 'Right-click the bot in your server and choose Message, then write help. It obeys the owner and admins, each for their own servers.', aiTitle: 'AI helper in DMs', aiText: 'With an Anthropic API key, you can write to the bot normally. It makes changes for you and helps you solve problems. Anthropic charges your account for use, and receives what you write plus the server details needed to answer, such as channel names and moderation cases.', aiKey: 'API key', aiSpend: 'Create a key and set a spending limit', aiOn: 'The AI helper is on.', aiRemove: 'Turn off and remove the key',
   e_owner: 'Nobody can do that to the server owner.', e_self: 'That isn\'t possible for you or the bot.', e_not_member: 'That person isn\'t in the server.', e_bot_outranked: 'The bot can\'t do that to this person. They may be an admin, or their role is above the bot\'s. In Server Settings, Roles, drag the bot\'s role higher.', e_bad_minutes: 'A timeout lasts from 1 minute to 28 days.', e_no_words: 'Add at least one word first.', e_automod_taken: 'Another rule already does this, and Discord allows only one.', e_bad_key: 'Anthropic didn\'t accept that key.', e_key_check: 'Couldn\'t reach Anthropic to check the key. Try again.',
   home: 'Home', hello: 'Hello', g_channels: 'Channels', g_talk: 'Messages', allChannels: 'All channels', online: 'is online', ping: 'Ping', status: 'Server status', allGood: 'Everything is ready', allGoodText: 'The bot has every permission it needs.', notGood: 'Some permissions are missing', open: 'Open',
   statMembers: 'Members', statChannels: 'Channels', statTimers: 'Timers running', statLocked: 'Locked channels', quick: 'Quick actions', writeNews: 'Write an announcement', next: 'Closing soon', search: 'Page, action or channel', nothing: 'Nothing found.', dark: 'Dark theme', light: 'Light theme',
@@ -25,13 +27,13 @@ const EN = {
   e_rate_limit: 'Discord only allows a couple of changes per channel every 10 minutes. Try again in {n} min.', e_bot_permission: 'Discord says the bot doesn\'t have permission for that.', e_rejected: 'Discord didn\'t accept that.', e_unknown: 'Something went wrong. The details are in the bot window.', e_invalid: 'That didn\'t work.',
 };
 const FR = {
-  upHost: 'Havi tourne en ligne. Les nouvelles versions s\'installent toutes seules quelques minutes après leur arrivée sur GitHub.', noVolume: 'Havi n\'a pas encore de stockage, donc il oublie ses réglages, son historique et ses minuteurs à chaque mise à jour. Dans Railway, ajoute un volume au service havi-bot.', signOut: 'Se déconnecter partout', signTitle: 'Connexion', signText: 'Seul le propriétaire du serveur peut se connecter, avec un lien que Havi envoie en message privé.',
+  upHost: 'Havi tourne en ligne. Les nouvelles versions s\'installent toutes seules quelques minutes après leur arrivée sur GitHub.', noVolume: 'Havi n\'a pas encore de stockage, donc il oublie ses réglages, son historique et ses minuteurs à chaque mise à jour. Dans Railway, ajoute un volume au service havi-bot.', signOut: 'Se déconnecter partout', signTitle: 'Connexion', signText: 'Pour te connecter, utilise /dashboard sur un serveur que tu possèdes ou gères, ou écris dashboard à Havi. Chacun ne voit que les serveurs dont il est propriétaire ou admin.',
   upTitle: 'Mises à jour', upText: 'Havi cherche une nouvelle version toutes les 5 minutes, l\'installe et redémarre tout seul. Ton token et tes données ne changent pas.', upOff: 'Les mises à jour automatiques ne sont pas configurées dans cette copie.', upCheck: 'Vérifier maintenant', upNone: 'Tu as la dernière version.', upYes: 'La version {v} s\'installe. Cette page se reconnecte toute seule.', version: 'Version', e_update: 'Impossible de vérifier les mises à jour. Réessaie plus tard.',
   g_protect: 'Protection', moderation: 'Modération', automod: 'AutoMod', settings: 'Réglages', hidden: 'Caché au bot', giveAccess: 'Donner l\'accès complet au bot', accessText: 'Le bot a besoin de la permission Administrateur pour voir les salons cachés et tout faire sur cette page. Le bouton ouvre Discord, où tu l\'autorises.',
   findTitle: 'Trouver un membre', findHelp: 'Tape le début d\'un nom ou colle un identifiant.', find: 'Chercher', noMember: 'Personne trouvé.', a_warn: 'Avertir', a_timeout: 'Exclure temporairement', a_untimeout: 'Lever l\'exclusion', a_kick: 'Expulser', a_ban: 'Bannir', a_unban: 'Débannir', reason: 'Raison (la personne la voit)', minutes: 'Durée', m10: '10 minutes', h1: '1 heure', d1: '1 jour', d7: '1 semaine', wipe: 'Supprimer aussi ses messages', w0: 'Non', w1: 'De la dernière heure', w24: 'Du dernier jour', w168: 'De la dernière semaine',
   history: 'Historique', noCases: 'Aucun avertissement ni sanction pour le moment.', by: 'par', notTold: 'C\'est fait, mais le bot n\'a pas pu lui envoyer de message privé.', timedOut: 'Exclu temporairement', banId: 'Bannir par identifiant',
   amHelp: 'Ces filtres bloquent les messages avant que quelqu\'un les voie. Ils tournent dans Discord, donc ils marchent même quand le bot est éteint. Les admins ne sont jamais bloqués.', f_invites: 'Invitations vers d\'autres serveurs', f_words: 'Tes mots interdits', f_profanity: 'Grossièretés, contenu sexuel et insultes', f_spam: 'Spam', f_mentions: 'Messages qui mentionnent plus de 8 personnes', turnOn: 'Activer', turnOff: 'Désactiver', on: 'Activé', off: 'Désactivé', taken: 'Géré par une autre règle', wordsHelp: 'Un mot par ligne. Utilise *mot* pour le bloquer aussi à l\'intérieur d\'autres mots.', otherRules: 'Règles de Discord ou d\'autres bots', amNone: 'Le bot ne peut pas encore gérer AutoMod. Donne-lui d\'abord l\'accès complet.',
-  logTitle: 'Salon de logs', logHelp: 'Le bot y écrit chaque sanction et alerte AutoMod. Choisis un salon privé.', logNone: 'Aucun salon de logs', dmTitle: 'Contrôler le serveur par message privé', dmText: 'Fais un clic droit sur le bot dans ton serveur, choisis Message, puis écris aide. Il n\'obéit qu\'au propriétaire du serveur.', aiTitle: 'Assistant IA en message privé', aiText: 'Avec une clé API Anthropic, tu peux écrire au bot normalement. Il fait les changements pour toi et t\'aide à résoudre des problèmes. Anthropic facture l\'utilisation sur ton compte et reçoit ce que tu écris, avec les infos du serveur utiles à la réponse, comme les noms des salons et les sanctions.', aiKey: 'Clé API', aiSpend: 'Créer une clé et fixer une limite de dépenses', aiOn: 'L\'assistant IA est activé.', aiRemove: 'Désactiver et retirer la clé',
+  logTitle: 'Salon de logs', logHelp: 'Le bot y écrit chaque sanction et alerte AutoMod. Choisis un salon privé.', logNone: 'Aucun salon de logs', dmTitle: 'Contrôler le serveur par message privé', dmText: 'Fais un clic droit sur le bot dans ton serveur, choisis Message, puis écris aide. Il obéit au propriétaire et aux admins, chacun pour ses serveurs.', aiTitle: 'Assistant IA en message privé', aiText: 'Avec une clé API Anthropic, tu peux écrire au bot normalement. Il fait les changements pour toi et t\'aide à résoudre des problèmes. Anthropic facture l\'utilisation sur ton compte et reçoit ce que tu écris, avec les infos du serveur utiles à la réponse, comme les noms des salons et les sanctions.', aiKey: 'Clé API', aiSpend: 'Créer une clé et fixer une limite de dépenses', aiOn: 'L\'assistant IA est activé.', aiRemove: 'Désactiver et retirer la clé',
   e_owner: 'Personne ne peut faire ça au propriétaire du serveur.', e_self: 'Ce n\'est pas possible pour toi ni pour le bot.', e_not_member: 'Cette personne n\'est pas sur le serveur.', e_bot_outranked: 'Le bot ne peut pas faire ça à cette personne. Elle est peut-être admin, ou son rôle est au-dessus de celui du bot. Dans Paramètres du serveur, Rôles, monte le rôle du bot.', e_bad_minutes: 'Une exclusion dure de 1 minute à 28 jours.', e_no_words: 'Ajoute d\'abord au moins un mot.', e_automod_taken: 'Une autre règle le fait déjà, et Discord n\'en permet qu\'une.', e_bad_key: 'Anthropic n\'a pas accepté cette clé.', e_key_check: 'Impossible de joindre Anthropic pour vérifier la clé. Réessaie.',
   home: 'Accueil', hello: 'Bonjour', g_channels: 'Salons', g_talk: 'Messages', allChannels: 'Tous les salons', online: 'est en ligne', ping: 'Ping', status: 'État du serveur', allGood: 'Tout est prêt', allGoodText: 'Le bot a toutes les permissions nécessaires.', notGood: 'Il manque des permissions', open: 'Ouvrir',
   statMembers: 'Membres', statChannels: 'Salons', statTimers: 'Minuteurs actifs', statLocked: 'Salons verrouillés', quick: 'Actions rapides', writeNews: 'Écrire une annonce', next: 'Bientôt fermés', search: 'Page, action ou salon', nothing: 'Aucun résultat.', dark: 'Thème sombre', light: 'Thème clair',
@@ -50,12 +52,14 @@ const FR = {
 };
 const EMOJIS = ['💬', '📢', '🎂', '🎉', '🙏', '📖', '🎮', '🎬', '🎵', '📸', '🍿', '❓', '📌', '👋', '🔊', '🌙', '💡', '❤️'];
 
+Object.assign(EN, EN2); Object.assign(FR, FR2);
 let lang = localStorage.lang ?? (navigator.language.startsWith('fr') ? 'fr' : 'en');
 let view = 'home';
 let state = null; let shown = ''; let problem = null; let guildId = localStorage.guild;
 const t = (k) => (lang === 'fr' ? FR : EN)[k] ?? k;
 const $ = (id) => document.getElementById(id);
-const guild = () => state.guilds.find((g) => g.id === guildId) ?? state.guilds[0];
+const guild = () => state.guilds.find((g) => g.id === state.selected);
+const isVoice = (type) => type === 'voice' || type === 'stage';
 const when = (ms) => new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms);
 
 // Builds elements. Text from Discord is always added as text, never as HTML.
@@ -71,7 +75,7 @@ function h(tag, props = {}, ...children) {
 }
 const ICONS = {
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', channels: 'M5 9h15M4 15h15M10 4L8 20M16 4l-2 16', temp: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', announce: 'M4 10v4h3l9 5V5l-9 5zM19 9a4 4 0 010 6',
-  plus: 'M12 5v14M5 12h14', moderation: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z', automod: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9l3 3-3 3-3-3z', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', dark: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z', light: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',
+  plus: 'M12 5v14M5 12h14', setups: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', roles: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.500a3 3 0 010 5M18 14a6 6 0 013 5', guard: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4', moderation: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z', automod: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9l3 3-3 3-3-3z', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', dark: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z', light: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',
 };
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -144,18 +148,19 @@ function openForm(title, fields, submitLabel, submit, danger = false, message = 
   if (danger) form.querySelector('.end button').focus();
 }
 
-function nameFields(channel) {
+function nameFields(channel, voice = () => isVoice(channel?.type)) {
+  const { style } = guild(); const plain = style === 'plain';
   const name = h('input', { id: 'f-name', maxLength: 90, required: true, autocomplete: 'off', value: channel?.name ?? '' });
-  const emoji = h('input', { id: 'f-emoji', maxLength: 30, required: !channel, autocomplete: 'off', value: channel ? channel.emoji ?? '' : '💬' });
+  const emoji = h('input', { id: 'f-emoji', maxLength: 30, required: !channel && !plain, autocomplete: 'off', value: channel ? channel.emoji ?? '' : '💬' });
   const out = h('b');
   const show = () => {
     if (channel && name.value === channel.name && (emoji.value || null) === channel.emoji) { out.textContent = channel.fullName; return; }
-    if (!name.value.trim()) { out.textContent = `├・${emoji.value}・…`; return; }
-    try { out.textContent = formatName(emoji.value, name.value); } catch (e) { out.textContent = e instanceof UserError ? t(`e_${e.code}`) : ''; }
+    if (!name.value.trim()) { out.textContent = '…'; return; }
+    try { out.textContent = formatName(emoji.value, name.value, style, voice()); } catch (e) { out.textContent = e instanceof UserError ? t(`e_${e.code}`) : ''; }
   };
   name.oninput = show; emoji.oninput = show; show();
   const picks = h('div', { className: 'emojis' }, EMOJIS.map((e) => h('button', { type: 'button', 'aria-label': e, onclick: () => { emoji.value = e; show(); } }, e)));
-  return { name, emoji, els: [field(t('name'), name), h('div', {}, field(t('emoji'), emoji), picks), h('p', { className: 'result' }, `${t('result')} `, out)] };
+  return { name, emoji, show, els: [field(t('name'), name), plain ? null : h('div', {}, field(t('emoji'), emoji), picks), h('p', { className: 'result' }, `${t('result')} `, out)] };
 }
 const categorySelect = (value = '') => select('f-category', [['', t('noCategory')], ...guild().categories.map((c) => [c.id, c.name])], value ?? '');
 
@@ -171,9 +176,9 @@ function timerDialog(channel) {
   const ending = select('f-ending', [['lock', t('endLock')], ['delete', t('endDelete')]], channel?.ending ?? 'lock');
   const warning = h('p', { className: 'notice' }, t('oldToo'));
   const show = () => {
-    const voice = free.find((c) => c.id === which.value)?.type === 'voice';
-    ending.options[0].disabled = voice;
-    if (voice) ending.value = 'delete';
+    const voice = free.find((c) => c.id === which.value)?.type;
+    ending.options[0].disabled = isVoice(voice);
+    if (isVoice(voice)) ending.value = 'delete';
     warning.hidden = ending.value !== 'delete';
   };
   which.onchange = show; ending.onchange = show; show();
@@ -184,15 +189,15 @@ function timerDialog(channel) {
 }
 
 function createDialog(temporary, categoryId) {
-  const n = nameFields();
+  const n = nameFields(null, () => isVoice(type.value));
   const category = categorySelect(categoryId);
   const topic = h('input', { id: 'f-topic', maxLength: 1024 });
   const hidden = h('input', { id: 'f-private', type: 'checkbox' });
   const types = [['text', t('text')], ['voice', t('voice')]];
-  if (guild().community) types.push(['announcement', t('announcement')]);
+  if (guild().community) types.push(['announcement', t('announcement')], ['forum', t('forum')], ['stage', t('stage')]);
   const type = select('f-type', types, 'text');
   const topicField = field(t('topic'), topic);
-  type.onchange = () => { topicField.hidden = type.value === 'voice'; };
+  type.onchange = () => { topicField.hidden = isVoice(type.value); n.show(); };
   const until = h('input', { id: 'f-until', type: 'datetime-local', required: temporary, value: localTime(Date.now() + 86_400_000) });
   const ending = select('f-ending', [['lock', t('endLock')], ['delete', t('endDelete')]], 'lock');
   openForm(temporary ? t('newTemp') : t('newChannel'), [
@@ -207,12 +212,55 @@ function createDialog(temporary, categoryId) {
   }));
 }
 
+// Settings that depend on the kind of channel.
+function extraFields(c) {
+  const nsfw = h('input', { id: 'f-nsfw', type: 'checkbox', checked: c.nsfw });
+  if (isVoice(c.type)) {
+    const limit = h('input', { id: 'f-limit', type: 'number', min: 0, max: c.type === 'voice' ? 99 : 10000, value: String(c.userLimit) });
+    const bitrate = h('input', { id: 'f-bitrate', type: 'number', min: 8, max: Math.max(c.bitrate, guild().maxBitrate), value: String(c.bitrate) });
+    return { els: [h('div', { className: 'two' }, field(t('userLimit'), limit), field(t('bitrate'), bitrate)), h('label', { className: 'check' }, nsfw, t('nsfw'))], values: () => ({ userLimit: Number(limit.value), bitrate: Number(bitrate.value), nsfw: nsfw.checked }) };
+  }
+  const steps = [...new Set([0, 5, 10, 30, 60, 300, 900, 3600, 21600, c.slowmode])].sort((a, b) => a - b);
+  const slow = select('f-slow', steps.map((s) => [String(s), !s ? t('none') : s < 60 ? `${s} s` : s < 3600 ? `${s / 60} min` : `${s / 3600} h`]), String(c.slowmode));
+  return { els: [c.type === 'announcement' ? null : field(t('slowmode'), slow), h('label', { className: 'check' }, nsfw, t('nsfw'))], values: () => ({ slowmode: Number(slow.value), nsfw: nsfw.checked }) };
+}
+
+// Who can see and use a channel or category, in three simple choices.
+function accessDialog(target, isCategory = false) {
+  const options = guild().roles.filter((r) => !r.everyone && !r.permissions.includes('Administrator'));
+  const mode = select('f-mode', [['open', t('mOpen')], ['readonly', t('mRead')], ['private', t('mPrivate')]], target.access.mode);
+  const boxes = options.map((r) => h('input', { type: 'checkbox', value: r.id, checked: target.access.roleIds.includes(r.id) }));
+  const list = h('fieldset', {}, h('legend', { className: 'label' }, t('whichRoles')), options.length ? options.map((r, i) => h('label', { className: 'check' }, boxes[i], r.name)) : h('p', { className: 'soft' }, t('noRoles')), h('p', { className: 'soft' }, t('adminsAlways')));
+  const show = () => { list.hidden = mode.value === 'open'; };
+  mode.onchange = show; show();
+  openForm(t('access'), [h('p', { className: 'result' }, h('b', {}, target.fullName ?? target.name)), field(t('access'), mode), list,
+    isCategory && h('p', { className: 'soft' }, t('followers')), button(t('advanced'), () => { $('dialog').close(); permsDialog(target, isCategory); })].filter(Boolean), t('save'),
+  () => call('access', { channelId: target.id, mode: mode.value, roleIds: mode.value === 'open' ? [] : boxes.filter((b) => b.checked).map((b) => b.value) }));
+}
+
+// Every permission of one role in one channel.
+function permsDialog(target, isCategory) {
+  const role = select('f-role', guild().roles.map((r) => [r.id, r.name]), guild().roles.find((r) => r.everyone).id);
+  const table = h('div', { className: 'perms' });
+  let picks = [];
+  const was = (p) => { const o = target.perms[role.value]; return o?.allow.includes(p) ? 'allow' : o?.deny.includes(p) ? 'deny' : 'default'; };
+  const show = () => {
+    picks = CHANNEL_PERMS.map((p) => [p, select(`f-${p}`, [['default', t('pDefault')], ['allow', t('pAllow')], ['deny', t('pDeny')]], was(p))]);
+    table.replaceChildren(...picks.map(([p, el]) => h('label', {}, h('span', {}, t(`p_${p}`)), el)));
+  };
+  role.onchange = show; show();
+  const value = { allow: true, deny: false, default: null };
+  openForm(t('advanced'), [h('p', { className: 'result' }, h('b', {}, target.fullName ?? target.name)), field(t('forRole'), role), table, isCategory && h('p', { className: 'soft' }, t('followers'))].filter(Boolean), t('save'),
+    () => call('perms', { channelId: target.id, roleId: role.value, changes: Object.fromEntries(picks.filter(([p, el]) => el.value !== was(p)).map(([p, el]) => [p, value[el.value]])) }));
+}
+
 function editDialog(channel) {
   const n = nameFields(channel);
   const category = categorySelect(channel.parentId);
   const topic = h('input', { id: 'f-topic', maxLength: 1024, value: channel.topic });
-  openForm(t('editChannel'), [n.els, field(t('category'), category), channel.type === 'voice' ? null : field(t('topic'), topic)].flat().filter(Boolean), t('save'),
-    () => call('edit', { channelId: channel.id, name: n.name.value, emoji: n.emoji.value, categoryId: category.value, topic: topic.value }));
+  const extra = extraFields(channel);
+  openForm(t('editChannel'), [n.els, field(t('category'), category), isVoice(channel.type) ? null : field(t('topic'), topic), extra.els].flat().filter(Boolean), t('save'),
+    () => call('edit', { channelId: channel.id, name: n.name.value, emoji: n.emoji.value, categoryId: category.value, topic: topic.value, ...extra.values() }));
 }
 
 const deleteDialog = (channel) => openForm(t('deleteTitle'), [h('p', { className: 'result' }, h('b', {}, channel.fullName)), h('p', {}, t('deleteText'))], t('del'), () => call('delete', { channelId: channel.id }), true);
@@ -222,15 +270,21 @@ function categoryDialog() {
   openForm(t('newCategory'), [field(t('name'), name)], t('create'), () => call('category', { name: name.value }));
 }
 
+function renameCategory(cat) {
+  const name = h('input', { id: 'f-name', maxLength: 100, required: true, autocomplete: 'off', value: cat.name });
+  openForm(t('editCat'), [field(t('name'), name)], t('save'), () => call('catedit', { channelId: cat.id, name: name.value }));
+}
+
 function channelRow(c) {
   return h('div', { className: 'row' },
-    h('span', { className: 'em' }, c.emoji ?? (c.type === 'voice' ? '🔊' : '#')),
+    h('span', { className: 'em' }, c.emoji ?? (isVoice(c.type) ? '🔊' : '#')),
     h('div', { className: 'what' }, h('b', {}, c.name),
       c.type !== 'text' && h('span', { className: 'tag' }, t(c.type)), c.private && h('span', { className: 'tag' }, t('private')), c.locked && h('span', { className: 'tag' }, t('locked')), c.hidden && h('span', { className: 'tag' }, t('hidden')),
       c.expiresAt && h('span', { className: 'tag time' }, when(c.expiresAt)),
       c.topic && h('small', {}, c.topic)),
     h('div', { className: 'acts' }, button(t('edit'), () => editDialog(c)),
-      c.type !== 'voice' && button(t(c.locked ? 'unlock' : 'lock'), (e) => run(e.currentTarget, c.locked ? 'unlock' : 'lock', { channelId: c.id })),
+      button(t('access'), () => accessDialog(c)),
+      c.locked && !isVoice(c.type) && button(t('unlock'), (e) => run(e.currentTarget, 'unlock', { channelId: c.id })),
       button(t(c.expiresAt ? 'changeTimer' : 'makeTemp'), () => timerDialog(c)),
       button(t('del'), () => deleteDialog(c), 'danger')));
 }
@@ -264,7 +318,7 @@ function wordsDialog(words) {
 }
 
 const quickActions = () => [
-  ['plus', t('newChannel'), () => createDialog(false)], ['temp', t('newTemp'), () => createDialog(true)],
+  ['setups', t('setUp'), () => go('setups')], ['plus', t('newChannel'), () => createDialog(false)], ['temp', t('newTemp'), () => createDialog(true)],
   ['announce', t('writeNews'), () => go('announce')], ['plus', t('newCategory'), categoryDialog],
 ];
 
@@ -291,7 +345,8 @@ const views = {
     const group = (title, id) => {
       const list = g.channels.filter((c) => c.parentId === id);
       if (!id && !list.length) return null;
-      return h('section', { className: 'card' }, h('h2', {}, title), list.length ? list.map(channelRow) : h('p', { className: 'soft' }, t('emptyCategory')));
+      const cat = g.categories.find((c) => c.id === id);
+      return h('section', { className: 'card' }, h('div', { className: 'cat' }, h('h2', {}, title), cat && h('div', { className: 'acts' }, button(t('rename'), () => renameCategory(cat)), button(t('access'), () => accessDialog(cat, true)), button(t('del'), () => openForm(t('deleteCat'), [h('p', { className: 'result' }, h('b', {}, cat.name)), h('p', {}, t('deleteCatText'))], t('del'), () => call('catdelete', { channelId: cat.id }), true), 'danger'))), list.length ? list.map(channelRow) : h('p', { className: 'soft' }, t('emptyCategory')));
     };
     return [heading(t('channels'), button(t('newCategory'), categoryDialog), button(t('newChannel'), () => createDialog(false), 'main')),
       group(t('noCategory'), null), ...g.categories.map((c) => group(c.name, c.id))];
@@ -305,7 +360,7 @@ const views = {
         : h('div', { className: 'empty' }, t('tempEmpty'))];
   },
   announce(g) {
-    const targets = g.channels.filter((c) => c.type !== 'voice' && c.canPost);
+    const targets = g.channels.filter((c) => ['text', 'announcement'].includes(c.type) && c.canPost);
     if (!targets.length) return [heading(t('announce')), h('div', { className: 'empty' }, t('noPost'))];
     const saved = localStorage.announceChannel ?? targets.find((c) => c.type === 'announcement')?.id;
     const channel = select('a-channel', targets.map((c) => [c.id, c.fullName]), saved);
@@ -346,7 +401,7 @@ Object.assign(views, {
       render();
     } }, input, h('button', { type: 'submit', className: 'main' }, t('find')));
     const person = (m) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, m.name), m.timeoutUntil && h('span', { className: 'tag time' }, t('timedOut')), h('small', {}, m.username)),
-      h('div', { className: 'acts' }, button(t('a_warn'), () => moderateDialog('warn', m)), button(t(m.timeoutUntil ? 'a_untimeout' : 'a_timeout'), () => moderateDialog(m.timeoutUntil ? 'untimeout' : 'timeout', m)),
+      h('div', { className: 'acts' }, button(t('giveRole'), () => giveDialog(m)), button(t('a_warn'), () => moderateDialog('warn', m)), button(t(m.timeoutUntil ? 'a_untimeout' : 'a_timeout'), () => moderateDialog(m.timeoutUntil ? 'untimeout' : 'timeout', m)),
         button(t('a_kick'), () => moderateDialog('kick', m), 'danger'), button(t('a_ban'), () => moderateDialog('ban', m), 'danger')));
     const cases = safety?.cases;
     const banned = new Set(); const seen = new Set();
@@ -369,7 +424,7 @@ Object.assign(views, {
       others.length ? h('section', { className: 'card' }, h('h2', {}, t('otherRules')), others.map((o) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, o.name), h('span', { className: o.on ? 'tag good' : 'tag' }, t(o.on ? 'on' : 'off')))))) : null];
   },
   settings(g) {
-    const channel = select('s-log', [['', t('logNone')], ...g.channels.filter((c) => c.type !== 'voice' && c.canPost).map((c) => [c.id, c.fullName])], g.logChannelId ?? '');
+    const channel = select('s-log', [['', t('logNone')], ...g.channels.filter((c) => c.type === 'text' && c.canPost).map((c) => [c.id, c.fullName])], g.logChannelId ?? '');
     channel.onchange = () => run(channel, 'logchannel', { channelId: channel.value });
     const key = h('input', { id: 's-key', type: 'password', autocomplete: 'off', required: true, placeholder: 'sk-ant-…' });
     const send = async (value, el) => { el.disabled = true; try { await post('/api/key', { key: value }); toast(t('done')); } catch (e) { toast(e.message); } finally { el.disabled = false; } };
@@ -379,14 +434,100 @@ Object.assign(views, {
       try { const { version } = await post('/api/update', {}); toast(version ? t('upYes').replace('{v}', version) : t('upNone')); } catch (err) { toast(err.message); } finally { el.disabled = false; }
     };
     return [heading(t('settings')),
-      h('section', { className: 'card' }, h('h2', {}, t('upTitle')), h('p', { className: 'soft' }, t(state.online ? 'upHost' : state.updates ? 'upText' : 'upOff')), h('br'),
+      state.operator && h('section', { className: 'card' }, h('h2', {}, t('upTitle')), h('p', { className: 'soft' }, t(state.online ? 'upHost' : state.updates ? 'upText' : 'upOff')), h('br'),
         h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, `${t('version')} ${state.version}`)), state.updates && button(t('upCheck'), check))),
       state.online && h('section', { className: 'card' }, h('h2', {}, t('signTitle')), h('p', { className: 'soft' }, t('signText')), h('br'), button(t('signOut'), async () => { try { await post('/api/signout', {}); } finally { location.replace('/login'); } })),
       h('section', { className: 'card' }, h('h2', {}, t('logTitle')), h('p', { className: 'soft' }, t('logHelp')), h('br'), field(t('logTitle'), channel)),
       h('section', { className: 'card' }, h('h2', {}, t('dmTitle')), h('p', { className: 'soft' }, t('dmText'))),
-      h('section', { className: 'card' }, h('h2', {}, t('aiTitle')), h('p', { className: 'soft' }, t('aiText')), h('br'),
+      h('section', { className: 'card' }, h('h2', {}, t('inviteTitle')), h('p', { className: 'soft' }, t('inviteText')), h('br'), h('a', { className: 'btn', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('inviteTitle'))),
+      state.operator && h('section', { className: 'card' }, h('h2', {}, t('aiTitle')), h('p', { className: 'soft' }, t('aiText')), h('br'),
         state.assistant ? [h('p', { className: 'live' }, h('span', { className: 'dot' }), t('aiOn')), h('br'), button(t('aiRemove'), (e) => send('', e.currentTarget), 'danger')]
           : h('form', { onsubmit: (e) => { e.preventDefault(); send(key.value.trim(), save); } }, field(t('aiKey'), key), h('div', { className: 'end' }, h('a', { className: 'btn', href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noreferrer' }, t('aiSpend')), save)))];
+  },
+});
+
+function giveDialog(person) {
+  const role = select('f-role', guild().roles.filter((r) => r.can && !r.everyone).reverse().map((r) => [r.id, r.name])); // the lowest role comes first
+  const what = select('f-what', [['give', t('give')], ['take', t('take')]], 'give');
+  if (!role.options.length) { toast(t('rolesHelp')); return; }
+  openForm(t('giveRole'), [h('p', { className: 'result' }, h('b', {}, person.name)), h('div', { className: 'two' }, field(t('what'), what), field(t('forRole'), role))], t('save'), () => call('rolegive', { roleId: role.value, userId: person.id, on: what.value === 'give' }));
+}
+
+function roleDialog(role) {
+  const start = role?.permissions ?? PRESETS.member;
+  const name = h('input', { id: 'f-name', maxLength: 100, required: true, autocomplete: 'off', value: role?.name ?? '' });
+  const color = h('input', { id: 'f-color', type: 'color', value: role?.color || '#99aab5' });
+  const hoist = h('input', { id: 'f-hoist', type: 'checkbox', checked: role?.hoist ?? false });
+  const mentionable = h('input', { id: 'f-mention', type: 'checkbox', checked: role?.mentionable ?? false });
+  const list = ROLE_PERMS.filter((p) => !(role?.everyone && p === 'Administrator'));
+  const boxes = list.map((p) => h('input', { type: 'checkbox', value: p, checked: start.includes(p) }));
+  const chosen = () => boxes.filter((b) => b.checked).map((b) => b.value);
+  const matches = () => Object.keys(PRESETS).find((k) => PRESETS[k].length === chosen().length && PRESETS[k].every((p) => chosen().includes(p))) ?? 'custom';
+  const level = select('f-level', ['member', 'moderator', 'admin', 'custom'].filter((k) => !(role?.everyone && k === 'admin')).map((k) => [k, t(`l_${k}`)]), matches());
+  const details = h('details', { open: matches() === 'custom' }, h('summary', {}, t('permList')), boxes.map((b) => h('label', { className: 'check' }, b, t(`p_${b.value}`))));
+  const warning = h('p', { className: 'notice' }, t('adminWarn'));
+  const show = () => { warning.hidden = !chosen().includes('Administrator'); };
+  level.onchange = () => { if (level.value === 'custom') details.open = true; else for (const b of boxes) b.checked = PRESETS[level.value].includes(b.value); show(); };
+  details.onchange = () => { level.value = matches(); show(); };
+  show();
+  openForm(t(role ? 'editRole' : 'newRole'), [role?.everyone ? h('p', { className: 'result' }, h('b', {}, '@everyone')) : [h('div', { className: 'two' }, field(t('name'), name), field(t('color'), color)),
+    h('label', { className: 'check' }, hoist, t('hoist')), h('label', { className: 'check' }, mentionable, t('mentionable'))], field(t('level'), level), warning, details].flat(), t('save'),
+  () => call('rolesave', { roleId: role?.id, name: name.value, color: color.value === '#99aab5' ? '' : color.value, hoist: hoist.checked, mentionable: mentionable.checked, permissions: chosen() }));
+}
+
+function guardDialog(kind) {
+  const now = guild().guard[kind];
+  if (kind === 'raid') {
+    const count = h('input', { id: 'f-count', type: 'number', min: 3, max: 50, required: true, value: String(now.count) });
+    const seconds = h('input', { id: 'f-seconds', type: 'number', min: 5, max: 120, required: true, value: String(now.seconds) });
+    const kick = h('input', { id: 'f-kick', type: 'checkbox', checked: now.kick });
+    openForm(t('raidTitle'), [h('div', { className: 'two' }, field(t('raidCount'), count), field(t('raidSeconds'), seconds)), h('label', { className: 'check' }, kick, t('raidRemove'))], t('save'), () => call('guard', { kind, on: true, count: Number(count.value), seconds: Number(seconds.value), kick: kick.checked }));
+    return;
+  }
+  const days = h('input', { id: 'f-days', type: 'number', min: 1, max: 90, required: true, value: String(now.days) });
+  const what = select('f-what', [['kick', t('ageDoKick')], ['mute', t('ageDoMute')]], now.kick ? 'kick' : 'mute');
+  openForm(t('ageTitle'), [h('div', { className: 'two' }, field(t('ageDays'), days), field(t('ageWhat'), what))], t('save'), () => call('guard', { kind, on: true, days: Number(days.value), kick: what.value === 'kick' }));
+}
+
+Object.assign(views, {
+  setups(g) {
+    const style = select('s-style', STYLES.map((s) => [s, formatName('🎂', 'birthdays', s)]), g.style);
+    style.onchange = () => run(style, 'style', { style: style.value });
+    const show = (key) => {
+      const plan = TEMPLATES[key]; let made;
+      const lines = plan.categories.map(([title, , channels]) => h('div', { className: 'plan' }, h('b', {}, word(title, lang)),
+        channels.map(([kind, emoji, name]) => h('div', {}, formatName(emoji, word(name, lang), g.style, isVoice(kind)), h('span', { className: 'tag' }, t(!g.community && ['forum', 'announcement'].includes(kind) ? 'text' : kind))))));
+      openForm(`${plan.emoji} ${word(plan.name, lang)}`, [h('p', {}, t('setupAsk')), h('p', { className: 'result' }, h('b', {}, `${t('roles')}: `), plan.roles.map(([r]) => word(r, lang)).join(', ')), ...lines, !g.community && h('p', { className: 'soft' }, t('noForum'))].filter(Boolean), t('useSetup'),
+        async () => { made = await call('template', { template: key, lang }); }, false, () => t('setupDone').replace('{c}', made.channels).replace('{k}', made.categories).replace('{r}', made.roles));
+    };
+    return [heading(t('setups')), h('p', { className: 'soft' }, t('setupsHelp')), h('br'), h('section', { className: 'card' }, field(t('styleTitle'), style)),
+      h('div', { className: 'tiles' }, Object.entries(TEMPLATES).map(([key, plan]) => h('section', { className: 'card' }, h('h2', {}, `${plan.emoji} ${word(plan.name, lang)}`), h('p', { className: 'soft' }, plan.categories.map(([c]) => word(c, lang)).join(', ')), button(t('open'), () => show(key)))))];
+  },
+  roles(g) {
+    return [heading(t('roles'), button(t('newRole'), () => roleDialog(), 'main')), h('p', { className: 'soft' }, t('rolesHelp')), h('br'),
+      h('section', { className: 'card' }, g.roles.map((r) => {
+        const dot = h('span', { className: 'swatch' }); dot.style.background = r.color || 'var(--soft)';
+        return h('div', { className: 'row' }, dot, h('div', { className: 'what' }, h('b', {}, r.name), r.permissions.includes('Administrator') && h('span', { className: 'tag time' }, t('l_admin'))),
+          r.can ? h('div', { className: 'acts' }, button(t('edit'), () => roleDialog(r)), !r.everyone && button(t('del'), () => openForm(t('deleteRole'), [h('p', { className: 'result' }, h('b', {}, r.name)), h('p', {}, t('deleteRoleText'))], t('del'), () => call('roledelete', { roleId: r.id }), true), 'danger')) : h('small', { className: 'soft' }, t('cantRole')));
+      }))];
+  },
+  guard(g) {
+    const { raid, age, bots } = g.guard;
+    const line = (kind, title, text, on) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, title), h('span', { className: on && state.joins ? 'tag good' : 'tag' }, t(on ? 'on' : 'off')), h('p', { className: 'soft' }, text)),
+      h('div', { className: 'acts' }, kind !== 'bots' && button(t('edit'), () => guardDialog(kind)), button(t(on ? 'turnOff' : 'turnOn'), (e) => run(e.currentTarget, 'guard', { kind, on: !on }))));
+    const level = select('s-level', [0, 1, 2, 3, 4].map((n) => [String(n), t(`v${n}`)]), String(g.level));
+    level.onchange = () => run(level, 'level', { level: Number(level.value) });
+    const secure = async (e) => {
+      const el = e.currentTarget; el.disabled = true;
+      try { const { skipped } = await call('secure', {}); toast(skipped.length ? t('securedSkip').replace('{x}', skipped.map((k) => t(`f_${k}`)).join(', ')) : t('secured')); } catch (err) { toast(err.message); } finally { el.disabled = false; }
+    };
+    return [heading(t('guard')), !state.joins && h('div', { className: 'notice' }, h('p', {}, t(state.operator ? 'joinsOwner' : 'joinsOther')), state.operator && h('a', { className: 'btn', href: 'https://discord.com/developers/applications', target: '_blank', rel: 'noreferrer' }, t('portal'))),
+      h('section', { className: 'card' }, h('h2', {}, t('secureTitle')), h('p', { className: 'soft' }, t('secureText')), h('br'), button(t('secure'), secure, 'main')),
+      h('section', { className: 'card' }, h('p', { className: 'soft' }, t('guardHelp')),
+        line('raid', t('raidTitle'), t('raidText').replace('{n}', raid.count).replace('{s}', raid.seconds) + (raid.kick ? t('raidKick') : ''), raid.on),
+        line('age', t('ageTitle'), t('ageText').replace('{n}', age.days).replace('{x}', t(age.kick ? 'ageKicked' : 'ageMuted')), age.on), line('bots', t('botsTitle'), t('botsText'), bots.on)),
+      h('section', { className: 'card' }, h('h2', {}, t('verTitle')), h('p', { className: 'soft' }, t('verText')), h('br'), field(t('verTitle'), level)),
+      h('section', { className: 'card' }, h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, t('pauseTitle')), g.paused && h('span', { className: 'tag time' }, t('paused')), h('p', { className: 'soft' }, t('pauseText'))), button(t(g.paused ? 'resume' : 'pause'), (e) => run(e.currentTarget, 'pause', { on: !g.paused }))))];
   },
 });
 
@@ -423,19 +564,20 @@ function render() {
   const pic = g?.icon ?? state.bot.avatar;
   $('server').replaceChildren(g && !g.icon ? h('span', { className: 'pic' }, g.name[0]) : h('img', { className: 'pic', src: pic, alt: '' }),
     h('div', {}, state.guilds.length > 1
-      ? h('select', { id: 'guild', 'aria-label': 'Server', onchange: (e) => { guildId = localStorage.guild = e.target.value; safety = null; members = null; if (SAFETY.has(view)) loadSafety().then(render); delete localStorage.announceChannel; render(); } }, state.guilds.map((x) => h('option', { value: x.id, selected: x.id === g.id }, x.name)))
+      ? h('select', { id: 'guild', 'aria-label': 'Server', onchange: (e) => { guildId = localStorage.guild = e.target.value; safety = null; members = null; memberQuery = ''; delete localStorage.announceChannel; load().then(() => { if (SAFETY.has(view)) loadSafety().then(render); }); } }, state.guilds.map((x) => h('option', { value: x.id, selected: x.id === g.id }, x.name)))
       : h('b', {}, g?.name ?? state.bot.name), g && h('small', {}, `${g.members} ${t('members')}`)));
   const link = (v, label) => h('button', { type: 'button', 'aria-current': v === view ? 'page' : 'false', onclick: () => go(v) }, icon(v), label);
   $('nav').replaceChildren(...(g ? [h('p', { className: 'online' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), link('home', t('home')),
     h('h2', {}, icon('channels'), t('g_channels')), link('channels', t('allChannels')), link('temp', t('temp')),
+    h('h2', {}, icon('setups'), t('g_build')), link('setups', t('setups')), link('roles', t('roles')),
     h('h2', {}, icon('announce'), t('g_talk')), link('announce', t('announce')),
-    h('h2', {}, icon('moderation'), t('g_protect')), link('moderation', t('moderation')), link('automod', t('automod')), link('settings', t('settings'))] : []));
+    h('h2', {}, icon('moderation'), t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('settings', t('settings'))] : []));
   $('foot').replaceChildren(h('img', { src: state.bot.avatar, alt: '' }), h('span', {}, state.bot.name), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); }));
   $('where').textContent = g ? t(view) : '';
   $('find').hidden = !g;
   $('main').replaceChildren(...[
     
-    state.keepsData === false && h('div', { className: 'notice' }, t('noVolume')),
+    state.keepsData === false && state.operator && h('div', { className: 'notice' }, t('noVolume')),
     g?.missing.length ? h('div', { className: 'notice' }, h('p', {}, t('accessText')), h('a', { className: 'btn', href: g.access, target: '_blank', rel: 'noreferrer' }, t('giveAccess'))) : null,
     ...(g ? views[view](g).flat() : [h('div', { className: 'empty' }, h('h1', {}, t('notIn')), h('p', {}, t('notInText')), h('a', { className: 'btn main', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('add')))]),
   ].filter(Boolean));
@@ -443,7 +585,7 @@ function render() {
 
 async function load() {
   try {
-    const res = await fetch('/api/state');
+    const res = await fetch(`/api/state?guild=${encodeURIComponent(guildId ?? '')}`);
     if (res.status === 401) { if (state?.online || (await res.json().catch(() => ({}))).code === 'session') { location.replace('/login'); return; } problem = 'session'; }
     else { state = await res.json(); problem = null; }
   } catch { problem = 'offline'; }
@@ -468,7 +610,7 @@ function showSearch() {
   const plain = (x) => x.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
   const q = plain($('search').value.trim());
   found = [
-    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['moderation', 'moderation'], ['automod', 'automod'], ['settings', 'settings']].map(([v, k]) => [icon(v), t(k), () => go(v)]),
+    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['setups', 'setups'], ['roles', 'roles'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['settings', 'settings']].map(([v, k]) => [icon(v), t(k), () => go(v)]),
     ...quickActions().map(([i, label, act]) => [icon(i), label, act]),
     ...(q ? guild().channels.map((c) => [icon('channels'), c.fullName, () => { go('channels'); editDialog(c); }]) : []),
   ].filter(([, label]) => plain(label).includes(q)).slice(0, 12);

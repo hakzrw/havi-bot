@@ -15,6 +15,7 @@ const queues = new Map();
 
 const HELP = `**What you can write to me**
 \`dashboard\` sends you a link to the dashboard
+\`servers\` lists your servers, and \`server 2\` switches to the second one
 \`channels\` lists your channels
 \`create 🎬 movie night\` makes a channel
 \`temp 🎂 24h esthers birthday\` makes one that locks after 24 hours
@@ -25,7 +26,12 @@ const HELP = `**What you can write to me**
 \`warn name reason\` · \`timeout name 10m reason\` · \`kick name reason\` · \`ban name reason\`
 I ask you to confirm before I delete, post or punish.`;
 
-const ownedGuild = (client, userId, ctx) => client.guilds.cache.find((g) => ctx.serves(g) && g.ownerId === userId);
+// The server this person is talking about: the one they picked, or their first.
+async function currentGuild(userId, ctx) {
+  const mine = await ctx.managers.guilds(userId);
+  return { mine, guild: mine.find((g) => g.id === ctx.settings.data._dm?.[userId]) ?? mine[0] ?? null };
+}
+export const zoneOf = (settings, userId) => settings.data._zones?.[userId] ?? settings.data._zone ?? null;
 const plain = (name) => name.toLowerCase().trim().replace(/^#/, '').replace(/\s+/g, '-');
 
 function channelByName(guild, text) {
@@ -117,10 +123,14 @@ function done(action, result, body) {
   return 'Done.';
 }
 
-const withOwner = (guild, user, ctx) => ({ ...ctx, by: { id: guild.ownerId, name: user.username } });
+async function withPerson(guild, user, ctx) {
+  const by = await ctx.managers.get(guild, user.id);
+  if (!by) throw new UserError('You are no longer an admin of that server.');
+  return { ...ctx, by };
+}
 
 async function perform(guild, user, channel, action, body, ctx) {
-  if (!CONFIRM.has(action) && !(action === 'timer' && body.ending === 'delete')) return done(action, await actions[action](guild, body, withOwner(guild, user, ctx)), body);
+  if (!CONFIRM.has(action) && !(action === 'timer' && body.ending === 'delete')) return done(action, await actions[action](guild, body, await withPerson(guild, user, ctx)), body);
   const id = crypto.randomUUID();
   const description = (await describe(guild, action, body)).slice(0, 4096);
   pending.set(id, { userId: user.id, guildId: guild.id, action, body, expires: Date.now() + CONFIRM_TIME });
@@ -143,14 +153,14 @@ export async function handleButton(i, client, ctx) {
   };
   await i.deferUpdate();
   const guild = item && client.guilds.cache.get(item.guildId);
-  if (!item || item.expires < Date.now() || item.userId !== i.user.id || guild?.ownerId !== i.user.id) { await finish('That request has expired. Ask me again.'); return; }
+  if (!item || item.expires < Date.now() || item.userId !== i.user.id || !guild) { await finish('That request has expired. Ask me again.'); return; }
   if (answer !== 'yes') { await finish('Cancelled.'); return; }
   try {
-    await finish(done(item.action, await actions[item.action](guild, item.body, withOwner(guild, i.user, ctx)), item.body));
+    await finish(done(item.action, await actions[item.action](guild, item.body, await withPerson(guild, i.user, ctx)), item.body));
   } catch (error) { await finish(explain(error)); }
 }
 
-async function serverForAi(guild, ctx) {
+async function serverForAi(guild, ctx, zone) {
   const all = [...guild.channels.cache.values()];
   const everyone = guild.roles.everyone.id;
   return JSON.stringify({
@@ -159,7 +169,7 @@ async function serverForAi(guild, ctx) {
     channels: all.filter((c) => TYPE_NAMES[c.type]).map((c) => ({
       id: c.id, ...parseName(c.name), type: TYPE_NAMES[c.type], categoryId: c.parentId ?? '', topic: c.topic ?? '',
       locked: c.permissionOverwrites.cache.get(everyone)?.deny.has('SendMessages') ?? false, private: c.permissionOverwrites.cache.get(everyone)?.deny.has('ViewChannel') ?? false,
-      closesAt: ctx.store.get(c.id) ? new Date(ctx.store.get(c.id).expiresAt).toLocaleString('en-GB', { timeZone: ctx.settings.data._zone ?? 'UTC', timeZoneName: 'short', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null,
+      closesAt: ctx.store.get(c.id) ? new Date(ctx.store.get(c.id).expiresAt).toLocaleString('en-GB', { timeZone: zone ?? 'UTC', timeZoneName: 'short', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null,
     })),
     automod: (await getAutomod(guild).catch(() => null))?.features ?? 'unavailable',
     cases: ctx.cases.data.filter((c) => c.guildId === guild.id).slice(-20),
@@ -167,14 +177,26 @@ async function serverForAi(guild, ctx) {
 }
 
 async function answer(message, client, ctx) {
-  const guild = ownedGuild(client, message.author.id, ctx);
+  const { mine, guild } = await currentGuild(message.author.id, ctx);
+  if (!guild) return;
+  const ai = ctx.assistant.ready && ctx.managers.isOperator(message.author.id); // the AI key is the operator's
   const { channel, author } = message;
   const say = async (text) => { for (let at = 0; at < text.length; at += 1990) await channel.send({ content: text.slice(at, at + 1990), allowedMentions: { parse: [] } }); };
   const text = message.content.trim();
   if (!text) return;
   try {
     const word = text.replace(/^!/, '').toLowerCase();
-    if (['help', 'aide'].includes(word)) { await say(HELP + (ctx.assistant.ready ? '\nYou can also just tell me what you need. To use one of these commands directly, start it with `!`.' : '')); return; }
+    if (['help', 'aide'].includes(word)) { await say(HELP + (ai ? '\nYou can also just tell me what you need. To use one of these commands directly, start it with `!`.' : '')); return; }
+    if (word === 'servers') { await say(mine.map((g, n) => `${n + 1}. ${g.name}${g.id === guild.id ? ' (current)' : ''}`).join('\n')); return; }
+    const choice = word.match(/^server (\d+)$/);
+    if (choice) {
+      const next = mine[choice[1] - 1];
+      if (!next) { await say('Write `servers` to see the numbers.'); return; }
+      ctx.settings.data._dm = { ...ctx.settings.data._dm, [author.id]: next.id };
+      ctx.settings.save();
+      await say(`We are now talking about **${next.name}**.`);
+      return;
+    }
     if (word === 'dashboard') {
       if (!ctx.online) await say('The dashboard is open on the computer where I run.');
       else if (!ctx.publicUrl) await say('My host has not given me a web address yet. In Railway, open my service, then Settings, Networking, Generate Domain.');
@@ -184,9 +206,9 @@ async function answer(message, client, ctx) {
       return;
     }
     if (['channels', 'salons'].includes(word)) { await say(listChannels(guild)); return; }
-    if (!ctx.assistant.ready || text.startsWith('!')) {
+    if (!ai || text.startsWith('!')) {
       const command = await parseCommand(guild, text);
-      if (!command) { await say(`I didn't understand that. Write \`help\` to see what I can do.${ctx.assistant.ready ? '' : '\nTo talk to me normally, turn on the AI helper in the dashboard, under Settings.'}`); return; }
+      if (!command) { await say(`I didn't understand that. Write \`help\` to see what I can do.${ai || !ctx.managers.isOperator(author.id) ? '' : '\nTo talk to me normally, turn on the AI helper in the dashboard, under Settings.'}`); return; }
       const result = await perform(guild, author, channel, ...command, ctx);
       if (result) await say(result);
       return;
@@ -196,8 +218,8 @@ async function answer(message, client, ctx) {
     const news = outcomes.get(author.id);
     outcomes.delete(author.id);
     try {
-      await say(await ctx.assistant.reply(author.id, `${news ? `[Results of earlier confirmations: ${news.join('; ')}]\n` : ''}${text}`, ctx.settings.data._zone, async (name, input) => {
-        if (name === 'get_server') return serverForAi(guild, ctx);
+      await say(await ctx.assistant.reply(author.id, `${news ? `[Results of earlier confirmations: ${news.join('; ')}]\n` : ''}${text}`, zoneOf(ctx.settings, author.id), async (name, input) => {
+        if (name === 'get_server') return serverForAi(guild, ctx, zoneOf(ctx.settings, author.id));
         const action = Object.hasOwn(TOOL_ACTIONS, name) ? TOOL_ACTIONS[name] : null;
         if (!action) throw new Error('Unknown tool.');
         const body = { ...input };
@@ -214,7 +236,7 @@ async function answer(message, client, ctx) {
 }
 
 export function handleDirectMessage(message, client, ctx) {
-  if (message.guildId || message.author.bot || !ownedGuild(client, message.author.id, ctx)) return Promise.resolve();
+  if (message.guildId || message.author.bot) return Promise.resolve();
   // One at a time, so quick messages are answered in order.
   const next = (queues.get(message.author.id) ?? Promise.resolve()).then(() => answer(message, client, ctx)).catch((e) => console.error(e));
   queues.set(message.author.id, next);
@@ -225,7 +247,7 @@ export function handleDirectMessage(message, client, ctx) {
 export async function greetOwner(guild, { settings }) {
   if (settings.data[guild.id]?.greeted) return;
   try {
-    await (await guild.fetchOwner()).send(`Hi! I'm Havi, your bot for **${guild.name}**. You can manage the server by writing to me here.\n\n${HELP}`);
+    await (await guild.fetchOwner()).send(`Hi! I'm Havi, your bot for **${guild.name}**. To set it up, write \`dashboard\` to me here, or use \`/dashboard\` in the server. You can pick a ready-made setup, manage channels, roles and permissions, and turn on protection. First, drag my role to the top in Server Settings, Roles.\n\n${HELP}`);
     settings.data[guild.id] = { ...settings.data[guild.id], greeted: true };
     settings.save();
   } catch (error) { console.error('Could not send the owner a DM:', error.message); }

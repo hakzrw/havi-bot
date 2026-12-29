@@ -8,8 +8,11 @@ import { fileURLToPath } from 'node:url';
 import { ChannelType, PermissionFlagsBits as P, RateLimitError } from 'discord.js';
 import { actions, TYPE_NAMES } from './actions.js';
 import { checkKey } from './assistant.js';
+import { describeRoles, readAccess, readPerms, VOICE } from './build.js';
+import { styleOf } from './handlers.js';
 import { getAutomod } from './moderation.js';
 import { parseName, UserError } from './names.js';
+import { readGuard } from './protect.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const FILES = {
@@ -20,6 +23,8 @@ const FILES = {
   '/scene.svg': ['../web/scene.svg', 'image/svg+xml'],
   '/login': ['../web/login.html', 'text/html'],
   '/login.js': ['../web/login.js', 'text/javascript'],
+  '/templates.js': ['templates.js', 'text/javascript'],
+  '/text.js': ['../web/text.js', 'text/javascript'],
   '/names.js': ['names.js', 'text/javascript'],
 };
 const NEEDED = ['ViewChannel', 'ManageChannels', 'ManageRoles', 'SendMessages', 'SendMessagesInThreads', 'CreatePublicThreads', 'MentionEveryone', 'ReadMessageHistory', 'ManageMessages', 'ModerateMembers', 'KickMembers', 'BanMembers', 'ManageGuild', 'Administrator'];
@@ -49,6 +54,10 @@ function describe(channel, store) {
     type: TYPE_NAMES[channel.type],
     parentId: channel.parentId ?? null,
     topic: channel.topic ?? '',
+    access: readAccess(channel),
+    perms: readPerms(channel),
+    slowmode: channel.rateLimitPerUser ?? 0, nsfw: channel.nsfw ?? false,
+    ...(VOICE.has(channel.type) ? { userLimit: channel.userLimit ?? 0, bitrate: Math.round((channel.bitrate ?? 64_000) / 1000) } : {}),
     locked: everyone?.deny.has(P.SendMessages) ?? false,
     private: everyone?.deny.has(P.ViewChannel) ?? false,
     hidden: !mine?.has(P.ViewChannel),
@@ -58,41 +67,29 @@ function describe(channel, store) {
   };
 }
 
-const owners = new Map();
-async function loadOwners(client) {
-  await Promise.all([...client.guilds.cache.values()].filter((g) => !owners.has(g.id)).map(async (guild) => {
-    owners.set(guild.id, null); // ask Discord once, and greet the server by name if that fails
-    try { owners.set(guild.id, (await guild.fetchOwner()).displayName); } catch { /* keep null */ }
-  }));
-}
-
 const PUBLIC_FILES = new Set(['/login', '/login.js', '/style.css', '/icon.svg']);
 
-function getState(client, { store, settings, assistant, serves }, invite, userId) {
+// Full details of one server only; the others are just names to switch to.
+function describeGuild(guild, by, { store, settings }, invite) {
+  const all = [...guild.channels.cache.values()].filter((c) => c.type === ChannelType.GuildCategory || TYPE_NAMES[c.type]);
+  const voice = (c) => (VOICE.has(c.type) ? 1 : 0);
+  all.sort((a, b) => voice(a) - voice(b) || a.rawPosition - b.rawPosition);
   return {
-    assistant: assistant.ready,
-    bot: { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 64, extension: 'png' }) },
-    invite: invite(),
-    ping: client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
-    guilds: [...client.guilds.cache.values()].filter((g) => g.available !== false && serves(g) && (!userId || g.ownerId === userId)).map((guild) => {
-      const all = [...guild.channels.cache.values()].filter((c) => c.type === ChannelType.GuildCategory || TYPE_NAMES[c.type]);
-      const voice = (c) => (c.type === ChannelType.GuildVoice ? 1 : 0);
-      all.sort((a, b) => voice(a) - voice(b) || a.rawPosition - b.rawPosition);
-      return {
-        id: guild.id,
-        name: guild.name,
-        icon: guild.iconURL({ size: 64, extension: 'png' }),
-        members: guild.memberCount,
-        access: invite(guild.id),
-        logChannelId: settings.data[guild.id]?.logChannelId ?? null,
-        owner: owners.get(guild.id) ?? null,
-        needed: NEEDED.length,
-        community: guild.features.includes('COMMUNITY'),
-        missing: NEEDED.filter((name) => !guild.members.me.permissions.has(P[name])),
-        categories: all.filter((c) => c.type === ChannelType.GuildCategory).map((c) => ({ id: c.id, name: c.name })),
-        channels: all.filter((c) => c.type !== ChannelType.GuildCategory).map((c) => describe(c, store)),
-      };
-    }),
+    members: guild.memberCount,
+    access: invite(guild.id),
+    logChannelId: settings.data[guild.id]?.logChannelId ?? null,
+    owner: by.name,
+    needed: NEEDED.length,
+    community: guild.features.includes('COMMUNITY'),
+    missing: NEEDED.filter((name) => !guild.members.me.permissions.has(P[name])),
+    style: styleOf(guild, settings),
+    maxBitrate: Math.floor((guild.maximumBitrate ?? 96_000) / 1000),
+    level: guild.verificationLevel,
+    paused: guild.incidentsData?.invitesDisabledUntil > new Date(),
+    guard: readGuard(settings, guild.id),
+    roles: describeRoles(guild, by),
+    categories: all.filter((c) => c.type === ChannelType.GuildCategory).map((c) => ({ id: c.id, name: c.name, access: readAccess(c), perms: readPerms(c) })),
+    channels: all.filter((c) => c.type !== ChannelType.GuildCategory).map((c) => describe(c, store)),
   };
 }
 
@@ -122,11 +119,13 @@ async function readBody(req) {
 }
 
 // On the owner's computer the page needs the private key in its link. Online (publicUrl) it needs a sign-in by DM.
-export async function startDashboard({ client, ctx, invite, dataDir, saveKey, updates, publicUrl = null, online = false, keepsData = true, port = Number(process.env.DASHBOARD_PORT) || 3210 }) {
+export async function startDashboard({ client, ctx, invite, dataDir, saveKey, updates, signIn = null, publicUrl = null, online = false, keepsData = true, port = Number(process.env.DASHBOARD_PORT) || 3210 }) {
   const key = online ? null : loadKey(dataDir);
-  const { sessions, settings, serves } = ctx;
-  const allowed = (userId) => client.guilds.cache.some((g) => serves(g) && g.ownerId === userId);
-  const findGuild = (id, userId) => { const g = client.guilds.cache.get(id); return g && serves(g) && (!online || g.ownerId === userId) ? g : null; };
+  const { sessions, settings, serves, managers } = ctx;
+  // On the owner's own computer there is no sign-in, so the page shows only the servers of the person who runs Havi.
+  const local = (guild) => serves(guild) && managers.isOperator(guild.ownerId);
+  const manager = (guild, userId) => (online ? managers.get(guild, userId) : guild && local(guild) ? managers.get(guild, guild.ownerId) : null);
+  const operator = (userId) => !online || managers.isOperator(userId);
   let bound;
   const server = http.createServer(async (req, res) => {
     const send = (status, body, headers = {}) => {
@@ -151,6 +150,20 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const [file, type] = FILES[url.pathname];
         return send(200, fs.readFileSync(path.join(here, file)), { 'Content-Type': `${type}; charset=utf-8` });
       }
+      if (online && req.method === 'GET' && url.pathname === '/api/signin') return json(200, { discord: Boolean(signIn) });
+      if (online && signIn && req.method === 'GET' && url.pathname === '/auth/start') {
+        const state = crypto.randomBytes(24).toString('hex');
+        const to = new URL('https://discord.com/oauth2/authorize');
+        to.search = new URLSearchParams({ client_id: client.application.id, response_type: 'code', scope: 'identify', redirect_uri: `${publicUrl}/auth/callback`, state, prompt: 'none' });
+        return send(303, '', { Location: to.href, 'Set-Cookie': `__Host-havi-state=${state}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600` });
+      }
+      if (online && signIn && req.method === 'GET' && url.pathname === '/auth/callback') {
+        const state = req.headers.cookie?.split('; ').find((c) => c.startsWith('__Host-havi-state='))?.slice(18);
+        const code = url.searchParams.get('code');
+        const id = code && state && sameKey(url.searchParams.get('state'), state) ? await signIn(code, `${publicUrl}/auth/callback`).catch((e) => { console.error('Discord sign-in failed:', e.message); return null; }) : null;
+        if (!id) return send(303, '', { Location: '/login' });
+        return send(303, '', { Location: '/', 'Set-Cookie': [`${cookieName}=${sessions.create(id)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000`, '__Host-havi-state=; Secure; Path=/; Max-Age=0'] });
+      }
       if (online && req.method === 'POST' && url.pathname === '/api/login') {
         if (!ours) return send(403, 'Forbidden');
         const session = sessions.redeem((await readBody(req)).token);
@@ -162,7 +175,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       }
       const cookie = req.headers.cookie?.split('; ').find((c) => c.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
       const userId = online ? sessions.user(cookie) : null;
-      if (online && !(userId && allowed(userId))) {
+      if (online && !userId) {
         if (req.method === 'GET' && url.pathname === '/') return send(303, '', { Location: '/login' });
         return json(401, { code: 'session' });
       }
@@ -174,13 +187,21 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         return send(200, fs.readFileSync(path.join(here, file)), { 'Content-Type': `${type}; charset=utf-8` });
       }
       if (req.method === 'GET' && url.pathname === '/api/state') {
-        await loadOwners(client);
-        return json(200, { ...getState(client, ctx, invite, userId), version: updates.version, updates: updates.on, online, keepsData, zone: settings.data._zone ?? null });
+        const list = online ? await managers.guilds(userId) : [...client.guilds.cache.values()].filter(local);
+        const chosen = list.find((g) => g.id === url.searchParams.get('guild')) ?? list[0];
+        const by = chosen && await manager(chosen, userId);
+        return json(200, {
+          assistant: ctx.assistant.ready, operator: operator(userId), joins: ctx.seesJoins === true,
+          bot: { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 64, extension: 'png' }) },
+          invite: invite(), ping: client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
+          guilds: list.map((g) => ({ id: g.id, name: g.name, icon: g.iconURL({ size: 64, extension: 'png' }), ...(by && g === chosen ? describeGuild(g, by, ctx, invite) : {}) })),
+          selected: by ? chosen.id : null, version: updates.version, updates: updates.on, online, keepsData, zone: settings.data._zones?.[userId ?? 'local'] ?? null,
+        });
       }
       const safety = req.method === 'GET' && url.pathname.match(/^\/api\/guilds\/(\d+)\/safety$/);
       if (safety) {
-        const guild = findGuild(safety[1], userId);
-        if (!guild) return json(404, { code: 'gone' });
+        const guild = client.guilds.cache.get(safety[1]);
+        if (!guild || !await manager(guild, userId)) return json(404, { code: 'gone' });
         const cases = ctx.cases.data.filter((c) => c.guildId === guild.id).slice(-100).reverse();
         const automod = await getAutomod(guild).catch((error) => (explain(error)[1].code === 'bot_permission' ? null : Promise.reject(error)));
         return json(200, { cases, automod });
@@ -189,7 +210,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         if (!ours) return send(403, 'Forbidden');
         const { zone } = await readBody(req);
         try { new Intl.DateTimeFormat('en', { timeZone: String(zone) }); } catch { throw new UserError('Unknown time zone.'); }
-        settings.data._zone = String(zone);
+        settings.data._zones = { ...settings.data._zones, [userId ?? 'local']: String(zone) };
         settings.save();
         return json(200, { ok: true });
       }
@@ -200,6 +221,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       }
       if (req.method === 'POST' && url.pathname === '/api/key') {
         if (!ours) return send(403, 'Forbidden');
+        if (!operator(userId)) return send(403, 'Forbidden');
         const { key: apiKey } = await readBody(req);
         if (apiKey) await checkKey(apiKey);
         saveKey(apiKey || null);
@@ -207,6 +229,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       }
       if (req.method === 'POST' && url.pathname === '/api/update') {
         if (!ours) return send(403, 'Forbidden');
+        if (!operator(userId)) return send(403, 'Forbidden');
         try { return json(200, { version: await updates.check() }); } catch (error) {
           console.error('Could not check for updates:', error.message);
           throw new UserError('Could not check for updates.', 'update');
@@ -215,9 +238,9 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       const match = url.pathname.match(/^\/api\/guilds\/(\d+)\/([a-z]+)$/);
       if (req.method === 'POST' && match && Object.hasOwn(actions, match[2])) {
         if (!ours) return send(403, 'Forbidden');
-        const guild = findGuild(match[1], userId);
-        if (!guild) return json(404, { code: 'gone' });
-        const by = { id: guild.ownerId, name: owners.get(guild.id) ?? 'Owner' };
+        const guild = client.guilds.cache.get(match[1]);
+        const by = guild && await manager(guild, userId);
+        if (!by) return json(404, { code: 'gone' });
         const result = await actions[match[2]](guild, await readBody(req), { ...ctx, by });
         return json(200, { ok: true, ...result });
       }

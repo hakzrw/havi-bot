@@ -9,6 +9,7 @@ import { Assistant } from '../src/assistant.js';
 import { startDashboard } from '../src/dashboard.js';
 import { handleDirectMessage } from '../src/dm.js';
 import { JsonFile } from '../src/json-file.js';
+import { Managers } from '../src/managers.js';
 import { makeServes, place } from '../src/online.js';
 import { Sessions } from '../src/sessions.js';
 import { TempStore } from '../src/store.js';
@@ -22,6 +23,7 @@ const ctx = {
   store: new TempStore(path.join(dir, 't.json')), cases: new JsonFile(path.join(dir, 'c.json'), []), settings, assistant: new Assistant(),
   sessions: new Sessions(new JsonFile(path.join(dir, 'ss.json'), {})), serves: makeServes(client, settings), online: true, publicUrl: 'https://havi.example',
 };
+ctx.managers = new Managers(client, ctx);
 let port;
 before(async () => {
   await startDashboard({ client, ctx, invite: () => 'x', dataDir: dir, saveKey: () => {}, updates: { version: '1.0.0', on: false }, online: true, publicUrl: ctx.publicUrl, port: 0 });
@@ -67,21 +69,22 @@ test('the owner signs in once per link, and can sign out everywhere', async () =
   assert.equal((await ask('POST', '/api/guilds/10/category', { headers: { cookie }, body: { name: 'Fun' } })).status, 200);
   assert.equal((await ask('POST', '/api/zone', { headers: { cookie }, body: { zone: 'Nope/Nope' } })).status, 400);
   guild.ownerId = '500000000000000008'; // the server changes hands
-  assert.equal((await ask('GET', '/api/state', { headers: { cookie } })).status, 401);
+  assert.equal(JSON.parse((await ask('GET', '/api/state', { headers: { cookie } })).text).guilds.length, 0);
+  assert.equal((await ask('POST', '/api/guilds/10/category', { headers: { cookie }, body: { name: 'x' } })).status, 404);
   guild.ownerId = OWNER;
   await ask('POST', '/api/signout', { headers: { cookie }, body: {} });
   assert.equal((await ask('GET', '/api/state', { headers: { cookie } })).status, 401);
 });
 
-test('Havi ignores servers of other people', () => {
+test('Havi serves everyone unless it is private', () => {
   const guilds = new Collection([['1', { id: '1', ownerId: 'a' }]]);
   const s = { data: {}, save: () => {} };
-  const serves = makeServes({ guilds: { cache: guilds } }, s);
+  const serves = makeServes({ guilds: { cache: guilds }, application: { owner: { id: 'a' } } }, s, { HAVI_PRIVATE: '1' });
   assert.ok(serves(guilds.get('1')));
   guilds.set('2', { id: '2', ownerId: 'b' }).set('3', { id: '3', ownerId: 'a' });
   assert.deepEqual([...guilds.values()].map(serves), [true, false, true]);
-  const mine = makeServes({ guilds: { cache: guilds }, application: { owner: { id: 'b' } } }, { data: {}, save: () => {} });
-  assert.deepEqual([...guilds.values()].map(mine), [false, true, false]);
+  const mine = makeServes({ guilds: { cache: guilds }, application: { owner: { id: 'b' } } }, { data: {}, save: () => {} }, {});
+  assert.deepEqual([...guilds.values()].map(mine), [true, true, true]);
 });
 
 test('online data goes to the volume', () => {

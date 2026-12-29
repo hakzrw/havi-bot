@@ -23,9 +23,12 @@ export class Sessions {
     const link = this.links.get(key);
     this.links.delete(key);
     if (!link || link.expires < Date.now()) return null;
+    return this.create(link.userId);
+  }
+  create(userId) {
     const session = secret();
     for (const [k, s] of Object.entries(this.file.data)) if (s.expires < Date.now()) delete this.file.data[k];
-    this.file.data[hash(session)] = { userId: link.userId, expires: Date.now() + SESSION_TIME };
+    this.file.data[hash(session)] = { userId, expires: Date.now() + SESSION_TIME };
     this.file.save();
     return session;
   }

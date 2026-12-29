@@ -7,9 +7,12 @@ import { Assistant } from './assistant.js';
 import { commands } from './commands.js';
 import { openInBrowser, startDashboard } from './dashboard.js';
 import { closeExpired, handle } from './handlers.js';
+import { makeSignIn, seesJoins } from './discord-sign-in.js';
 import { greetOwner, handleButton, handleDirectMessage } from './dm.js';
 import { JsonFile } from './json-file.js';
+import { Managers } from './managers.js';
 import { makeServes, place, setEnvLine } from './online.js';
+import { onJoin } from './protect.js';
 import { Sessions } from './sessions.js';
 import { TempStore } from './store.js';
 import { Updater } from './updater.js';
@@ -42,6 +45,7 @@ const ctx = {
   assistant: new Assistant(process.env.ANTHROPIC_API_KEY),
   sessions: new Sessions(new JsonFile(path.join(dataDir, 'sessions.json'), {})),
   online, publicUrl,
+  seesJoins: await seesJoins(token),
 };
 const updater = new Updater(root);
 if (online) updater.source = null; // the host installs new versions from GitHub by itself
@@ -53,16 +57,27 @@ async function checkForUpdate() {
   return version;
 }
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.DirectMessages],
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.DirectMessages, ...(ctx.seesJoins ? [GatewayIntentBits.GuildMembers] : [])],
   partials: [Partials.Channel], // needed to receive direct messages
   // Say so instead of hanging when a channel was renamed too often.
   rest: { rejectOnRateLimit: (r) => r.method === 'PATCH' && r.route === '/channels/:id' },
 });
 
 ctx.serves = makeServes(client, ctx.settings);
+ctx.managers = new Managers(client, ctx);
 const register = (guild) => guild.commands.set(commands)
   .then(() => console.log(`Commands are ready in ${guild.name}.`))
   .catch((e) => console.error(`Could not add commands in ${guild.name}:`, e.message));
+
+// When Havi is removed from a server, it forgets that server's settings and history.
+function forgetRemoved() {
+  const here = (id) => client.guilds.cache.has(id);
+  const { data } = ctx.settings;
+  for (const id of Object.keys(data)) if (/^\d+$/.test(id) && !here(id)) delete data[id];
+  ctx.settings.save();
+  ctx.cases.data = ctx.cases.data.filter((c) => here(c.guildId));
+  ctx.cases.save();
+}
 
 client.once(Events.ClientReady, async () => {
   await client.application.fetch().catch(() => {}); // tells ctx.serves who created the bot
@@ -72,10 +87,11 @@ client.once(Events.ClientReady, async () => {
     scopes: [OAuth2Scopes.Bot, OAuth2Scopes.ApplicationsCommands], permissions: [P.Administrator], ...(guild ? { guild, disableGuildSelect: true } : {}),
   });
   if (client.guilds.cache.size === 0) console.log(`\nAdd the bot to your server with this link:\n${invite()}\n`);
+  forgetRemoved();
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) await register(guild);
   try {
     const url = await startDashboard({
-      client, ctx, invite, updates: { version: updater.version, on: Boolean(updater.source), check: checkForUpdate }, dataDir, online, publicUrl, keepsData, ...(online ? { port } : {}),
+      client, ctx, invite, signIn: process.env.DISCORD_CLIENT_SECRET ? makeSignIn(client.application.id, process.env.DISCORD_CLIENT_SECRET) : null, updates: { version: updater.version, on: Boolean(updater.source), check: checkForUpdate }, dataDir, online, publicUrl, keepsData, ...(online ? { port } : {}),
       saveKey: (key) => { setEnvLine(envFile, 'ANTHROPIC_API_KEY', key); ctx.assistant.setKey(key); },
     });
     if (online) console.log(url ? `Dashboard: ${url} (write "dashboard" to Havi in a DM to sign in)` : 'The dashboard has no web address yet.');
@@ -103,13 +119,20 @@ client.once(Events.ClientReady, async () => {
   if (online && !keepsData) console.error('No volume is attached, so Havi forgets its settings, history and timers at every update.');
   if (news) {
     console.log(news);
-    const owners = new Set(client.guilds.cache.filter(ctx.serves).map((g) => g.ownerId));
-    for (const id of owners) await client.users.send(id, news).catch((e) => console.error('Could not send the update news:', e.message));
+    const id = client.application.owner?.ownerId ?? client.application.owner?.id;
+    if (id) await client.users.send(id, news).catch((e) => console.error('Could not send the update news:', e.message));
   }
   const look = () => checkForUpdate().catch((e) => console.error('Could not check for updates:', e.message));
   if (updater.source) { setTimeout(look, 15_000); setInterval(look, 5 * 60_000); }
 });
-client.on(Events.GuildCreate, async (guild) => { if (!ctx.serves(guild)) return; await register(guild); await greetOwner(guild, ctx); });
+client.on(Events.GuildDelete, forgetRemoved);
+client.on(Events.GuildMemberAdd, (member) => { if (ctx.serves(member.guild)) onJoin(member, ctx).catch((e) => console.error('Could not check a new member:', e.message)); });
+client.on(Events.GuildCreate, async (guild) => {
+  ctx.managers.forget(guild.id);
+  if (!ctx.serves(guild)) return;
+  await register(guild);
+  await greetOwner(guild, ctx);
+});
 client.on(Events.MessageCreate, (message) => handleDirectMessage(message, client, ctx));
 client.on(Events.ChannelDelete, (channel) => store.remove(channel.id));
 client.on(Events.InteractionCreate, (i) => {

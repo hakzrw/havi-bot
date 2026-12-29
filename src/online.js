@@ -24,19 +24,16 @@ export function setEnvLine(file, name, value) {
   fs.writeFileSync(file, `${lines.join('\n')}\n`, { mode: 0o600 });
 }
 
-// Havi works for one owner. It serves the server of the person who created the bot, or else the first one it was added to, and others with the same owner.
-// This stops strangers from adding Havi to their server and using the owner's AI key.
-export function makeServes(client, settings) {
+// Remembers the first server, whose channel names keep the ├・emoji・name style.
+// Everyone may add Havi, unless HAVI_PRIVATE is set: then it serves only servers of the home server's owner.
+export function makeServes(client, settings, env = process.env) {
   return (guild) => {
     if (!guild) return false;
     let home = client.guilds.cache.get(settings.data._home);
     if (!home) {
-      if (settings.data._home && client.guilds.cache.size > 1) return false;
-      home = client.guilds.cache.find((g) => g.ownerId === client.application?.owner?.id) ?? client.guilds.cache.first();
-      if (!home) return false;
-      settings.data._home = home.id;
-      settings.save();
+      home = client.guilds.cache.find((g) => g.ownerId === client.application?.owner?.id);
+      if (home) { settings.data._home = home.id; settings.save(); }
     }
-    return guild.id === home.id || guild.ownerId === home.ownerId;
+    return !env.HAVI_PRIVATE || guild.id === home?.id || guild.ownerId === home?.ownerId;
   };
 }

@@ -1,11 +1,13 @@
 // Everything the dashboard and the DMs can do. Both use these same functions.
 import { ChannelType } from 'discord.js';
-import { announcement, createChannel, lockChannel, makeTemporary, startTimer, TYPES, unlockChannel } from './handlers.js';
+import { applyTemplate, deleteCategory, deleteRole, editCategory, giveRole, saveRole, setAccess, setChannelPerms, VOICE } from './build.js';
+import { announcement, createChannel, lockChannel, makeTemporary, startTimer, styleOf, TYPES, unlockChannel } from './handlers.js';
 import { clearMessages, findMembers, moderate, setAutomod, setLogChannel } from './moderation.js';
-import { formatName, parseName, UserError } from './names.js';
+import { formatName, parseName, STYLES, UserError } from './names.js';
+import { secure, setGuard, setLevel, setPause } from './protect.js';
 
 export const TYPE_NAMES = Object.fromEntries(Object.entries(TYPES).map(([k, v]) => [v, k]));
-const REASON = 'Requested by the server owner';
+const REASON = 'Requested in the Havi dashboard';
 const MAX_TIMER = 366 * 24 * 3_600_000;
 
 const text = (value, max) => {
@@ -31,29 +33,40 @@ export function findChannel(guild, id) {
   return channel;
 }
 
+// Settings that only some channel types have.
+function extras(guild, type, body) {
+  const out = {};
+  const number = (value, min, max) => { if (!Number.isInteger(value) || value < min || value > max) throw new UserError(`Pick a number from ${min} to ${max}.`, 'bad_amount'); return value; };
+  if (body.slowmode !== undefined && type !== ChannelType.GuildAnnouncement) out.rateLimitPerUser = number(body.slowmode, 0, 21_600);
+  if (body.nsfw !== undefined) out.nsfw = body.nsfw === true;
+  if (VOICE.has(type) && body.userLimit !== undefined) out.userLimit = number(body.userLimit, 0, type === ChannelType.GuildVoice ? 99 : 10_000);
+  if (VOICE.has(type) && body.bitrate !== undefined) out.bitrate = number(body.bitrate, 8, Math.floor((guild.maximumBitrate ?? 96_000) / 1000)) * 1000;
+  return out;
+}
+
 export const actions = {
-  async create(guild, body, { store }) {
+  async create(guild, body, { store, settings }) {
     const { expiresAt } = body;
     const type = expiresAt ? 'text' : body.type;
     if (!Object.hasOwn(TYPES, type)) throw new UserError('Unknown channel type.');
     if (expiresAt) checkTime(expiresAt);
     const channel = await createChannel(guild, {
       emoji: text(body.emoji, 50), name: text(body.name, 100), topic: text(body.topic, 1024).trim(),
-      category: findCategory(guild, body.categoryId), isPrivate: body.private === true, type: TYPES[type], reason: REASON,
+      category: findCategory(guild, body.categoryId), isPrivate: body.private === true, type: TYPES[type], reason: REASON, style: styleOf(guild, settings), extra: extras(guild, TYPES[type], body),
     });
     if (expiresAt) await startTimer(channel, store, expiresAt, body.ending === 'delete' ? 'delete' : 'lock');
     return { channelId: channel.id, name: channel.name };
   },
-  async edit(guild, body) {
+  async edit(guild, body, { settings }) {
     const channel = findChannel(guild, body.channelId);
-    const changes = {};
+    const changes = Object.fromEntries(Object.entries(extras(guild, channel.type, body)).filter(([k, v]) => (channel[k] ?? 0) !== v && !(v === false && !channel[k])));
     const now = parseName(channel.name);
     if (body.name !== now.name || (body.emoji || null) !== now.emoji) {
-      const name = formatName(text(body.emoji, 50), text(body.name, 100));
+      const name = formatName(text(body.emoji, 50), text(body.name, 100), styleOf(guild, settings), VOICE.has(channel.type));
       if (name !== channel.name) changes.name = name;
     }
     const topic = text(body.topic, 1024).trim();
-    if (channel.type !== ChannelType.GuildVoice && topic !== (channel.topic ?? '')) changes.topic = topic;
+    if (!VOICE.has(channel.type) && topic !== (channel.topic ?? '')) changes.topic = topic;
     const parent = findCategory(guild, body.categoryId)?.id ?? null;
     if (parent !== (channel.parentId ?? null)) Object.assign(changes, { parent, lockPermissions: false });
     // One request for everything, because Discord limits how often a channel can change.
@@ -79,7 +92,7 @@ export const actions = {
   },
   async announce(guild, body) {
     const channel = findChannel(guild, body.channelId);
-    if (channel.type === ChannelType.GuildVoice) throw new UserError('Pick a text channel.');
+    if (![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type)) throw new UserError('Pick a text channel.');
     const content = text(body.text, 1980).trim();
     if (!content) throw new UserError('Write something first.', 'empty_text');
     const ping = ['everyone', 'here'].includes(body.ping) ? body.ping : 'none';
@@ -97,7 +110,24 @@ export const actions = {
   },
   async automod(guild, body, ctx) { await setAutomod(guild, body, ctx.by, ctx); },
   async logchannel(guild, body, ctx) {
-    if (body.channelId && findChannel(guild, body.channelId).type === ChannelType.GuildVoice) throw new UserError('Pick a text channel.');
+    if (body.channelId && findChannel(guild, body.channelId).type !== ChannelType.GuildText) throw new UserError('Pick a text channel.');
     await setLogChannel(guild, body.channelId, ctx);
   },
+  access: (guild, body, { by }) => setAccess(guild, body, by),
+  perms: (guild, body, { by }) => setChannelPerms(guild, body, by),
+  catedit: (guild, body, { by }) => editCategory(guild, body, by),
+  catdelete: (guild, body, { by }) => deleteCategory(guild, body, by),
+  rolesave: (guild, body, { by }) => saveRole(guild, body, by),
+  roledelete: (guild, body, { by }) => deleteRole(guild, body, by),
+  rolegive: (guild, body, { by }) => giveRole(guild, body, by),
+  template: (guild, body, { by, settings }) => applyTemplate(guild, body, by, styleOf(guild, settings)),
+  async style(guild, body, { settings }) {
+    if (!STYLES.includes(body.style)) throw new UserError('Unknown style.');
+    settings.data[guild.id] = { ...settings.data[guild.id], style: body.style };
+    settings.save();
+  },
+  async guard(guild, body, ctx) { setGuard(guild, body, ctx); },
+  level: (guild, body, { by }) => setLevel(guild, body, by),
+  pause: (guild, body) => setPause(guild, body),
+  secure: (guild, body, ctx) => secure(guild, ctx.by, ctx),
 };
