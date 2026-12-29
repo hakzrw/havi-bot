@@ -1,7 +1,7 @@
 // The notification area of the dashboard: a short list for each person. It holds no message texts, only what happened.
 const MAX = 40;
 const KEEP = 60 * 86_400_000;
-const TEAM = new Set(['ticket_new', 'ticket_answer', 'ticket_over', 'ticket_escalated', 'team_message', 'access_yes', 'access_no']);
+const TEAM = new Set(['ticket_new', 'ticket_answer', 'ticket_over', 'ticket_escalated', 'ticket_assigned', 'team_message', 'team_direct', 'review_new', 'review_yes', 'review_no', 'access_yes', 'access_no']);
 
 export class Feed {
   // file: a JsonFile with { next, people: { [userId]: { version, list: [{ id, at, kind, read, ... }] } } }
@@ -11,7 +11,7 @@ export class Feed {
     if (!userId) return;
     const own = this.of(userId);
     // A busy team chat stays one line, with a count.
-    const same = kind === 'team_message' && own.list.find((x) => x.kind === kind && !x.read);
+    const same = kind.startsWith('team_') && own.list.find((x) => x.kind === kind && x.room === more.room && !x.read);
     if (same) own.list.splice(own.list.indexOf(same), 1);
     own.list.unshift({ ...more, id: this.file.data.next, at: Date.now(), kind, read: false, ...(same ? { count: (same.count ?? 1) + 1 } : {}) });
     this.file.data.next += 1;
@@ -25,11 +25,11 @@ export class Feed {
     if (own.version !== this.version) { own.version = this.version; this.add(userId, 'update', { version: this.version }); }
     return own.list.filter((x) => onTeam || !TEAM.has(x.kind));
   }
-  // which: { id }, { kind }, { ticket }, or nothing for all of them.
-  read(userId, { id, kind, ticket } = {}) {
+  // which: { id }, { kind }, { ticket }, { room }, or nothing for all of them.
+  read(userId, { id, kind, ticket, room } = {}) {
     let changed = false;
     for (const x of this.of(userId).list) {
-      if (x.read || (id !== undefined && x.id !== id) || (kind !== undefined && x.kind !== kind) || (ticket !== undefined && x.ticket !== ticket)) continue;
+      if (x.read || (id !== undefined && x.id !== id) || (kind !== undefined && x.kind !== kind) || (ticket !== undefined && x.ticket !== ticket) || (room !== undefined && x.room !== room)) continue;
       x.read = true; changed = true;
     }
     if (changed) this.file.save();

@@ -158,11 +158,12 @@ export async function applyTemplate(guild, { template, lang }, by, style) {
     for (const [names, color, preset] of plan.roles) {
       const name = pick(names, lang);
       let role = guild.roles.cache.find((r) => same(r.name, name));
+      if (!role && by.support && ['top', 'admin'].includes(preset)) continue; // support never makes admin roles
       if (!role) { role = await guild.roles.create({ name, colors: { primaryColor: color }, hoist: preset !== 'member', permissions: PRESETS[preset] ?? PRESETS.member, reason }); made.roles += 1; }
       if (['top', 'admin'].includes(preset)) top.push(role.id);
       if (preset !== 'member') staff.push(role.id);
     }
-    await giveTop(guild, top, by, reason);
+    if (!by.support) await giveTop(guild, top, by, reason);
     const community = guild.features.includes('COMMUNITY');
     for (const [names, access, channels] of plan.categories) {
       const title = pick(names, lang);

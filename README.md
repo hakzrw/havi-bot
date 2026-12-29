@@ -31,7 +31,7 @@ Choose your server, then write `/dashboard` in it. Haki takes it from there.
 
 Just looking? [Say hello at the front door](https://havi-bot-production.up.railway.app).
 
-Stuck, or have an idea? Try the [quick answers](https://havi-bot-production.up.railway.app/faq), or [open a ticket](https://havi-bot-production.up.railway.app/tickets). A real person answers, and you can follow every step.
+Stuck, or have an idea? Try the [quick answers](https://havi-bot-production.up.railway.app/faq), or [open a ticket](https://havi-bot-production.up.railway.app/tickets). A real person answers, and you can follow every step. They only come into your server if you hand them the key. 🔑
 
 ---
 

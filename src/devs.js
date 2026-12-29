@@ -1,7 +1,17 @@
 // The team that helps the person who runs Haki. A dev only answers tickets, unless they get more.
 import { UserError } from './names.js';
+import { REACH } from './reach.js';
 
-export const RIGHTS = ['servers', 'status', 'ai']; // ask to open servers; see how Haki is doing; AI drafts, paid by the owner's key
+// ask to open servers; see how Haki is doing; AI drafts, paid by the owner's key; approve requests and give out tickets
+export const RIGHTS = ['servers', 'status', 'ai', 'approve'];
+// Ready-made roles. The person who runs Haki can still change each part.
+export const JOBS = {
+  trainee: { title: 'Trainee', can: {}, level: 'basic' },
+  agent: { title: 'Support Agent', can: { servers: true }, level: 'basic' },
+  senior: { title: 'Senior Support Agent', can: { servers: true }, level: 'senior' },
+  tech: { title: 'Developer', can: { servers: true, status: true }, level: 'senior' },
+  lead: { title: 'Team Lead', can: { servers: true, status: true, approve: true }, level: 'full' },
+};
 const MAX = 20;
 const MAX_LOG = 300;
 const rights = (can) => Object.fromEntries(RIGHTS.map((r) => [r, can?.[r] === true]));
@@ -12,8 +22,10 @@ export class Devs {
   get(userId) { return Object.hasOwn(this.file.data.list, String(userId)) ? this.file.data.list[userId] : null; }
   has(userId) { return Boolean(this.get(userId)); }
   can(userId, right) { return this.get(userId)?.can[right] === true; }
+  // How far they may reach into servers that let them in.
+  level(userId) { return REACH.includes(this.get(userId)?.level) ? this.get(userId).level : 'basic'; }
   ids() { return Object.keys(this.file.data.list); }
-  list() { return Object.entries(this.file.data.list).map(([id, x]) => ({ id, ...x, two: this.ctx.twoFactor?.on(id) ?? false })); }
+  list() { return Object.entries(this.file.data.list).map(([id, x]) => ({ id, ...x, level: this.level(id), two: this.ctx.twoFactor?.on(id) ?? false })); }
 
   // A user ID, or the exact username of someone in a server of the person who runs Haki.
   async find(who) {
@@ -27,21 +39,21 @@ export class Devs {
     }
     return null;
   }
-  async add({ who, can }) {
+  async add({ who, can, level, job }) {
     if (!this.keepsData) throw new UserError('Haki needs storage first.', 'no_storage');
     if (this.ids().length >= MAX) throw new UserError('That is a lot of devs. Remove one first.', 'too_many_devs');
     const user = await this.find(who);
     if (!user || user.bot) throw new UserError('Nobody found with that name.', 'no_person');
     if (this.ctx.managers.isOperator(user.id) || this.has(user.id)) throw new UserError('That person is already a dev.', 'is_dev');
-    this.file.data.list[user.id] = { name: user.username, can: rights(can), at: Date.now(), last: null };
+    this.file.data.list[user.id] = { name: user.username, can: rights(can), level: REACH.includes(level) ? level : 'basic', ...(Object.hasOwn(JOBS, String(job)) ? { job, title: JOBS[job].title } : {}), at: Date.now(), last: null };
     this.note(user.id, 'joined');
     return { id: user.id, name: user.username };
   }
-  change({ id, can, shown, title }) {
+  change({ id, can, shown, title, level, job }) {
     const dev = this.get(id);
     if (!dev) throw new UserError('That person is no longer a dev.', 'gone');
     const text = (value, max) => String(value ?? '').trim().slice(0, max);
-    Object.assign(dev, { can: rights(can), shown: text(shown, 32) || dev.name, title: text(title, 60) || 'Dev' });
+    Object.assign(dev, { can: rights(can), shown: text(shown, 32) || dev.name, title: text(title, 60) || 'Dev', level: REACH.includes(level) ? level : 'basic', job: Object.hasOwn(JOBS, String(job)) ? job : null });
     this.note(id, 'changed');
   }
   remove({ id }) {

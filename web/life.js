@@ -77,7 +77,7 @@ export function lifePages({ h, t, button, field, select, heading, call, run, toa
   }
 
   // Invites
-  async function loadLinks() { const g = guild(); linksOf = g.id; try { links = (await call('invitelist', {})).invites; } catch (e) { links = []; toast(e.message); } if (guild()?.id === g.id) redraw(); }
+  async function loadLinks() { const g = guild(); linksOf = g.id; try { links = (await call('invitelist', {})).invites; } catch (e) { links = []; if (!guild()?.guest) toast(e.message); } if (guild()?.id === g.id) redraw(); }
   const copy = async (url) => { try { await navigator.clipboard.writeText(url); toast(t('copied')); } catch { toast(url); } };
   function inviteDialog() {
     const where = room('f-channel', null, /welcome|bienvenue|rules|règles|verify|vérif/i); const hours = select('f-hours', [['0', t('inv_never')], ['24', t('d1')], ['168', t('d7')], ['720', t('inv_month')]], '0');

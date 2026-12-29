@@ -2,6 +2,10 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, PermissionFlagsBits as P } from 'discord.js';
 import { langOfUser, teller, wordIn } from './lang.js';
 import { oldName, UserError } from './names.js';
+import path from 'node:path';
+import { JsonFile } from './json-file.js';
+import { allows, checkReach, lower, rank, REACH } from './reach.js';
+import { Team } from './team.js';
 
 export const DEV = 'Haki Dev';
 export const KINDS = ['question', 'problem', 'request'];
@@ -11,12 +15,10 @@ const DAY = 86_400_000;
 const MAX_OPEN = 5; // tickets of one person
 const MAX_HOUR = 20; // messages of one person
 const MAX_LOG = 200;
-const MAX_CHAT = 500;
+const MAX_REVIEWS = 50; // decided requests that stay in the list
 const KEEP_CLOSED = 90 * DAY;
 const MAX_LESSONS = 500; // closing notes, kept after their ticket is gone
 const BOSS_TITLE = 'Founder, Owner & Dev';
-// Support can never do these. Only the server's own people can.
-export const NOT_SUPPORT = new Set(['restore', 'rebuild', 'backupdelete', 'allow', 'refuse', 'endsupport']);
 const READS = new Set(['members', 'backupplan']);
 
 const words = {
@@ -27,7 +29,7 @@ const words = {
     auto: (n) => `Thanks for writing! Your ticket number is ${n}. A real person reads it and answers here. You get a Discord message with each answer and each change of status. Want to add something? Just answer this ticket.`,
     names: { open: 'Open', progress: 'In progress', waiting: 'Waiting for you', escalated: 'Escalated', resolved: 'Resolved', closed: 'Closed' },
     changed: { open: 'Your ticket is open again.', progress: 'Someone is working on it.', waiting: 'We need an answer from you to go on.', escalated: 'Your ticket went to the person in charge. They will look at it.', resolved: 'Not solved yet? Answer in the ticket and it opens again.', closed: 'This ticket is closed. For anything else, open a new one.' },
-    ask: (g, who) => `${who} asks to open ${g}`, askText: (r) => `Reason: ${r}\n\nNothing happens unless you allow it. In the dashboard, open **Support** to allow or refuse. Changes made by support stay, so back up your server first. The page has a button for it.`,
+    ask: (g, who) => `${who} asks to open ${g}`, levels: { basic: 'look only', senior: 'look and set up', full: 'full support' }, askText: (r, l) => `Reason: ${r}\nLevel of access: **${l}**\n\nNothing happens unless you allow it. In the dashboard, open **Support** to read exactly what they could see and change, then allow or refuse. Changes made by support stay, so back up your server first. The page has a button for it.`,
   },
   fr: {
     question: 'Question', problem: 'Problème ou plainte', request: 'Demande', open: 'Ouvrir le tableau de bord', signIn: 'S\'il te demande de te connecter, écris-moi `tableau de bord` ici.',
@@ -36,7 +38,7 @@ const words = {
     auto: (n) => `Merci pour ton message ! Ton ticket porte le numéro ${n}. Une vraie personne le lit et te répond ici. Tu reçois un message Discord à chaque réponse et à chaque changement de statut. Tu veux ajouter quelque chose ? Réponds simplement à ce ticket.`,
     names: { open: 'Ouvert', progress: 'En cours', waiting: 'En attente de toi', escalated: 'Transmis au responsable', resolved: 'Résolu', closed: 'Fermé' },
     changed: { open: 'Ton ticket est de nouveau ouvert.', progress: 'Quelqu\'un s\'en occupe.', waiting: 'Nous avons besoin de ta réponse pour continuer.', escalated: 'Ton ticket a été transmis au responsable, qui va le regarder.', resolved: 'Pas encore réglé ? Réponds dans le ticket et il se rouvre.', closed: 'Ce ticket est fermé. Pour autre chose, ouvres-en un nouveau.' },
-    ask: (g, who) => `${who} demande l'accès à ${g}`, askText: (r) => `Raison : ${r}\n\nRien ne se passe sans ton accord. Dans le tableau de bord, ouvre **Assistance** pour accepter ou refuser. Les changements faits par l'assistance restent, alors sauvegarde d'abord ton serveur. La page a un bouton pour ça.`,
+    ask: (g, who) => `${who} demande l'accès à ${g}`, levels: { basic: 'regarder seulement', senior: 'regarder et configurer', full: 'assistance complète' }, askText: (r, l) => `Raison : ${r}\nNiveau d'accès : **${l}**\n\nRien ne se passe sans ton accord. Dans le tableau de bord, ouvre **Assistance** pour lire exactement ce que cette personne pourrait voir et changer, puis accepter ou refuser. Les changements faits par l'assistance restent, alors sauvegarde d'abord ton serveur. La page a un bouton pour ça.`,
   },
 };
 const clean = (value, max) => {
@@ -52,7 +54,7 @@ const wordsOf = (text) => [...new Set(text.toLowerCase().normalize('NFD').replac
 export class Support {
   constructor(file, client, ctx) {
     this.file = file; this.client = client; this.ctx = ctx;
-    file.data = { next: 1, tickets: [], access: {}, lessons: [], me: null, chat: [], nextChat: 1, ...file.data };
+    file.data = { next: 1, tickets: [], access: {}, lessons: [], me: null, reviews: [], ...file.data };
     // The team had the old name before 3.21.
     const named = (x) => (typeof x === 'string' && x.startsWith(oldName(DEV)) ? DEV + x.slice(DEV.length) : x);
     for (const x of Object.values(this.data.access)) { x.who = named(x.who); for (const l of x.log ?? []) l.who = named(l.who); }
@@ -60,6 +62,7 @@ export class Support {
       if (x.status === 'fixed') x.status = 'resolved';
       x.steps ??= [{ status: 'open', at: x.at }, ...(x.status === 'open' ? [] : [{ status: x.status, at: x.updated }])]; x.notes ??= [];
     }
+    ctx.team = this.crew = new Team(new JsonFile(path.join(path.dirname(file.file), 'team.json'), {}), this, ctx);
   }
   get data() { return this.file.data; }
   save() {
@@ -73,6 +76,10 @@ export class Support {
   isDev(userId) { return this.onTeam(userId) && this.ctx.twoFactor?.opensPortal(userId) !== false; }
   isBoss(userId) { return this.ctx.managers.isOperator(userId) && this.isDev(userId); }
   can(userId, right) { return this.isDev(userId) && (this.ctx.managers.isOperator(userId) || this.ctx.devs.can(userId, right)); }
+  // Whoever approves requests and gives out tickets: the person who runs Haki and the admins they trust.
+  isLead(userId) { return this.can(userId, 'approve'); }
+  levelOf(userId) { return this.ctx.managers.isOperator(userId) ? 'full' : this.ctx.devs?.level(userId) ?? 'basic'; }
+  leads(except) { return this.team(except).filter((id) => this.isLead(id)); }
   nameOf({ id }) { const dev = this.ctx.devs?.get(id); return dev && !this.ctx.managers.isOperator(id) ? `${DEV} (${dev.name})` : DEV; }
 
   // How people on the team appear in tickets: a name and a position. Only the person who runs Haki sets these.
@@ -109,8 +116,8 @@ export class Support {
       : [welcome ? 'Welcome to the Haki Dev team' : 'Your Haki Dev login', `${welcome ? 'You can now answer support tickets.\n\n' : ''}**Login:** \`${login}\`\n**Password:** ||\`${password}\`||\n\nIt works until ${day}. After that, you choose a new one.\n\nThe login is not a real email address, so nobody can write to it. Don't share this message with anyone. When you sign in, you can choose your own password. Lost it? Write \`password\` to me.`];
     return this.tell(userId, title, text, lang, '/dev');
   }
-  async tellTeam(build, except) {
-    return (await Promise.all(this.team(except).map((id) => this.tellDev(build, id)))).some(Boolean);
+  async tellTeam(build, except, only = null) {
+    return (await Promise.all(this.team(except).filter((id) => !only || only(id)).map((id) => this.tellDev(build, id)))).some(Boolean);
   }
 
   // Tickets
@@ -143,7 +150,9 @@ export class Support {
     this.data.tickets.push(ticket);
     this.save();
     this.notice(this.team(user.id), 'ticket_new', { ticket: ticket.id, name: user.name });
-    const told = await this.tellTeam((t, l) => [t`New ticket ${ticket.id}: ${words[l][kind]}`, guild ? t`From **${user.name}**, server **${guild.name}**\n\n${message}` : t`From **${user.name}**\n\n${message}`], user.id);
+    const free = this.crew.data.auto ? this.crew.pick(ticket) : null;
+    if (free) { this.crew.data.shifts[free].given = now; this.crew.file.save(); this.give(ticket, free); }
+    const told = await this.tellTeam((t, l) => [t`New ticket ${ticket.id}: ${words[l][kind]}`, guild ? t`From **${user.name}**, server **${guild.name}**\n\n${message}` : t`From **${user.name}**\n\n${message}`], user.id, free && ((id) => id !== free && this.isLead(id))) || Boolean(free);
     if (!this.isDev(user.id)) await this.tell(user.id, w.got(ticket.id), `${w.auto(ticket.id)}\n\n**${w.status}:** ${w.names.open}`, ticket.lang);
     return { id: ticket.id, told };
   }
@@ -164,16 +173,16 @@ export class Support {
     if (ticket.messages.length >= 200) throw new UserError('This ticket is full. Open a new one.', 'too_many');
     const now = Date.now(); const me = dev ? this.profile(user) : { name: user.name };
     ticket.messages.push({ dev, by: me.name, ...(dev ? { title: me.title } : {}), text: message, at: now });
-    if (dev) this.ctx.devs?.note(user.id, 'reply', id);
+    if (dev) { this.ctx.devs?.note(user.id, 'reply', id); ticket.assignee ??= user.id; }
     // An escalated ticket stays with the person in charge until they answer.
-    const stays = ticket.status === 'escalated' && !(dev && this.isBoss(user.id));
+    const stays = ticket.status === 'escalated' && !(dev && this.isLead(user.id));
     if (!stays) this.move(ticket, dev ? (['progress', 'waiting'].includes(status) ? status : 'waiting') : ticket.status === 'waiting' ? 'progress' : ticket.status === 'resolved' ? 'open' : ticket.status);
     ticket.updated = now; ticket.seen[dev ? 'dev' : 'user'] = now;
     this.save();
     if (dev) this.notice(ticket.userId, 'ticket_reply', { ticket: id, name: me.name }); else this.notice(this.team(user.id), 'ticket_answer', { ticket: id, name: user.name });
     const w = words[ticket.lang];
     const told = dev ? await this.tell(ticket.userId, w.answered(ticket.id, me.name), `${message}\n\n**${me.name}** · ${wordIn(me.title, ticket.lang)}\n**${w.status}:** ${w.names[ticket.status]}\n\n${w.signIn}`, ticket.lang)
-      : await this.tellTeam((t) => [t`Ticket ${ticket.id}: new answer from ${user.name}`, message], user.id);
+      : await this.tellTeam((t) => [t`Ticket ${ticket.id}: new answer from ${user.name}`, message], user.id, ticket.assignee && ((to) => to === ticket.assignee || this.isLead(to)));
     return { told };
   }
   // The person closes their own ticket. The team sets any status, and can leave a note that only the team sees.
@@ -187,6 +196,7 @@ export class Support {
       ticket.notes.push({ kind: 'close', by, text: why, at });
       this.data.lessons = [...this.data.lessons.filter((x) => x.id !== ticket.id), { id: ticket.id, kind: ticket.kind, words: wordsOf(ticket.messages.filter((m) => !m.dev).map((m) => m.text).join(' ')), note: why, by, at }].slice(-MAX_LESSONS);
     }
+    if (dev && status === 'progress') ticket.assignee ??= user.id;
     const moved = this.move(ticket, status, dev ? this.profile(user).name : ticket.userName);
     ticket.seen[dev ? 'dev' : 'user'] = Date.now();
     this.save();
@@ -196,20 +206,44 @@ export class Support {
     if (!dev) await this.tellTeam((t) => [t`Ticket ${ticket.id} closed by ${user.name}`, ticket.messages[0].text], user.id);
     return {};
   }
+  // Who takes care of a ticket. `by` is null when Haki chose.
+  give(ticket, to, by = null) {
+    ticket.assignee = to; if (to) ticket.seen.dev = Math.min(ticket.seen.dev, ticket.updated - 1);
+    this.save();
+    if (!to || to === by?.id) return;
+    this.notice(to, 'ticket_assigned', { ticket: ticket.id });
+    this.tellDev((t) => [t`Ticket ${ticket.id} is yours`, `${by ? t`**${this.profile(by).name}** gave it to you.` : t`You are available, so Haki gave it to you.`}\n\n${ticket.messages[0].text}`], to);
+  }
+  // Anyone on the team can take a ticket or pass on their own. Leads can give any ticket to anyone.
+  assign(user, { id, to }) {
+    const ticket = this.find(id, user.id); const lead = this.isLead(user.id);
+    if (!this.isDev(user.id) || (ticket.userId === user.id && !lead)) throw new UserError('Only the team can do that.', 'gone');
+    if (over(ticket)) throw new UserError('This ticket is already finished.', 'ticket_closed');
+    const next = to ? String(to) : null;
+    if (next && !this.team().includes(next)) throw new UserError('That person is not on the team.', 'gone');
+    if (!lead && ticket.assignee && ticket.assignee !== user.id) throw new UserError('Someone else has this ticket. Ask them or a lead.', 'not_yours');
+    if (ticket.assignee !== next) { this.give(ticket, next, user); this.ctx.devs?.note(user.id, 'assign', `${id}${next ? `: ${this.profile({ id: next }).name}` : ''}`); }
+    return {};
+  }
   tellStatus(ticket) { this.notice(ticket.userId, 'ticket_status', { ticket: ticket.id, status: ticket.status }); const w = words[ticket.lang]; return this.tell(ticket.userId, `Ticket ${ticket.id}: ${w.names[ticket.status]}`, `${w.changed[ticket.status]}\n\n${w.signOff}`, ticket.lang); }
-  // A dev passes a ticket on to the person who runs Haki. The note stays inside the team.
-  async escalate(user, { id, note }) {
+  // Someone passes a ticket on to the leads. The note and the files stay inside the team, and the others see it in the chat.
+  async escalate(user, { id, note, files = [] }) {
     const ticket = this.find(id, user.id);
-    if (!this.isDev(user.id) || this.isBoss(user.id) || ticket.userId === user.id) throw new UserError('Only a dev can pass a ticket on.', 'gone');
+    if (!this.isDev(user.id) || this.isBoss(user.id) || ticket.userId === user.id || !Array.isArray(files) || files.length > 10) throw new UserError('Only a dev can pass a ticket on.', 'gone');
     if (ticket.status === 'escalated' || over(ticket)) throw new UserError('This ticket can\'t be passed on now.', 'no_escalate');
     const why = clean(note, 1000); const { name } = this.profile(user);
-    ticket.notes.push({ kind: 'escalate', by: name, text: why, at: Date.now() });
+    this.crew.post(user, { room: 'team', text: why, files, ticket: ticket.id, kind: 'escalated' });
+    ticket.notes.push({ kind: 'escalate', by: name, text: why, at: Date.now(), ...(files.length ? { files: files.map(String) } : {}) });
     this.move(ticket, 'escalated', name);
+    const boss = this.ctx.managers.operatorId(); const leads = this.leads(user.id);
+    // The person who runs Haki gets it, unless only another lead is at work.
+    ticket.assignee = leads.find((x) => x === boss && this.crew.shift(x).status === 'available') ?? leads.find((x) => this.crew.shift(x).status === 'available') ?? boss;
     ticket.seen.dev = 0; // new again, for the person in charge
     this.save();
     this.ctx.devs?.note(user.id, 'escalate', id);
-    this.notice(this.ctx.managers.operatorId(), 'ticket_escalated', { ticket: id, name });
-    const told = await this.tellDev((t) => [t`Ticket ${ticket.id} needs you`, t`**${name}** passed it on: ${why}\n\n**The ticket:** ${ticket.messages[0].text}`]);
+    const to = [...new Set([boss, ticket.assignee])].filter((x) => x && x !== user.id);
+    this.notice(to, 'ticket_escalated', { ticket: id, name });
+    const told = (await Promise.all(to.map((x) => this.tellDev((t) => [t`Ticket ${ticket.id} needs you`, `${t`**${name}** passed it on: ${why}\n\n**The ticket:** ${ticket.messages[0].text}`}${files.length ? `\n\n${t`📎 Files are attached. You can see them in the dev portal.`}` : ''}`], x)))).some(Boolean);
     await this.tellStatus(ticket);
     return { told };
   }
@@ -231,29 +265,11 @@ export class Support {
     this.save();
     this.ctx.feed?.read(user.id, { ticket: id });
   }
-  // The team's own chat in the portal.
-  say(user, { text }) {
-    if (!this.isDev(user.id)) throw new UserError('Only the team can write here.', 'gone');
-    const message = clean(text, 2000); const { name, title } = this.profile(user);
-    this.data.chat = [...this.data.chat, { id: this.data.nextChat, userId: user.id, by: name, title, text: message, at: Date.now() }].slice(-MAX_CHAT);
-    this.data.nextChat += 1;
-    this.file.save();
-    this.notice(this.team(user.id), 'team_message', { name });
-    return {};
-  }
-  // People delete their own messages. The person who runs Haki can delete any.
-  unsay(user, { id }) {
-    if (!this.isDev(user.id)) throw new UserError('Only the team can write here.', 'gone');
-    this.data.chat = this.data.chat.filter((x) => x.id !== id || (x.userId !== user.id && !this.isBoss(user.id)));
-    this.file.save();
-    return {};
-  }
-  chat(userId) { return this.data.chat.slice(-100).map(({ userId: by, ...x }) => ({ ...x, mine: by === userId })); }
   isNew(ticket, userId) { return ticket.updated > ticket.seen[ticket.userId === userId ? 'user' : 'dev']; }
   listFor(userId) {
     const all = this.isDev(userId);
     return this.data.tickets.filter((x) => all || x.userId === userId).sort((a, b) => b.updated - a.updated)
-      .map(({ seen, userId: author, lang, ...x }) => ({ ...x, notes: all ? x.notes : undefined, similar: all && !over(x) ? this.similar(x) : undefined, messages: x.messages.map(({ who, ...m }) => (all && who ? { ...m, by: who } : m)), mine: author === userId, fresh: this.isNew({ seen, updated: x.updated, userId: author }, userId) }));
+      .map(({ seen, userId: author, lang, assignee, ...x }) => ({ ...x, assignee: all ? assignee ?? null : undefined, notes: all ? x.notes.map((n) => (n.files ? { ...n, files: this.crew.about(n.files) } : n)) : undefined, similar: all && !over(x) ? this.similar(x) : undefined, messages: x.messages.map(({ who, ...m }) => (all && who ? { ...m, by: who } : m)), mine: author === userId, fresh: this.isNew({ seen, updated: x.updated, userId: author }, userId) }));
   }
   unread(userId) { return this.data.tickets.filter((x) => (x.userId === userId || this.isDev(userId)) && this.isNew(x, userId)).length; }
 
@@ -268,38 +284,88 @@ export class Support {
     const boss = this.ctx.managers.isOperator(userId);
     if (!boss && this.record(guild.id).askedBy !== userId) return null;
     const admins = [...guild.roles.cache.values()].filter((r) => !r.managed && r.id !== guild.id && r.permissions.has(P.Administrator)).map((r) => r.position);
+    // Nobody reaches further than the server allowed, or than their place on the team.
+    const now = this.record(guild.id); const reach = lower(now.level ?? (this.ctx.managers.isOperator(now.askedBy) ? 'full' : 'basic'), this.levelOf(userId));
     const position = admins.length ? Math.min(...admins) : guild.members.me.roles?.highest.position ?? Infinity;
-    return { id: userId, name: this.nameOf({ id: userId }), member: { roles: { highest: { position } } }, support: true };
+    return { id: userId, name: this.nameOf({ id: userId }), member: { roles: { highest: { position } } }, support: true, reach, may: (action) => allows(reach, action) };
   }
   guests(userId) { return [...this.client.guilds.cache.values()].filter((g) => this.guest(g, userId)); }
-  async ask(user, { guildId, reason }) {
+  // First someone on top of the team agrees, then the server. The person who runs Haki asks the server directly.
+  async ask(user, { guildId, reason, level = 'basic' }) {
     if (!this.can(user.id, 'servers')) throw new UserError('Only the person who runs Haki can do that.', 'gone');
+    const why = clean(reason, 500);
+    if (rank(checkReach(level)) > rank(this.levelOf(user.id))) throw new UserError('That is more than your place on the team allows.', 'reach_high');
+    const guild = this.askable(guildId);
+    if (this.ctx.managers.isOperator(user.id)) return this.request(guild, user, { why, level });
+    if (this.data.reviews.some((x) => x.status === 'open' && x.guildId === guild.id)) throw new UserError('Someone already asked. Wait for the answer.', 'asked');
+    this.ctx.devs?.note(user.id, 'ask', guild.name);
+    const { name } = this.profile(user); const at = Math.max(Date.now(), ...this.data.reviews.map((x) => x.id + 1));
+    this.data.reviews.push({ id: at, guildId: guild.id, guildName: guild.name, by: user.id, name, reason: why, level, at, status: 'open' });
+    this.save();
+    const leads = this.leads(user.id);
+    this.notice(leads, 'review_new', { name, guild: guild.id });
+    const told = (await Promise.all(leads.map((id) => this.tellDev((t, l) => [t`${name} wants to open ${guild.name}`, `${t`**Reason:** ${why}\n**Level of access:** ${words[l].levels[level]}`}\n\n${t`Say yes or no in the dev portal, under **Servers with Haki**. The server's owner is only asked after your yes.`}`], id)))).some(Boolean);
+    return { told, review: true };
+  }
+  // The server, when it can be asked now.
+  askable(guildId) {
     const guild = this.client.guilds.cache.get(String(guildId));
     if (!guild || !this.ctx.serves(guild)) throw new UserError('Haki is no longer in that server.', 'gone');
-    const why = clean(reason, 500);
     const now = this.record(guild.id);
     if (now?.status === 'on') throw new UserError('You already have access.', 'has_access');
     if (now?.status === 'asked') throw new UserError('You already asked. Wait for their answer.', 'asked');
     if (now?.status === 'refused' && now.answeredAt > Date.now() - DAY) throw new UserError('They refused less than a day ago. Ask again tomorrow.', 'refused');
-    this.data.access[guild.id] = { status: 'asked', reason: why, askedBy: user.id, who: this.nameOf(user), askedAt: Date.now(), log: now?.log ?? [] };
+    return guild;
+  }
+  async review(user, { id, ok, level, note }) {
+    const x = this.data.reviews.find((y) => y.id === id && y.status === 'open');
+    if (!this.isLead(user.id) || !x) throw new UserError('That request is no longer open.', 'gone');
+    if (x.by === user.id) throw new UserError('Someone else has to approve your own request.', 'own_review');
+    if (ok !== true) {
+      const why = typeof note === 'string' ? note.trim().slice(0, 300) : '';
+      this.decide(x, 'no', user);
+      this.notice(x.by, 'review_no', { name: x.guildName });
+      await this.tellDev((t) => [t`No access to ${x.guildName}`, `${t`**${this.profile(user).name}** said no to your request.`}${why ? `\n> ${why.replaceAll('\n', '\n> ')}` : ''}`], x.by);
+      return {};
+    }
+    if (!this.can(x.by, 'servers')) { this.decide(x, 'no', user); throw new UserError('That person may no longer open servers.', 'gone'); }
+    const reach = lower(lower(checkReach(level ?? x.level), x.level), this.levelOf(x.by));
+    const guild = this.askable(x.guildId);
+    this.decide(x, 'yes', user, reach);
+    this.notice(x.by, 'review_yes', { name: x.guildName });
+    this.ctx.devs?.note(user.id, 'approve', `${x.name}, ${x.guildName}`);
+    return this.request(guild, { id: x.by }, { why: x.reason, level: reach });
+  }
+  decide(x, status, user, level = x.level) {
+    Object.assign(x, { status, level, decidedBy: this.profile(user).name, decidedAt: Date.now() });
+    const done = this.data.reviews.filter((y) => y.status !== 'open').slice(-MAX_REVIEWS);
+    this.data.reviews = this.data.reviews.filter((y) => y.status === 'open' || done.includes(y));
     this.save();
-    this.ctx.devs?.note(user.id, 'ask', guild.name);
+  }
+  // Leads see every request, the others only their own.
+  reviews(userId) { const lead = this.isLead(userId); return this.data.reviews.filter((x) => lead || x.by === userId).slice(-30).reverse().map(({ by, ...x }) => ({ ...x, mine: by === userId })); }
+  async request(guild, user, { why, level }) {
+    this.data.access[guild.id] = { status: 'asked', reason: why, level, askedBy: user.id, who: this.nameOf(user), askedAt: Date.now(), log: this.record(guild.id)?.log ?? [] };
+    this.save();
     this.notice(guild.ownerId, 'access_asked', { name: guild.name, guild: guild.id });
     const lang = this.data.tickets.findLast((x) => x.guildId === guild.id)?.lang ?? langOfUser(guild.ownerId, guild);
     const w = words[lang];
-    return { told: await this.tell(guild.ownerId, w.ask(guild.name, this.nameOf(user)), `${w.askText(why)}\n\n${w.signIn}`, lang) };
+    return { told: await this.tell(guild.ownerId, w.ask(guild.name, this.nameOf(user)), `${w.askText(why, w.levels[level])}\n\n${w.signIn}`, lang) };
   }
   // The answer of the server's owner or an admin.
-  async allow(guild, { days, backup }, by) {
+  async allow(guild, { days, backup, level, agreed }, by) {
     const now = this.record(guild.id);
     if (now?.status !== 'asked') throw new UserError('That request is no longer open.', 'gone');
     if (![1, 3, 7].includes(days)) throw new UserError('Pick 1, 3 or 7 days.');
+    if (agreed !== true) throw new UserError('Read and accept the conditions first.', 'not_agreed');
+    const most = REACH.includes(now.level) ? now.level : 'basic'; // the server can give less than asked, never more
+    const reach = lower(checkReach(level ?? most), most);
     if (backup === true) this.ctx.backups.add(guild, 'hand', by.name); // before the access starts
-    this.data.access[guild.id] = { ...now, status: 'on', by: by.name, answeredAt: Date.now(), until: Date.now() + days * DAY };
+    this.data.access[guild.id] = { ...now, status: 'on', level: reach, agreedAt: Date.now(), by: by.name, answeredAt: Date.now(), until: Date.now() + days * DAY };
     this.save();
     this.notice(now.askedBy ?? this.ctx.managers.operatorId(), 'access_yes', { name: guild.name });
     const own = this.backupsOf(guild).own;
-    await this.tellDev((t) => [t`You can open ${guild.name}`, `${days === 1 ? t`${by.name} allowed it for one day.\n${''}` : t`${by.name} allowed it for ${days} days.\n${''}`}${own ? t`They made a backup.` : t`**They did not make a backup.** Ask them for one before you change anything.`}`], now.askedBy);
+    await this.tellDev((t, l) => [t`You can open ${guild.name}`, `${t`**Level of access:** ${words[l].levels[reach]}`}\n${days === 1 ? t`${by.name} allowed it for one day.\n${''}` : t`${by.name} allowed it for ${days} days.\n${''}`}${own ? t`They made a backup.` : t`**They did not make a backup.** Ask them for one before you change anything.`}`], now.askedBy);
   }
   async refuse(guild, by) {
     const now = this.record(guild.id);
@@ -319,6 +385,7 @@ export class Support {
   // Someone who is no longer a dev, or may no longer open servers, leaves them all at once.
   endFor(userId) {
     for (const [id, x] of Object.entries(this.data.access)) if (x.askedBy === userId && ['on', 'asked'].includes(x.status)) this.data.access[id] = { ...x, status: 'ended', until: Date.now(), endedBy: DEV };
+    for (const x of this.data.reviews) if (x.by === userId && x.status === 'open') Object.assign(x, { status: 'no', decidedBy: DEV, decidedAt: Date.now() });
     this.save();
   }
   // Everything support changed, for the server's own people to see.
@@ -337,16 +404,17 @@ export class Support {
   forGuild(guild) {
     const now = this.record(guild.id);
     if (!now) return null;
-    return { status: now.status, who: now.who ?? DEV, reason: now.reason, askedAt: now.askedAt, by: now.by ?? null, until: now.until ?? null, log: now.log.slice(-50).reverse(), backup: this.backupsOf(guild) };
+    return { status: now.status, level: REACH.includes(now.level) ? now.level : this.ctx.managers.isOperator(now.askedBy) ? 'full' : 'basic', who: now.who ?? DEV, reason: now.reason, askedAt: now.askedAt, by: now.by ?? null, until: now.until ?? null, log: now.log.slice(-50).reverse(), backup: this.backupsOf(guild) };
   }
   servers(ownIds) {
     return [...this.client.guilds.cache.values()].filter((g) => g.available !== false && this.ctx.serves(g)).map((g) => {
       const now = this.record(g.id);
-      return { id: g.id, name: g.name, members: g.memberCount, mine: ownIds.has(g.id), status: now?.status ?? null, until: now?.until ?? null, backup: this.backupsOf(g) };
+      return { id: g.id, name: g.name, members: g.memberCount, mine: ownIds.has(g.id), waiting: this.data.reviews.some((x) => x.status === 'open' && x.guildId === g.id), level: now?.level ?? null, status: now?.status ?? null, until: now?.until ?? null, backup: this.backupsOf(g) };
     }).sort((a, b) => a.name.localeCompare(b.name));
   }
   forget(isHere) {
     for (const id of Object.keys(this.data.access)) if (!isHere(id)) delete this.data.access[id];
+    this.data.reviews = this.data.reviews.filter((x) => isHere(x.guildId));
     this.save();
   }
 }

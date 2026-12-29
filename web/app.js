@@ -70,6 +70,9 @@ let state = null; let shown = ''; let problem = null; let guildId = localStorage
 const t = (k) => (lang === 'fr' ? (FR[k] ?? k).replace(/ (?=[?!:;»])|(?<=«) /g, '\u00a0') : EN[k] ?? k);
 const $ = (id) => document.getElementById(id);
 const guild = () => state.guilds.find((g) => g.id === state.selected);
+// A visitor from the Haki team only gets what the server allowed. Haki checks this again for each action.
+const may = (action) => !guild()?.may || guild().may.includes(action);
+const LOCKED = { moderation: 'moderate', automod: 'automod', guard: 'guard', announce: 'announce', schedule: 'schedule' };
 const isVoice = (type) => type === 'voice' || type === 'stage';
 const when = (ms) => new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms);
 
@@ -85,6 +88,7 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 const ICONS = {
+  escalate: 'M12 20V5M6 11l6-6 6 6', image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9v.010', sound: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0zM19 16a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0z', file: 'M7 3h7l4 4v14H7zM14 3v4h4', note: 'M5 4h14v11l-5 5H5zM14 20v-5h5M9 9h6', send: 'M4 12l16-8-5 16-3-7z',
   menu: 'M4 7h16M4 12h16M4 17h16', dots: 'M5 12h.01M12 12h.01M19 12h.01',
   support: 'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5', dev: 'M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14',
   tickets: 'M4 7h16v3.500a1.500 1.500 0 000 3V17H4v-3.500a1.500 1.500 0 000-3zM14 7v10', servers: 'M4 5h16v6H4zM4 13h16v6H4zM8 8v.010M8 16v.010', devs: 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M18 8v6M15 11h6', chat: 'M4 5h12v9H9l-3 3v-3H4zM18 9h2v9h-2v3l-3-3h-4v-2', bell: 'M6 16v-5a6 6 0 0112 0v5l1.500 2h-15zM10 20.500h4', updates: 'M12 7v5l3.500 2M4.500 9A8 8 0 1112 20a8 8 0 01-7.500-5M4 4v5h5', me: 'M12 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM5 20c.5-4 3.500-6 7-6s6.500 2 7 6', errors: 'M12 4l9 16H3zM12 10v4M12 17v.010',
@@ -441,7 +445,7 @@ function channelRow(c) {
       button(t('access'), () => accessDialog(c)),
       !isVoice(c.type) && button(t(c.locked ? 'unlock' : 'lock'), (e) => run(e.currentTarget, c.locked ? 'unlock' : 'lock', { channelId: c.id })),
       button(t(c.expiresAt ? 'changeTimer' : 'makeTemp'), () => timerDialog(c)),
-      button(t('del'), () => deleteDialog(c), 'danger')));
+      may('delete') && button(t('del'), () => deleteDialog(c), 'danger')));
 }
 
 const heading = (title, ...actions) => h('div', { className: 'head' }, h('h1', {}, title), h('div', {}, actions));
@@ -472,10 +476,10 @@ function wordsDialog(words) {
   });
 }
 
-const quickActions = () => [
+const quickActions = () => (may('create') ? [
   ['setups', t('setUp'), () => go('setups')], ['plus', t('newChannel'), () => createDialog(false)], ['temp', t('newTemp'), () => createDialog(true)],
   ['announce', t('writeNews'), () => go('announce')], ['plus', t('newCategory'), categoryDialog],
-];
+] : []).filter(([i]) => i !== 'announce' || may('announce'));
 
 const storm = scene({ h, label: (paused) => t(paused ? 'scenePlay' : 'scenePause') });
 
@@ -528,7 +532,7 @@ const views = {
         h('section', { className: 'card' }, h('div', { className: 'cat flat' }, h('h2', {}, t('tempTitle')), h('button', { type: 'button', className: 'bare add', 'aria-label': t('newTemp'), title: t('newTemp'), onclick: () => createDialog(true) }, icon('plus'))),
           timers.length ? timers.slice(0, 4).map((c) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, c.fullName), h('small', { className: 'gold' }, about(c))), h('div', { className: 'acts' }, button(t('edit'), () => editDialog(c))))) : h('p', { className: 'soft' }, t('tempEmpty')),
           timers.length > 4 ? button(t('showAll').replace('{n}', timers.length), () => go('temp')) : null)),
-      h('section', {}, h('h2', {}, t('quick')), h('div', { className: 'quick' }, quickActions().map(([i, label, act]) => h('button', { type: 'button', onclick: act }, icon(i), label)))),
+      may('create') && h('section', {}, h('h2', {}, t('quick')), h('div', { className: 'quick' }, quickActions().map(([i, label, act]) => h('button', { type: 'button', onclick: act }, icon(i), label)))),
     ];
   },
   channels(g) {
@@ -537,7 +541,7 @@ const views = {
       const list = q && !plain(title).includes(q) ? all.filter((c) => plain(c.fullName).includes(q)) : all;
       if ((!id || q) && !list.length) return null;
       const cat = g.categories.find((c) => c.id === id);
-      return h('section', { className: 'card group' }, h('div', { className: 'cat' }, h('h2', {}, title, h('small', {}, count(list.length, 'nChannels'))), cat && more(cat.id, cat.name), cat && h('div', { className: 'acts' }, button(t('rename'), () => renameCategory(cat)), button(t('access'), () => accessDialog(cat, true)), button(t('del'), () => openForm(t('deleteCat'), [h('p', { className: 'result' }, h('b', {}, cat.name)), h('p', {}, t('deleteCatText'))], t('del'), () => call('catdelete', { channelId: cat.id }), true), 'danger'))), list.length ? list.map(channelRow) : h('p', { className: 'soft' }, t('emptyCategory')));
+      return h('section', { className: 'card group' }, h('div', { className: 'cat' }, h('h2', {}, title, h('small', {}, count(list.length, 'nChannels'))), cat && more(cat.id, cat.name), cat && h('div', { className: 'acts' }, button(t('rename'), () => renameCategory(cat)), button(t('access'), () => accessDialog(cat, true)), may('catdelete') && button(t('del'), () => openForm(t('deleteCat'), [h('p', { className: 'result' }, h('b', {}, cat.name)), h('p', {}, t('deleteCatText'))], t('del'), () => call('catdelete', { channelId: cat.id }), true), 'danger'))), list.length ? list.map(channelRow) : h('p', { className: 'soft' }, t('emptyCategory')));
     };
     const box = h('div');
     const filter = h('input', { id: 'c-filter', type: 'search', className: 'sift', autocomplete: 'off', value: sift, placeholder: t('sift'), 'aria-label': t('sift') });
@@ -557,7 +561,7 @@ const views = {
     return [heading(t('temp'), button(t('useExisting'), () => timerDialog()), button(t('newTemp'), () => createDialog(true), 'main')), h('p', { className: 'soft' }, t('tempHelp')), h('br'),
       list.length ? h('section', { className: 'card' }, list.map((c) => h('div', { className: 'row' }, h('span', { className: c.locked ? 'lamp shut' : 'lamp', 'aria-hidden': 'true' }),
         h('div', { className: 'what' }, h('b', {}, c.fullName), h('small', {}, about(c))),
-        h('div', { className: 'acts' }, button(t('changeTimer'), () => timerDialog(c)), button(t('keep'), (e) => run(e.currentTarget, 'keep', { channelId: c.id })), button(t('del'), () => deleteDialog(c), 'danger')))))
+        h('div', { className: 'acts' }, button(t('changeTimer'), () => timerDialog(c)), button(t('keep'), (e) => run(e.currentTarget, 'keep', { channelId: c.id })), may('delete') && button(t('del'), () => deleteDialog(c), 'danger')))))
         : h('div', { className: 'empty' }, t('tempEmpty'))];
   },
   announce(g) {
@@ -767,7 +771,7 @@ Object.assign(views, {
       h('section', { className: 'card' }, g.roles.map((r) => {
         const dot = h('span', { className: 'swatch' }); dot.style.background = r.color || 'var(--soft)';
         return h('div', { className: 'row' }, dot, h('div', { className: 'what' }, h('b', {}, r.name), r.permissions.includes('Administrator') && h('span', { className: 'tag time' }, t('l_admin'))),
-          r.can ? h('div', { className: 'acts' }, button(t('edit'), () => roleDialog(r)), !r.everyone && button(t('del'), () => openForm(t('deleteRole'), [h('p', { className: 'result' }, h('b', {}, r.name)), h('p', {}, t('deleteRoleText'))], t('del'), () => call('roledelete', { roleId: r.id }), true), 'danger')) : h('small', { className: 'soft' }, t('cantRole')));
+          r.can ? h('div', { className: 'acts' }, button(t('edit'), () => roleDialog(r)), !r.everyone && may('roledelete') && button(t('del'), () => openForm(t('deleteRole'), [h('p', { className: 'result' }, h('b', {}, r.name)), h('p', {}, t('deleteRoleText'))], t('del'), () => call('roledelete', { roleId: r.id }), true), 'danger')) : h('small', { className: 'soft' }, t('cantRole')));
       }))];
   },
   guard(g) {
@@ -837,11 +841,11 @@ Object.assign(views, {
       } catch (e) { toast(e.message); }
     } });
     const list = allBackups ? g.backups : g.backups.slice(0, 12);
-    return [heading(t('backups'), file, button(t('fromFile'), () => file.click()), button(t('backupNow'), (e) => run(e.currentTarget, 'backup', {}), 'main')),
+    return [heading(t('backups'), file, may('backupadd') && button(t('fromFile'), () => file.click()), button(t('backupNow'), (e) => run(e.currentTarget, 'backup', {}), 'main')),
       h('p', { className: 'soft' }, t('backupsHelp')), h('br'), state.keepsData === false && h('div', { className: 'notice' }, t('backupsLost')),
       h('section', { className: 'card' }, list.length ? list.map((b) => h('div', { className: 'row' },
         h('div', { className: 'what' }, h('b', {}, when(b.at)), h('span', { className: b.kind === 'auto' ? 'tag' : 'tag good' }, t(`k_${b.kind}`)), h('small', {}, `${count(b.channels, 'nChannels')}, ${count(b.roles, 'nRoles')}`), changeText(b) && h('small', {}, changeText(b))),
-        h('div', { className: 'acts' }, g.isOwner && button(t('restore'), () => restoreDialog(b)), h('a', { className: 'btn', href: `/api/guilds/${g.id}/backups/${b.id}`, download: '' }, t('download')),
+        h('div', { className: 'acts' }, g.isOwner && button(t('restore'), () => restoreDialog(b)), may('backupadd') && h('a', { className: 'btn', href: `/api/guilds/${g.id}/backups/${b.id}`, download: '' }, t('download')),
           b.kind !== 'auto' && !g.guest && button(t('del'), (e) => run(e.currentTarget, 'backupdelete', { id: b.id }), 'danger')))) : h('p', { className: 'soft' }, t('backupsNone')),
       g.backups.length > list.length ? button(t('showAll').replace('{n}', g.backups.length), () => { allBackups = true; render(); }) : null),
       h('section', { className: 'card risk' }, h('h2', {}, t('rebuild')), h('p', { className: 'soft' }, t(g.isOwner ? 'rebuildText' : 'e_only_owner')), g.isOwner && h('br'), g.isOwner && button(t('rebuildOpen'), rebuildDialog, 'danger'))];
@@ -873,7 +877,7 @@ function choose(id) {
   if (HELP.has(view)) { view = 'home'; shown = ''; }
   return load().then(() => { if (SAFETY.has(view)) loadSafety().then(render); });
 }
-const help = supportPages({ h, charts: () => charts, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw: () => render(), isDialogOpen: () => $('dialog').open, state: () => state, account: () => account });
+const help = supportPages({ h, icon, charts: () => charts, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw: () => render(), isDialogOpen: () => $('dialog').open, state: () => state, account: () => account });
 for (const v of HELP) views[v] = help[v];
 const niche = () => guild().door.niche;
 Object.assign(views, doorPages({ h, t, button, field, select, heading, call, run, toast, openForm, guild, state: () => state, lang: () => lang, niche, markdown }));
@@ -883,10 +887,10 @@ Object.assign(views, lifePages({ h, t, button, field, select, heading, call, run
 const account = accountPages({ h, t, button, field, when, toast, post, openForm, state: () => state });
 
 // A notification opens the page it is about.
-const alerts = noticeArea({ h, t, $, icon, post, when, state: () => state, open: (x) => {
+const alerts = noticeArea({ quiet: (x) => view === 'chat' && x.kind.startsWith('team_'), h, t, $, icon, post, when, state: () => state, open: (x) => {
   if (x.kind === 'update') { if (state.team?.boss) go('updates'); else showNews(); return; }
-  if (x.kind === 'team_message') { go('chat'); return; }
-  if (['access_yes', 'access_no'].includes(x.kind)) { go('servers'); return; }
+  if (['team_message', 'team_direct'].includes(x.kind)) { go('chat'); help.openRoom(x.room ?? 'team'); return; }
+  if (['access_yes', 'access_no', 'review_new', 'review_yes', 'review_no'].includes(x.kind)) { go('servers'); return; }
   if (x.kind === 'access_asked') { if (state.guilds.some((g) => g.id === x.guild)) guildId = localStorage.guild = x.guild; view = 'support'; load(); help.refresh().then(render); return; }
   const mine = ['ticket_reply', 'ticket_status'].includes(x.kind);
   go(mine ? 'support' : 'tickets');
@@ -897,6 +901,13 @@ function showNews() {
   openForm(`Haki ${state.news.version.replace(/\.0$/, '')}: ${n.title}`, [h('p', {}, n.intro), h('ul', { className: 'plain' }, n.items.map((x) => h('li', {}, inline(x))))], t('two_done'), async () => {}, false, () => '');
 }
 
+// Leaves out hidden pages, and titles with nothing under them.
+const tidy = (list) => list.filter(Boolean).filter((x, i, all) => x.tagName !== 'H2' || (all[i + 1] && all[i + 1].tagName !== 'H2'));
+// Someone who may only look gets no buttons.
+function onlyLook() {
+  for (const el of $('main').querySelectorAll('button,a.btn')) if (!el.closest('.notice,.storm,.plot,.bars')) el.hidden = true;
+  for (const el of $('main').querySelectorAll('input,select,textarea')) if (el.type !== 'search') el.disabled = true;
+}
 function render() {
   document.documentElement.lang = lang; document.title = `Haki · ${t('title')}`;
   const dark = localStorage.theme !== 'light';
@@ -909,6 +920,7 @@ function render() {
   if (problem) { $('nav').replaceChildren(); $('main').replaceChildren(h('div', { className: 'notice', role: 'alert' }, t(problem))); return; }
   if (!state) { $('main').replaceChildren(h('p', {}, t('loading'))); return; }
   const g = guild();
+  if (LOCKED[view] && !may(LOCKED[view])) view = 'home';
   const pic = g?.icon ?? state.bot.avatar;
   const portal = PORTAL.has(view);
   $('menu').replaceChildren(icon('menu'), h('span', {}, portal ? 'Haki Dev' : g?.name ?? state.bot.name)); $('menu').setAttribute('aria-label', t('menu'));
@@ -918,18 +930,18 @@ function render() {
     h('div', {}, state.guilds.length > 1
       ? h('select', { id: 'guild', 'aria-label': t('aServer'), onchange: (e) => choose(e.target.value) }, state.guilds.map((x) => h('option', { value: x.id, selected: x.id === g.id }, x.name)))
       : h('b', {}, g?.name ?? state.bot.name), g && h('small', {}, `${g.members} ${t('members')}`)));
-  const link = (v, label, n = 0) => h('button', { type: 'button', 'aria-current': v === view ? 'page' : 'false', onclick: () => go(v) }, icon(v), label, n > 0 && h('span', { className: 'badge', 'aria-label': `${n} ${t('s_fresh')}` }, String(n)));
+  const link = (v, label, n = 0) => LOCKED[v] && !may(LOCKED[v]) ? null : h('button', { type: 'button', 'aria-current': v === view ? 'page' : 'false', onclick: () => go(v) }, icon(v), label, n > 0 && h('span', { className: 'badge', 'aria-label': `${n} ${t('s_fresh')}` }, String(n)));
   const helpLinks = state.help ? [link('support', t('support'), state.team ? 0 : state.help.unread), state.team && link('dev', t('myPortal'), state.help.unread)].filter(Boolean) : [];
   // The portal has its own menu, with a way back to the person's own servers.
-  if (portal) $('nav').replaceChildren(link('dev', t('portal_overview')), link('tickets', t('s_tickets'), state.help?.unread), link('chat', t('chat'), state.notices?.find((x) => x.kind === 'team_message' && !x.read)?.count ?? (state.notices?.some((x) => x.kind === 'team_message' && !x.read) ? 1 : 0)), ...[state.team?.servers && link('servers', t('s_servers')), state.team?.status && link('errors', t('portal_errors')), state.team?.boss && link('devs', t('devs')), state.team?.boss && link('updates', t('up_title')), link('me', t('me'))].filter(Boolean),
+  if (portal) $('nav').replaceChildren(link('dev', t('portal_overview')), link('tickets', t('s_tickets'), state.help?.unread), link('chat', t('chat'), state.team?.unread ?? 0), ...[state.team?.servers && link('servers', t('s_servers'), help.data()?.reviews?.filter((x) => x.status === 'open' && !x.mine && state.team.lead).length ?? 0), state.team?.status && link('errors', t('portal_errors')), state.team?.boss && link('devs', t('devs')), state.team?.boss && link('updates', t('up_title')), link('me', t('me'))].filter(Boolean),
     ...(state.guilds.some((x) => x.mine) ? [h('h2', {}, t('portal_mine')), ...state.guilds.filter((x) => x.mine).map((x) => h('button', { type: 'button', onclick: () => choose(x.id) }, icon('home'), x.name))] : []));
-  else $('nav').replaceChildren(...(g ? [link('home', t('home')), ...helpLinks,
+  else $('nav').replaceChildren(...(g ? tidy([link('home', t('home')), ...helpLinks,
     h('h2', {}, t('g_channels')), link('channels', t('allChannels')), link('temp', t('temp')),
     h('h2', {}, t('g_build')), link('setups', t('setups')), link('roles', t('roles')),
     h('h2', {}, t('g_door')), link('verify', t('verify')), link('rules', t('rules')), link('welcome', t('welcome')),
     h('h2', {}, t('g_life')), link('desk', t('desk')), link('menus', t('menus')), link('birthdays', t('birthdays')), link('giveaways', t('giveaways')), link('levels', t('levels')), link('coins', t('coins')), link('invites', t('invites')),
     h('h2', {}, t('g_talk')), link('announce', t('announce')), link('schedule', t('schedule')), link('social', t('social')),
-    h('h2', {}, t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('backups', t('backups')), link('settings', t('settings'))] : helpLinks));
+    h('h2', {}, t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('backups', t('backups')), link('settings', t('settings'))]) : helpLinks));
   $('foot').replaceChildren(h('span', { className: 'live' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); tellLang(); }));
   $('where').textContent = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format();
   $('find').hidden = !g || portal;
@@ -941,6 +953,7 @@ function render() {
     g?.missing.length && !HELP.has(view) ? h('div', { className: 'notice' }, h('p', {}, t('accessText')), h('a', { className: 'btn', href: g.access, target: '_blank', rel: 'noreferrer' }, t('giveAccess'))) : null,
     ...(g || HELP.has(view) ? views[view](g).flat() : [state.online ? h('div', { className: 'empty' }, h('h1', {}, t('new_title')), h('p', {}, t('new_text')), h('ol', { className: 'steps3' }, ['new_1', 'new_2', 'new_3'].map((k) => h('li', {}, t(k)))), h('a', { className: 'btn main', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('add')), h('p', { className: 'soft' }, t('new_admin'))) : h('div', { className: 'empty' }, h('h1', {}, t('notIn')), h('p', {}, t('notInText')), h('a', { className: 'btn main', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('add'))), account.card()]),
   ].filter(Boolean));
+  if (g?.guest && !g.may.length && !HELP.has(view)) onlyLook();
 }
 
 async function load() {
@@ -960,10 +973,12 @@ async function load() {
   if ($('ping')) $('ping').textContent = pingText();
   if (HELP.has(view) && !problem) await help.refresh();
   const now = JSON.stringify([state, problem, HELP.has(view) && help.data()]);
-  if (view === 'chat' && state?.notices?.some((x) => x.kind === 'team_message' && !x.read) && !problem) alerts.mark({ kind: 'team_message' });
+  if (view === 'chat' && !problem) help.hear();
   if (now === shown) return;
+  // Redrawing would stop a sound or a film.
+  if ([...$('main').querySelectorAll('audio,video')].some((x) => !x.paused && !x.ended)) return;
   // Redrawing would interrupt typing, so the composer keeps its cursor.
-  if (['s-key', 'm-find', 'c-filter', 't-find'].includes(document.activeElement?.id)) return; // drawn again on the next change
+  if (['s-key', 'm-find', 'c-filter', 't-find', 'my-shift'].includes(document.activeElement?.id)) return; // drawn again on the next change
   if (guild()?.job?.finished === false) setTimeout(() => { if (!$('dialog').open) load(); }, 1500);
   const box = ['a-text', 'team-text'].includes(document.activeElement?.id) ? document.activeElement : null; const typing = box?.selectionStart;
   shown = now;
@@ -979,7 +994,7 @@ function showSearch() {
   if (!state || problem || !guild()) return;
   const q = plain($('search').value.trim());
   found = [
-    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['social', 'social'], ['setups', 'setups'], ['roles', 'roles'], ['verify', 'verify'], ['rules', 'rules'], ['welcome', 'welcome'], ['desk', 'desk'], ['menus', 'menus'], ['birthdays', 'birthdays'], ['giveaways', 'giveaways'], ['levels', 'levels'], ['coins', 'coins'], ['invites', 'invites'], ['schedule', 'schedule'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : []), ...(state.help && state.team ? [['dev', 'myPortal'], ['tickets', 's_tickets'], ['chat', 'chat'], ...(state.team.servers ? [['servers', 's_servers']] : []), ...(state.team.status ? [['errors', 'portal_errors']] : []), ...(state.team.boss ? [['devs', 'devs'], ['updates', 'up_title']] : [])] : [])].map(([v, k]) => [icon(v), t(k), () => go(v)]),
+    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['social', 'social'], ['setups', 'setups'], ['roles', 'roles'], ['verify', 'verify'], ['rules', 'rules'], ['welcome', 'welcome'], ['desk', 'desk'], ['menus', 'menus'], ['birthdays', 'birthdays'], ['giveaways', 'giveaways'], ['levels', 'levels'], ['coins', 'coins'], ['invites', 'invites'], ['schedule', 'schedule'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : []), ...(state.help && state.team ? [['dev', 'myPortal'], ['tickets', 's_tickets'], ['chat', 'chat'], ...(state.team.servers ? [['servers', 's_servers']] : []), ...(state.team.status ? [['errors', 'portal_errors']] : []), ...(state.team.boss ? [['devs', 'devs'], ['updates', 'up_title']] : [])] : [])].filter(([v]) => !LOCKED[v] || may(LOCKED[v])).map(([v, k]) => [icon(v), t(k), () => go(v)]),
     ...quickActions().map(([i, label, act]) => [icon(i), label, act]),
     ...(q ? guild().channels.map((c) => [icon('channels'), c.fullName, () => { go('channels'); editDialog(c); }]) : []),
   ].filter(([, label]) => plain(label).includes(q)).slice(0, 12);
@@ -1012,3 +1027,4 @@ const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 function tellLang() { if (state && !problem && zone) post('/api/zone', { zone, lang }).catch(() => {}); }
 if (state && (state.zone !== zone || state.lang !== lang)) tellLang();
 setInterval(() => { if (!document.hidden && !$('dialog').open) load(); }, 5000);
+setInterval(() => { if (view === 'chat' && !document.hidden && !$('dialog').open) load(); }, 1700);

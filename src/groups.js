@@ -34,6 +34,7 @@ export function saveGroup(guild, { group, roleIds }, { settings }) {
 export async function defaultRoles(guild, { groups, lang }, { settings, by }) {
   if (!Array.isArray(groups)) throw new UserError('Pick at least one group.');
   groups.forEach(checkGroup);
+  if (by.support && groups.some((key) => new PermissionsBitField(GROUPS[key].permissions).has(P.Administrator))) throw new UserError('Support cannot create or change admin roles.', 'support_no');
   const owner = await ownerName(guild);
   const now = readGroups(guild, settings, owner);
   let made = 0; let given = true;

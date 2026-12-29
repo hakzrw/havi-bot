@@ -212,7 +212,7 @@ client.on(Events.InteractionCreate, (i) => {
 });
 
 // Hosts send this before they replace Haki with a new version.
-process.on('SIGTERM', () => { ctx.life.save(); client.destroy().finally(() => process.exit(0)); });
+process.on('SIGTERM', () => { ctx.life.save(); ctx.team?.file.save(); client.destroy().finally(() => process.exit(0)); });
 
 try {
   await client.login(token);

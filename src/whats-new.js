@@ -7,15 +7,15 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.21.0',
-  title: 'New name, same lighthouse 🗼',
-  intro: 'Havi is now **Haki**. Everything you set up is still here.',
-  items: ['✨ Haki on the website, in messages and in commands', '🔗 All your links still work', '🎒 Nothing to move, nothing to redo'],
+  version: '3.22.0',
+  title: 'You hold the keys 🔑',
+  intro: 'Need a hand from the Haki team? You decide how far they get in.',
+  items: ['👀 Let them look, set things up, or help with everything', '📜 Read exactly what they can and can\'t do before you say yes', '🚪 Show them the door whenever you like'],
   // The same in French.
-  fr: { title: 'Nouveau nom, même phare 🗼', intro: "Havi s'appelle maintenant **Haki**. Tout ce que tu as installé est toujours là.", items: ['✨ Haki sur le site, dans les messages et dans les commandes', '🔗 Tous tes liens marchent encore', '🎒 Rien à déplacer, rien à refaire'],
-    owner: ['🔑 Ton identifiant finit maintenant par @haki.team. L\'ancien marche encore.'] },
+  fr: { title: 'C\'est toi qui as les clés 🔑', intro: "Besoin d'un coup de main de l'équipe Haki ? Tu décides jusqu'où elle va.", items: ['👀 Laisse-la regarder, configurer, ou aider pour tout', '📜 Lis exactement ce qu\'elle peut faire ou non avant de dire oui', '🚪 Raccompagne-la à la porte quand tu veux'],
+    owner: ['💬 Une vraie discussion d\'équipe, avec un « + » pour les tickets, les fichiers et les notes', '🟢 Des statuts de service, et des tickets confiés à qui est disponible', '👥 Des rôles prêts pour ta future équipe', '✅ Les visites de ton équipe passent d\'abord par toi'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🔑 Your login now ends in @haki.team. The old one still works.'],
+  owner: ['💬 A real team chat, with a "+" for tickets, files and notes', '🟢 Shift statuses, and tickets that go to whoever is available', '👥 Ready-made roles for your future team', '✅ Your team\'s visits need your yes first'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

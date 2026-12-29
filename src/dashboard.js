@@ -24,7 +24,8 @@ import { readNews } from './news-channel.js';
 import { readAlerts, twitchReady } from './social.js';
 import { describeLife } from './life.js';
 import { readGuard } from './protect.js';
-import { NOT_SUPPORT } from './support.js';
+import { checkAction, cover } from './reach.js';
+import { JOBS } from './devs.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const FILES = {
@@ -50,6 +51,7 @@ const FILES = {
   '/door.js': ['../web/door.js', 'text/javascript'],
   '/life.js': ['../web/life.js', 'text/javascript'],
   '/fun.js': ['../web/fun.js', 'text/javascript'],
+  '/chat.js': ['../web/chat.js', 'text/javascript'],
   '/charts.js': ['../web/charts.js', 'text/javascript'],
   '/niches.js': ['niches.js', 'text/javascript'],
   '/text.js': ['../web/text.js', 'text/javascript'],
@@ -104,7 +106,7 @@ function describeGuild(guild, by, ctx, invite, ownerIs) {
   const all = [...guild.channels.cache.values()].filter((c) => c.type === ChannelType.GuildCategory || TYPE_NAMES[c.type]);
   const voice = (c) => (VOICE.has(c.type) ? 1 : 0);
   all.sort((a, b) => voice(a) - voice(b) || a.rawPosition - b.rawPosition || (BigInt(a.id) < BigInt(b.id) ? -1 : 1));
-  return {
+  const details = {
     members: guild.memberCount,
     access: invite(guild.id),
     desk: readDesk(settings, guild), menus: readMenus(settings, guild), ...describeLife(guild, ctx), ...describeLevels(guild, ctx), alerts: readAlerts(settings, guild), twitch: twitchReady(), news: readNews(settings, guild),
@@ -112,7 +114,7 @@ function describeGuild(guild, by, ctx, invite, ownerIs) {
     logChannelId: settings.data[guild.id]?.logChannelId ?? null,
     owner: by.name, isOwner: by.id === guild.ownerId, ownerName: ownerIs, groups: readGroups(guild, settings, ownerIs),
     backups: backups?.list(guild.id) ?? [], job: backups?.job(guild.id) ?? null,
-    support: support?.forGuild(guild) ?? null, guest: by.support === true,
+    support: support?.forGuild(guild) ?? null, guest: by.support === true, reach: by.reach ?? null, may: by.support ? Object.keys(actions).filter(by.may) : null,
     needed: NEEDED,
     community: guild.features.includes('COMMUNITY'),
     missing: NEEDED.filter((name) => !guild.members.me.permissions.has(P[name])),
@@ -125,6 +127,7 @@ function describeGuild(guild, by, ctx, invite, ownerIs) {
     categories: all.filter((c) => c.type === ChannelType.GuildCategory).map((c) => ({ id: c.id, name: c.name, access: readAccess(c), perms: readPerms(c) })),
     channels: all.filter((c) => c.type !== ChannelType.GuildCategory).map((c) => describe(c, store, styleOf(guild, settings))),
   };
+  return by.support ? cover(details, by.reach) : details;
 }
 
 function explain(error) {
@@ -135,6 +138,20 @@ function explain(error) {
   if (error.code === 50035) return [400, { code: 'rejected', message: error.message.slice(0, 500) }];
   console.error(error);
   return [500, { code: 'unknown' }];
+}
+
+// A file from the team chat. Browsers ask for parts of audio and video.
+function sendFile(req, res, file, missing) {
+  if (!file) return missing();
+  const [, a, b] = req.headers.range?.match(/^bytes=(\d*)-(\d*)$/) ?? [];
+  const part = Boolean(a || b); const start = a ? Number(a) : b ? Math.max(0, file.size - Number(b)) : 0; const end = a && b ? Math.min(Number(b), file.size - 1) : file.size - 1;
+  const headers = {
+    'Content-Type': file.type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': "default-src 'none'; sandbox",
+    'Content-Disposition': `${file.inline ? 'inline' : 'attachment'}; filename="file"; filename*=UTF-8''${encodeURIComponent(file.name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`,
+  };
+  if (part && (start > end || start >= file.size)) { res.writeHead(416, { 'Content-Range': `bytes */${file.size}` }); return res.end(); }
+  res.writeHead(part ? 206 : 200, { ...headers, 'Content-Length': end - start + 1, ...(part ? { 'Content-Range': `bytes ${start}-${end}/${file.size}` } : {}) });
+  return fs.createReadStream(file.path, { start, end }).on('error', () => res.destroy()).pipe(res);
 }
 
 async function readBody(req, max = 65_536) {
@@ -183,7 +200,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
     const send = (status, body, headers = {}) => {
       res.writeHead(status, {
         'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
-        'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src data:; connect-src 'self'; img-src 'self' https://cdn.discordapp.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src data:; connect-src 'self'; img-src 'self' https://cdn.discordapp.com; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
         ...(online ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}), ...headers,
       });
       res.end(body);
@@ -276,6 +293,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         return send(200, fs.readFileSync(path.join(here, file)), { 'Content-Type': `${type}; charset=utf-8` });
       }
       if (req.method === 'GET' && url.pathname === '/api/state') {
+        if (ctx.team && online && ctx.support.isDev(userId)) ctx.team.here(userId);
         const own = online ? await managers.guilds(userId) : null;
         const list = online ? [...own, ...(ctx.support?.guests(userId) ?? []).filter((g) => !own.includes(g))] : [...client.guilds.cache.values()].filter(local);
         const chosen = list.find((g) => g.id === url.searchParams.get('guild')) ?? list[0];
@@ -284,7 +302,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         return json(200, {
           assistant: ctx.assistant.ready, operator: operator(userId), joins: ctx.seesJoins === true,
           bot: { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 64, extension: 'png' }) },
-          two: twoFactor && online ? twoFactor.status(userId) : null, address: ctx.support?.onTeam(userId) && online ? publicUrl : null, team: ctx.support?.onTeam(userId) && online ? { boss: operator(userId), servers: ctx.support.can(userId, 'servers'), status: ctx.support.can(userId, 'status'), ai: ctx.assistant.ready && ctx.support.can(userId, 'ai'), login: logins?.status(userId) ?? null } : null,
+          two: twoFactor && online ? twoFactor.status(userId) : null, address: ctx.support?.onTeam(userId) && online ? publicUrl : null, team: ctx.support?.onTeam(userId) && online ? { boss: operator(userId), servers: ctx.support.can(userId, 'servers'), status: ctx.support.can(userId, 'status'), ai: ctx.assistant.ready && ctx.support.can(userId, 'ai'), lead: ctx.support.isLead(userId), level: ctx.support.levelOf(userId), unread: ctx.team.unread(userId), login: logins?.status(userId) ?? null } : null,
           notices: ctx.feed && online ? ctx.feed.list(userId, ctx.support?.isDev(userId) ?? false) : null, news: online ? { version: NEWS.version, en: { title: NEWS.title, intro: NEWS.intro, items: NEWS.items }, fr: { title: NEWS.fr.title, intro: NEWS.fr.intro, items: NEWS.fr.items } } : null,
           help: ctx.support ? { unread: ctx.support.unread(userId) } : null,
           invite: invite(), ping: client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
@@ -294,16 +312,18 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       }
       const safety = req.method === 'GET' && url.pathname.match(/^\/api\/guilds\/(\d+)\/safety$/);
       if (safety) {
-        const guild = client.guilds.cache.get(safety[1]);
-        if (!guild || !await manager(guild, userId)) return json(404, { code: 'gone' });
+        const guild = client.guilds.cache.get(safety[1]); const by = guild && await manager(guild, userId);
+        if (!by) return json(404, { code: 'gone' });
+        if (by.support && by.reach !== 'full') return json(403, { code: 'reach' });
         const cases = ctx.cases.data.filter((c) => c.guildId === guild.id).slice(-100).reverse();
         const automod = await getAutomod(guild).catch((error) => (explain(error)[1].code === 'bot_permission' ? null : Promise.reject(error)));
         return json(200, { cases, automod });
       }
       const download = req.method === 'GET' && url.pathname.match(/^\/api\/guilds\/(\d+)\/backups\/([0-9a-f]{16})$/);
       if (download) {
-        const guild = client.guilds.cache.get(download[1]);
-        if (!guild || !await manager(guild, userId)) return json(404, { code: 'gone' });
+        const guild = client.guilds.cache.get(download[1]); const by = guild && await manager(guild, userId);
+        if (!by) return json(404, { code: 'gone' });
+        if (by.support && by.reach !== 'full') return json(403, { code: 'reach' });
         const { data, at } = ctx.backups.get(guild.id, download[2]);
         return send(200, JSON.stringify(data), { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="haki-backup-${new Date(at).toISOString().slice(0, 16).replace(/[T:]/g, '-')}.json"` });
       }
@@ -362,8 +382,18 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       if (ctx.support && url.pathname.startsWith('/api/support')) {
         const { support } = ctx;
         const own = await managers.guilds(userId);
-        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), dev: support.isDev(userId), ai: ctx.assistant.ready, chat: support.isDev(userId) ? support.chat(userId) : null, lessons: support.isDev(userId) ? support.lessons() : null, me: support.isBoss(userId) ? support.profile({ id: userId, name: own[0] ? (await managers.get(own[0], userId))?.name : await client.users.fetch(userId).then((u) => u.username, () => '') }) : null, servers: support.can(userId, 'servers') ? support.servers(new Set(own.map((g) => g.id))) : null, locked: support.onTeam(userId) && !support.isDev(userId), devs: support.isBoss(userId) && ctx.devs ? { list: ctx.devs.list(), log: ctx.devs.log(), possible: ctx.devs.keepsData } : null, health: support.can(userId, 'status') ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
+        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), dev: support.isDev(userId), ai: ctx.assistant.ready, ...(support.isDev(userId) ? { chat: ctx.team.chat(userId, url.searchParams.get('room') ?? 'team'), people: ctx.team.people(userId), roomFresh: ctx.team.fresh(userId, 'team'), auto: ctx.team.data.auto } : { chat: null }), reviews: support.can(userId, 'servers') || support.isLead(userId) ? support.reviews(userId) : null, lessons: support.isDev(userId) ? support.lessons() : null, me: support.isBoss(userId) ? support.profile({ id: userId, name: own[0] ? (await managers.get(own[0], userId))?.name : await client.users.fetch(userId).then((u) => u.username, () => '') }) : null, servers: support.can(userId, 'servers') ? support.servers(new Set(own.map((g) => g.id))) : null, locked: support.onTeam(userId) && !support.isDev(userId), devs: support.isBoss(userId) && ctx.devs ? { list: ctx.devs.list(), log: ctx.devs.log(), possible: ctx.devs.keepsData, jobs: JOBS } : null, health: support.can(userId, 'status') ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
         const what = url.pathname.slice('/api/support/'.length);
+        if (req.method === 'GET' && /^file\/[0-9a-f]{32}$/.test(what)) return sendFile(req, res, ctx.team.open(userId, what.slice(5)), () => json(404, { code: 'no_file' }));
+        if (req.method === 'POST' && what === 'upload') {
+          if (!origins.includes(req.headers.origin) || req.headers['content-type'] !== 'application/octet-stream') return send(403, 'Forbidden');
+          return json(200, { ok: true, file: await ctx.team.upload({ id: userId }, url.searchParams.get('name'), req) });
+        }
+        if (req.method === 'POST' && what === 'auto') {
+          if (!ours || !support.isBoss(userId)) return send(403, 'Forbidden');
+          ctx.team.setAuto((await readBody(req)).on);
+          return json(200, { ok: true });
+        }
         // The full history says how Haki was made, so devs don't get it either.
         if (req.method === 'GET' && what === 'updates') return support.isBoss(userId) ? json(200, { version: updates.version, list: HISTORY }) : send(403, 'Forbidden');
         if (req.method === 'POST' && what === 'clearerrors') {
@@ -386,10 +416,10 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
           }
           ctx.devs[what === 'devchange' ? 'change' : 'remove'](body);
           if (!ctx.devs.can(body.id, 'servers')) support.endFor(String(body.id));
-          if (what === 'devremove') { logins.remove(String(body.id)); sessions.signOut(String(body.id)); }
+          if (what === 'devremove') { ctx.team.leave(String(body.id)); logins.remove(String(body.id)); sessions.signOut(String(body.id)); }
           return json(200, { ok: true });
         }
-        if (req.method === 'POST' && ['open', 'reply', 'status', 'see', 'ask', 'leave', 'escalate', 'suggest', 'profile', 'say', 'unsay'].includes(what)) {
+        if (req.method === 'POST' && ['open', 'reply', 'status', 'see', 'ask', 'leave', 'escalate', 'suggest', 'profile', 'say', 'unsay', 'heard', 'shift', 'assign', 'review'].includes(what)) {
           if (!ours) return send(403, 'Forbidden');
           const body = await readBody(req);
           const at = own.find((g) => g.id === body.guildId) ?? own[0] ?? null;
@@ -404,6 +434,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
             if (by) await support.end(guild, by);
             return json(200, { ok: true });
           }
+          if (['say', 'unsay', 'heard', 'shift'].includes(what)) return json(200, { ok: true, ...ctx.team[what === 'shift' ? 'setShift' : what](user, body) });
           return json(200, { ok: true, ...(what === 'open' ? await support.open(user, own.find((g) => g.id === body.guildId) ?? null, body) : await support[what](user, body)) });
         }
         return send(404, 'Not found');
@@ -414,8 +445,8 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const guild = client.guilds.cache.get(match[1]);
         const by = guild && await manager(guild, userId);
         if (!by) return json(404, { code: 'gone' });
-        if (by.support && NOT_SUPPORT.has(match[2])) throw new UserError('Only the people of that server can do that.', 'support_no');
         const body = await readBody(req, match[2] === 'backupadd' ? 3_000_000 : undefined);
+        if (by.support) checkAction(by.reach, match[2], body, guild);
         const target = by.support && (guild.channels.cache.get(body.channelId) ?? guild.roles.cache.get(body.roleId))?.name;
         const result = await actions[match[2]](guild, body, { ...ctx, by });
         if (by.support) ctx.support.note(guild, match[2], result?.userName ?? result?.name ?? target ?? body.name, by);

@@ -112,7 +112,7 @@ test('closing notes help with the next ticket, and stay after the old one is gon
 
 test('old tickets get the new statuses', () => {
   const old = { next: 3, access: {}, tickets: [{ id: 1, status: 'fixed', at: 1, updated: Date.now(), messages: [], seen: {} }, { id: 2, status: 'open', at: 1, updated: 2, messages: [], seen: {} }] };
-  const { tickets } = new Support({ data: old, save() {} }, client, ctx).data;
+  const { tickets } = new Support({ file: path.join(dir, 'old', 's.json'), data: old, save() {} }, client, { ...ctx }).data;
   assert.deepEqual(tickets.map((x) => [x.status, x.steps.length, x.notes.length]), [['resolved', 2, 0], ['open', 1, 0]]);
 });
 
@@ -124,13 +124,14 @@ test('support gets in only after a yes, for a limited time, and never decides fo
   assert.equal((await post(OWNER, 'ask', { guildId: '20', reason: 'let me in' })).json.code, 'gone');
   assert.equal((await act(OWNER, 'allow', { days: 1 })).json.code, 'gone'); // nothing was asked
   sent.length = 0;
-  assert.equal((await post(DEVELOPER, 'ask', { guildId: '10', reason: 'Fix the roles' })).json.told, true);
+  assert.equal((await post(DEVELOPER, 'ask', { guildId: '10', reason: 'Fix the roles', level: 'full' })).json.told, true);
   assert.equal(sent[0][0], OWNER);
   assert.equal((await post(DEVELOPER, 'ask', { guildId: '10', reason: 'again' })).json.code, 'asked');
   assert.deepEqual(await names(DEVELOPER), []);
   assert.equal((await act(OTHER, 'allow', { days: 1 })).status, 404);
   assert.equal((await act(ADMIN, 'allow', { days: 400 })).status, 400);
-  assert.equal((await act(ADMIN, 'allow', { days: 1, backup: false })).status, 200);
+  assert.equal((await act(ADMIN, 'allow', { days: 1, backup: false })).json.code, 'not_agreed');
+  assert.equal((await act(ADMIN, 'allow', { days: 1, backup: false, agreed: true })).status, 200);
   assert.match(sent.at(-1)[2], /did not make a backup/);
   assert.deepEqual(await names(DEVELOPER), ['10']); // and not the second server
   assert.equal((await act(DEVELOPER, 'category', { name: 'x' }, '20')).status, 404);
@@ -156,8 +157,8 @@ test('support gets in only after a yes, for a limited time, and never decides fo
 });
 
 test('access runs out, and a refusal holds for a day', async () => {
-  await post(DEVELOPER, 'ask', { guildId: '10', reason: 'once more' });
-  await act(OWNER, 'allow', { days: 1, backup: true });
+  await post(DEVELOPER, 'ask', { guildId: '10', reason: 'once more', level: 'full' });
+  await act(OWNER, 'allow', { days: 1, backup: true, agreed: true });
   assert.ok(ctx.support.backupsOf(guild).own);
   ctx.support.data.access['10'].until = Date.now() - 1;
   assert.equal((await act(DEVELOPER, 'category', { name: 'z' })).status, 404);

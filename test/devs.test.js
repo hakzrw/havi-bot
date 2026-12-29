@@ -80,7 +80,7 @@ test('a dev answers tickets and gets nothing else', async () => {
   assert.deepEqual([mine.locked, mine.dev, mine.tickets.length, mine.servers, mine.health, mine.devs], [false, true, 1, null, null, null]);
   const { login, ...rights } = await team(HELPER);
   assert.equal(login.login, 'alex@haki.team');
-  assert.deepEqual(rights, { boss: false, servers: false, status: false, ai: false });
+  assert.deepEqual(rights, { boss: false, servers: false, status: false, ai: false, lead: false, level: 'basic', unread: 0 });
   await post(HELPER, 'reply', { id: 1, text: 'On it' });
   assert.equal((await see(OWNER)).tickets[0].messages[2].by, 'alex');
   await post(BOSS, 'devchange', { id: HELPER, can: {}, shown: 'Alex', title: 'Support' });
@@ -99,7 +99,7 @@ test('a dev answers tickets and gets nothing else', async () => {
   await post(BOSS, 'reply', { id: 1, text: 'Hi' });
   assert.deepEqual([(await see(OWNER)).tickets[0].messages.at(-1).by, (await see(OWNER)).tickets[0].status], ['Hakz', 'waiting']);
   sent.length = 0; await post(OWNER, 'reply', { id: 1, text: 'thanks' });
-  assert.deepEqual(sent.map((x) => x[0]).sort(), [HELPER, BOSS]);
+  assert.deepEqual(sent.map((x) => x[0]), [BOSS]); // it was escalated, so it is theirs now
   assert.equal((await post(HELPER, 'ask', { guildId: '10', reason: 'hm' })).json.code, 'gone');
   for (const [what, body] of [['clearerrors', {}], ['devadd', { who: OTHER }], ['devchange', { id: HELPER, can: { servers: true } }], ['devremove', { id: HELPER }]]) assert.equal((await post(HELPER, what, body)).status, 403, what);
   for (const url of ['/api/key', '/api/update']) assert.equal((await ask(HELPER, 'POST', url, {})).status, 403);
@@ -107,14 +107,21 @@ test('a dev answers tickets and gets nothing else', async () => {
 });
 
 test('a dev who may open servers still needs that server to say yes, and loses it at once', async () => {
-  await post(BOSS, 'devchange', { id: HELPER, can: { servers: true, status: true } });
+  await post(BOSS, 'devchange', { id: HELPER, can: { servers: true, status: true }, level: 'senior' });
   const mine = await see(HELPER);
   assert.ok(mine.servers.length === 2 && mine.health && mine.devs === null);
-  await post(HELPER, 'ask', { guildId: '10', reason: 'fix roles' });
+  // First the person who runs Haki says yes, and only then the server hears about it.
+  assert.equal((await post(HELPER, 'ask', { guildId: '10', reason: 'fix roles', level: 'full' })).json.code, 'reach_high');
+  sent.length = 0; assert.equal((await post(HELPER, 'ask', { guildId: '10', reason: 'fix roles', level: 'senior' })).json.review, true);
+  assert.deepEqual(sent.map((x) => x[0]), [BOSS]); assert.equal(ctx.support.record('10'), null);
+  assert.equal((await post(HELPER, 'ask', { guildId: '10', reason: 'again' })).json.code, 'asked');
+  const [{ id }] = (await see(BOSS)).reviews;
+  assert.equal((await post(HELPER, 'review', { id, ok: true })).json.code, 'gone');
+  await post(BOSS, 'review', { id, ok: true });
   assert.match(sent.at(-1)[1], /^Haki Dev \(alex\) asks/);
   const make = (who, name) => ask(who, 'POST', '/api/guilds/10/category', { name });
   assert.equal((await make(HELPER, 'x')).status, 404);
-  sent.length = 0; await ask(OWNER, 'POST', '/api/guilds/10/allow', { days: 1, backup: true });
+  sent.length = 0; await ask(OWNER, 'POST', '/api/guilds/10/allow', { days: 1, backup: true, agreed: true });
   assert.equal(sent[0][0], HELPER);
   assert.equal((await make(HELPER, 'Fixed')).status, 200);
   assert.equal(ctx.support.forGuild(guild).log[0].who, 'Haki Dev (alex)');
@@ -136,17 +143,17 @@ test('a dev who may open servers still needs that server to say yes, and loses i
 
 test('the team chat is for the team, and reaches the others as a notification', async () => {
   for (const who of [OWNER, HELPER]) { assert.equal((await post(who, 'say', { text: 'hi' })).json.code, 'gone'); assert.equal((await see(who)).chat, null); }
-  await post(OTHER, 'say', { text: 'Secret plan' }); await post(BOSS, 'say', { text: 'Noted' });
-  assert.deepEqual((await see(OTHER)).chat.map((x) => [x.text, x.mine]), [['Secret plan', true], ['Noted', false]]);
+  await post(BOSS, 'say', { text: 'Noted' }); await post(OTHER, 'say', { text: 'Secret plan' });
+  assert.deepEqual((await see(OTHER)).chat.filter((x) => !x.kind).map((x) => [x.text, x.mine]), [['Noted', false], ['Secret plan', true]]);
   const notices = async (who) => (await ask(who, 'GET', '/api/state')).json.notices;
   assert.ok((await notices(BOSS)).some((x) => x.kind === 'team_message' && !x.read));
   assert.ok(!JSON.stringify(await notices(BOSS)).includes('Secret plan'));
   assert.ok(!(await notices(OWNER)).some((x) => x.kind === 'team_message'));
   await ask(BOSS, 'POST', '/api/notices/read', { kind: 'team_message' });
   assert.ok((await notices(BOSS)).filter((x) => x.kind === 'team_message').every((x) => x.read));
-  const [a, b] = (await see(BOSS)).chat;
-  await post(OTHER, 'unsay', { id: b.id }); assert.equal((await see(BOSS)).chat.length, 2); // not theirs
-  await post(BOSS, 'unsay', { id: a.id }); assert.deepEqual((await see(BOSS)).chat.map((x) => x.text), ['Noted']);
+  const said = async () => (await see(BOSS)).chat.filter((x) => !x.kind); const [b, a] = await said();
+  await post(OTHER, 'unsay', { id: b.id }); assert.equal((await said()).length, 2); // not theirs
+  await post(BOSS, 'unsay', { id: a.id }); assert.deepEqual((await said()).map((x) => x.text), ['Noted']);
   assert.ok((await notices(OWNER)).some((x) => x.kind === 'ticket_reply') && (await notices(OWNER)).some((x) => x.kind === 'access_asked'));
 });
 
