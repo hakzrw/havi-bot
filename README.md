@@ -15,7 +15,7 @@ Running a server should feel like hosting a party, not filling in a tax form. Ha
 - 🔔 **Taps you on the shoulder** when something happens, and announces your new TikToks.
 - 🌊 **Looks good** doing it. Yes, that's a lighthouse in a storm.
 
-It throws the parties: birthdays, giveaways and pick-your-own roles. 🎉
+It throws the parties: birthdays, giveaways, levels, coins and pick-your-own roles. 🎉
 
 It also minds the front door: no robots, shoes off, rules signed. 🚪
 

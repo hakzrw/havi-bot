@@ -37,6 +37,12 @@ const built = [
     .addSubcommand((s) => s.setName('list').setDescription('See the next birthdays'))
     .addSubcommand((s) => s.setName('remove').setDescription('Remove your birthday')),
   open('invites', 'See how many people someone invited').addUserOption((o) => o.setName('member').setDescription('Who. You, if you leave this out')),
+  open('rank', 'See your level').addUserOption((o) => o.setName('member').setDescription('Who. You, if you leave this out')),
+  open('top', 'See the most active members'),
+  open('daily', 'Get your coins of the day'),
+  open('balance', 'See how many coins you have'),
+  open('shop', 'Buy roles with your coins'),
+  open('pay', 'Give coins to someone').addUserOption((o) => o.setName('member').setDescription('Who gets them').setRequired(true)).addIntegerOption((o) => o.setName('amount').setDescription('How many').setMinValue(1).setMaxValue(10_000_000).setRequired(true)),
   base('dashboard', 'Get a private link to set up and manage this server', P.Administrator),
 
   base('channel', 'Create and manage channels', P.ManageChannels)
@@ -95,6 +101,7 @@ const built = [
 
 // Discord shows these to people who use it in French. The commands keep one name, so everyone can explain them to each other.
 export const FRENCH = {
+  'See your level': 'Voir ton niveau', 'See the most active members': 'Voir les membres les plus actifs', 'Get your coins of the day': 'Recevoir tes pièces du jour', 'See how many coins you have': 'Voir combien de pièces tu as', 'Buy roles with your coins': 'Acheter des rôles avec tes pièces', 'Give coins to someone': 'Donner des pièces à quelqu\'un', 'Who gets them': 'Qui les reçoit', 'How many': 'Combien',
   ...Object.fromEntries(MONTHS), 'Open a private ticket for the team of this server': 'Ouvrir un ticket privé pour l\'équipe de ce serveur', 'Birthdays on this server': 'Les anniversaires sur ce serveur', 'Save your birthday, without the year': 'Enregistrer ton anniversaire, sans l\'année', 'The day, from 1 to 31': 'Le jour, de 1 à 31', 'The month': 'Le mois', 'See the next birthdays': 'Voir les prochains anniversaires', 'Remove your birthday': 'Supprimer ton anniversaire', 'See how many people someone invited': 'Voir combien de personnes quelqu\'un a invitées', 'Who. You, if you leave this out': 'Qui. Toi, si tu ne choisis personne',
   'Channel name, such as movie night': 'Nom du salon, comme soirée film', 'One standard emoji. Leave it out and I pick one that fits the name': 'Un emoji standard. Sans réponse, j\'en choisis un qui va avec le nom',
   'Short description shown at the top': 'Courte description affichée en haut', 'Category to put it in': 'Catégorie où le mettre', 'Hide it from everyone except you and admins': 'Le cacher à tout le monde, sauf toi et les admins', 'Which channel': 'Quel salon',

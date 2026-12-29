@@ -1,7 +1,9 @@
 import { accountPages } from '/account.js';
+import { charts as makeCharts } from '/charts.js';
 import { doorPages } from '/door.js';
 import { suggestEmojis } from '/emojis.js';
 import { formatName, isJoined, placeOf, planNames, STYLES, UserError, usesEmoji, withNew } from '/names.js';
+import { funPages } from '/fun.js';
 import { lifePages } from '/life.js';
 import { topicsFor } from '/niches.js';
 import { noticeArea } from '/notices.js';
@@ -90,6 +92,7 @@ const ICONS = {
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', channels: 'M5 9h15M4 15h15M10 4L8 20M16 4l-2 16', temp: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', announce: 'M4 10v4h3l9 5V5l-9 5zM19 9a4 4 0 010 6',
   social: 'M6 14a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM17 8a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM17 21a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM8.300 10.500l6.500-3.800M8.300 12.700l6.500 4.600',
   desk: 'M4 7h16v3.500a1.500 1.500 0 000 3V17H4v-3.500a1.500 1.500 0 000-3zM14 7v10', menus: 'M4 6h9M4 12h9M4 18h9M17 5l1.500 1.500L21 4M17 11l1.500 1.500L21 10M17 17l1.500 1.500L21 16', birthdays: 'M4 20h16v-7H4zM7 13v-3h10v3M12 10V7M12 4v.010M4 16.500c2 1.500 3.500-1.500 5.500 0s3 1.500 5 0 3.500 1.500 5.500 0', giveaways: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-4 0-5-4-2.500-4S12 7 12 7s0-4 2.500-4S16 7 12 7', invites: 'M4 6h16v12H4zM4 7l8 6 8-6', schedule: 'M12 7v5l3 2M12 20a8 8 0 100-16 8 8 0 000 16z',
+  levels: 'M4 20v-5h4v5M10 20V10h4v10M16 20V5h4v15', coins: 'M12 20a8 8 0 100-16 8 8 0 000 16zM14.500 9.500c-.5-1-1.500-1.500-2.500-1.500-3 0-3 3.800 0 4s3 4 0 4c-1 0-2-.5-2.500-1.500M12 6.500V8M12 16v1.500',
   verify: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5', rules: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4', welcome: 'M4 20V6l8-3v18zM12 6h7v14h-7M9 12v.010',
   search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5', plus: 'M12 5v14M5 12h14', setups: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', roles: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.500a3 3 0 010 5M18 14a6 6 0 013 5', guard: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4', moderation: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z', backups: 'M4 12a8 8 0 108-8 8 8 0 00-6 2.700M4 4v4h4M12 8v4l3 2', automod: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9l3 3-3 3-3-3z', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', dark: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z', light: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',
 };
@@ -506,15 +509,19 @@ const views = {
       h('section', { className: 'hero' }, h('div', { className: 'say' },
         h('div', {}, h('h1', {}, `${t('hello')}, ${g.owner ?? g.name}`), h('p', { className: 'soft' }, t('watching').replace('{b}', state.bot.name).replace('{n}', count(g.channels.length, 'nChannels')), h('span', { id: 'ping' }, pingText()))),
         h('div', { className: 'card status' }, h('div', { className: 'top' }, h('h2', {}, t(g.missing.length ? 'notGood' : 'allGood')), h('b', {}, `${have}/${g.needed.length}`)),
-          h('p', { className: 'soft' }, g.missing.length ? `${t('lacks')} ${g.missing.map((p) => t(`n_${p}`)).join(', ')}` : t('allGoodText')),
+          g.missing.length ? h('p', { className: 'soft' }, `${t('lacks')} ${g.missing.map((p) => t(`n_${p}`)).join(', ')}`) : null,
           // One bar for each permission. Its name shows under the cursor, or after a tap.
           h('div', { className: 'bars' }, g.needed.map((p) => {
             const on = !g.missing.includes(p); const name = on ? t(`n_${p}`) : `${t('lacks')} ${t(`n_${p}`)}`;
             return h('button', { type: 'button', className: on ? 'on' : 'off', 'aria-label': on ? `${name}: ${t('on')}` : name, onclick: (e) => e.currentTarget.focus() }, h('i'), h('span', { 'aria-hidden': 'true' }, name));
           }))),
 
-        h('div', { className: 'stats' }, stat(t('statMembers'), g.members), stat(t('statChannels'), g.channels.length), stat(t('statTimers'), timers.length), stat(t('statLocked'), g.channels.filter((c) => c.locked).length))),
+        h('div', { className: 'stats' }, stat(t('statTickets'), g.desk.list.filter((x) => x.open).length), stat(t('statTimers'), timers.length), stat(t('statPlanned'), g.scheduled.length), stat(t('statLocked'), g.channels.filter((c) => c.locked).length))),
       storm.el),
+      h('div', { className: 'charts' },
+        charts.days(t('ch_messages'), g.days.map((d) => ({ day: d.day, value: d.m }))),
+        charts.days(t('ch_members'), g.days.map((d) => ({ day: d.day, value: d.c, more: d.j || d.l ? `+${d.j} −${d.l}` : '' })), { kind: 'line', headline: charts.number(g.members) }),
+        charts.meters(t('ch_channels'), ['text', 'voice', 'announcement', 'forum', 'stage'].map((k) => [t(k), g.channels.filter((c) => c.type === k).length]).filter(([, n]) => n), charts.number(g.channels.length))),
       h('div', { className: 'pair' },
         h('section', { className: 'card' }, h('h2', {}, t('tips')), tips.length ? tips.map((x) => h('div', { className: 'row tip' }, icon(x.icon), h('div', { className: 'what' }, h('b', {}, x.title), h('p', { className: 'soft' }, x.text)),
           h('div', { className: 'acts' }, button(x.label, x.act), h('button', { type: 'button', className: 'bare', 'aria-label': `${t('tipHide')}: ${x.title}`, title: t('tipHide'), onclick: () => { hideTip(g, x.id); render(); } }, icon('close'))))) : h('p', { className: 'soft' }, t('tipsNone'))),
@@ -583,11 +590,6 @@ const views = {
       } catch (err) { error.textContent = err.message; error.hidden = false; } finally { post.disabled = false; }
     } }, h('div', { className: 'two' }, field(t('postIn'), channel), field(t('notify'), ping)), h('div', {}, count, field(t('message'), area)), quiet, error, h('div', { className: 'end' }, post));
     return [heading(t('announce')), h('div', { className: 'card compose' }, form, h('div', {}, h('p', { className: 'label' }, t('preview')), h('br'), h('div', { className: 'preview' }, h('img', { src: state.bot.avatar, alt: '' }), body)))];
-  },
-  // One card for each network. Only TikTok for now.
-  social(g) {
-    const targets = g.channels.filter((c) => ['text', 'announcement'].includes(c.type) && c.canPost);
-    return [heading(t('social')), h('p', { className: 'soft' }, t('socialText')), h('br'), targets.length ? tiktokCard(g, targets) : h('div', { className: 'empty' }, t('noPost'))];
   },
 };
 
@@ -871,10 +873,12 @@ function choose(id) {
   if (HELP.has(view)) { view = 'home'; shown = ''; }
   return load().then(() => { if (SAFETY.has(view)) loadSafety().then(render); });
 }
-const help = supportPages({ h, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw: () => render(), isDialogOpen: () => $('dialog').open, state: () => state, account: () => account });
+const help = supportPages({ h, charts: () => charts, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw: () => render(), isDialogOpen: () => $('dialog').open, state: () => state, account: () => account });
 for (const v of HELP) views[v] = help[v];
 const niche = () => guild().door.niche;
 Object.assign(views, doorPages({ h, t, button, field, select, heading, call, run, toast, openForm, guild, state: () => state, lang: () => lang, niche, markdown }));
+const charts = makeCharts({ h, lang: () => lang });
+Object.assign(views, funPages({ h, t, button, field, select, heading, call, openForm, guild, state: () => state, redraw: () => render(), charts, tiktok: tiktokCard }));
 Object.assign(views, lifePages({ h, t, button, field, select, heading, call, run, toast, openForm, guild, state: () => state, lang: () => lang, when, localTime, redraw: () => render() }));
 const account = accountPages({ h, t, button, field, when, toast, post, openForm, state: () => state });
 
@@ -923,7 +927,7 @@ function render() {
     h('h2', {}, t('g_channels')), link('channels', t('allChannels')), link('temp', t('temp')),
     h('h2', {}, t('g_build')), link('setups', t('setups')), link('roles', t('roles')),
     h('h2', {}, t('g_door')), link('verify', t('verify')), link('rules', t('rules')), link('welcome', t('welcome')),
-    h('h2', {}, t('g_life')), link('desk', t('desk')), link('menus', t('menus')), link('birthdays', t('birthdays')), link('giveaways', t('giveaways')), link('invites', t('invites')),
+    h('h2', {}, t('g_life')), link('desk', t('desk')), link('menus', t('menus')), link('birthdays', t('birthdays')), link('giveaways', t('giveaways')), link('levels', t('levels')), link('coins', t('coins')), link('invites', t('invites')),
     h('h2', {}, t('g_talk')), link('announce', t('announce')), link('schedule', t('schedule')), link('social', t('social')),
     h('h2', {}, t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('backups', t('backups')), link('settings', t('settings'))] : helpLinks));
   $('foot').replaceChildren(h('span', { className: 'live' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); tellLang(); }));
@@ -975,7 +979,7 @@ function showSearch() {
   if (!state || problem || !guild()) return;
   const q = plain($('search').value.trim());
   found = [
-    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['social', 'social'], ['setups', 'setups'], ['roles', 'roles'], ['verify', 'verify'], ['rules', 'rules'], ['welcome', 'welcome'], ['desk', 'desk'], ['menus', 'menus'], ['birthdays', 'birthdays'], ['giveaways', 'giveaways'], ['invites', 'invites'], ['schedule', 'schedule'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : []), ...(state.help && state.team ? [['dev', 'myPortal'], ['tickets', 's_tickets'], ['chat', 'chat'], ...(state.team.servers ? [['servers', 's_servers']] : []), ...(state.team.status ? [['errors', 'portal_errors']] : []), ...(state.team.boss ? [['devs', 'devs'], ['updates', 'up_title']] : [])] : [])].map(([v, k]) => [icon(v), t(k), () => go(v)]),
+    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['social', 'social'], ['setups', 'setups'], ['roles', 'roles'], ['verify', 'verify'], ['rules', 'rules'], ['welcome', 'welcome'], ['desk', 'desk'], ['menus', 'menus'], ['birthdays', 'birthdays'], ['giveaways', 'giveaways'], ['levels', 'levels'], ['coins', 'coins'], ['invites', 'invites'], ['schedule', 'schedule'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : []), ...(state.help && state.team ? [['dev', 'myPortal'], ['tickets', 's_tickets'], ['chat', 'chat'], ...(state.team.servers ? [['servers', 's_servers']] : []), ...(state.team.status ? [['errors', 'portal_errors']] : []), ...(state.team.boss ? [['devs', 'devs'], ['updates', 'up_title']] : [])] : [])].map(([v, k]) => [icon(v), t(k), () => go(v)]),
     ...quickActions().map(([i, label, act]) => [icon(i), label, act]),
     ...(q ? guild().channels.map((c) => [icon('channels'), c.fullName, () => { go('channels'); editDialog(c); }]) : []),
   ].filter(([, label]) => plain(label).includes(q)).slice(0, 12);

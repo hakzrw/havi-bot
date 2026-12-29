@@ -19,6 +19,9 @@ import { styleOf } from './handlers.js';
 import { getAutomod } from './moderation.js';
 import { parseName, UserError } from './names.js';
 import { readDesk, readMenus } from './desk.js';
+import { describeLevels } from './levels.js';
+import { readNews } from './news-channel.js';
+import { readAlerts, twitchReady } from './social.js';
 import { describeLife } from './life.js';
 import { readGuard } from './protect.js';
 import { NOT_SUPPORT } from './support.js';
@@ -46,6 +49,8 @@ const FILES = {
   '/templates.js': ['templates.js', 'text/javascript'],
   '/door.js': ['../web/door.js', 'text/javascript'],
   '/life.js': ['../web/life.js', 'text/javascript'],
+  '/fun.js': ['../web/fun.js', 'text/javascript'],
+  '/charts.js': ['../web/charts.js', 'text/javascript'],
   '/niches.js': ['niches.js', 'text/javascript'],
   '/text.js': ['../web/text.js', 'text/javascript'],
   '/emojis.js': ['emojis.js', 'text/javascript'],
@@ -102,7 +107,7 @@ function describeGuild(guild, by, ctx, invite, ownerIs) {
   return {
     members: guild.memberCount,
     access: invite(guild.id),
-    desk: readDesk(settings, guild), menus: readMenus(settings, guild), ...describeLife(guild, ctx),
+    desk: readDesk(settings, guild), menus: readMenus(settings, guild), ...describeLife(guild, ctx), ...describeLevels(guild, ctx), alerts: readAlerts(settings, guild), twitch: twitchReady(), news: readNews(settings, guild),
     tiktok: readTiktok(settings, guild), door: readDoor(settings, guild), welcome: readWelcome(settings, guild), lang: settings.data[guild.id]?.lang ?? 'auto', speaks: langOfGuild(guild),
     logChannelId: settings.data[guild.id]?.logChannelId ?? null,
     owner: by.name, isOwner: by.id === guild.ownerId, ownerName: ownerIs, groups: readGroups(guild, settings, ownerIs),

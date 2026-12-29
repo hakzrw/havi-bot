@@ -6,15 +6,15 @@ import { teller } from './lang.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.19.0',
-  title: 'Party time! 🎉',
-  intro: 'Havi now has something for every member of your server.',
-  items: ['🎫 Private tickets, one button away', '🎨 Pick-your-own roles', '🎂 Birthdays nobody forgets any more', '🎁 Giveaways with a fair draw', '📨 Who invited whom? Havi knows', '⏰ Write it now, post it later'],
+  version: '3.20.0',
+  title: 'Level up! 🆙',
+  intro: 'Chatting on your server just became a game.',
+  items: ['🏅 Levels for your chattiest members', '💰 Your own coins, and a shop to spend them in', '📺 New on YouTube, live on Twitch? Your server hears it first', '📊 Fewer words, more charts', '🚀 Follow my news in a channel of your choice'],
   // The same in French.
-  fr: { title: 'C\'est la fête ! 🎉', intro: 'Havi a maintenant quelque chose pour chaque membre de ton serveur.', items: ['🎫 Des tickets privés, en un bouton', '🎨 Des rôles à choisir soi-même', '🎂 Des anniversaires que personne n\'oublie plus', '🎁 Des concours avec un tirage équitable', '📨 Qui a invité qui ? Havi le sait', '⏰ Écris maintenant, publie plus tard'],
-    owner: [] },
+  fr: { title: 'Niveau supérieur ! 🆙', intro: 'Discuter sur ton serveur vient de devenir un jeu.', items: ['🏅 Des niveaux pour tes plus grands bavards', '💰 Tes propres pièces, et une boutique pour les dépenser', '📺 Nouveau sur YouTube, en direct sur Twitch ? Ton serveur le sait en premier', '📊 Moins de mots, plus de graphiques', '🚀 Suis mes nouveautés dans le salon de ton choix'],
+    owner: ['📊 Ton portail a aussi ses graphiques'] },
   // Only for the person who runs Havi. Never shown by /new.
-  owner: [],
+  owner: ['📊 Your portal has charts too'],
 };
 // How Havi's first message starts.
 export const GREETING = { en: "Hi! I'm Havi", fr: "Salut ! C'est Havi" };

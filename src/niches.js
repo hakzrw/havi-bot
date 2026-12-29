@@ -21,7 +21,7 @@ export const rulesFor = (niche, lang) => [...BASE.slice(0, 1), ...(OWN[niche] ??
 
 const HELLO = {
   community: 'Welcome {user}! You are member number {count} of **{server}**. Say hi, we don\'t bite. 👋|Bienvenue {user} ! Tu es le membre numéro {count} de **{server}**. Dis bonjour, on ne mord pas. 👋',
-  support: 'Hello {user}, welcome to **{server}**. Got a question? You are in the right place. 🛟|Bonjour {user}, bienvenue sur **{server}**. Une question ? Tu es au bon endroit. 🛟',
+  support: 'Hello {user}, welcome to **{server}**. Got a question? You are in the right place. 🆘|Bonjour {user}, bienvenue sur **{server}**. Une question ? Tu es au bon endroit. 🆘',
   gaming: 'Player {count} has joined: {user}! Welcome to **{server}**. 🎮|Le joueur {count} est arrivé : {user} ! Bienvenue sur **{server}**. 🎮',
   friends: '{user} is here! Now **{server}** is complete. 🛋️|{user} est là ! **{server}** est au complet. 🛋️',
   study: 'Welcome {user} to **{server}**. Grab a seat and a pen. 📚|Bienvenue {user} sur **{server}**. Prends une chaise et un stylo. 📚',

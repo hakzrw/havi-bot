@@ -1,7 +1,7 @@
 import { FAQ } from '/faq-text.js';
 
 // The Support page, and the page of the person who runs Havi.
-export function supportPages({ h, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw, isDialogOpen, state, account }) {
+export function supportPages({ h, charts, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw, isDialogOpen, state, account }) {
   let data = null; let tab = 'active'; let mineTab = 'active'; let query = ''; let past = null;
   const STATUSES = ['open', 'progress', 'waiting', 'escalated', 'resolved', 'closed'];
   const TONE = { open: 'time', progress: 'time', waiting: 'shut', escalated: 'shut', resolved: 'good', closed: '' };
@@ -180,12 +180,17 @@ export function supportPages({ h, t, button, field, select, heading, when, count
       if (!data?.dev) return [heading(t('myPortal')), h('p', {}, t('loading'))];
       const open = data.tickets.filter((y) => !over(y));
       const stat = (label, value) => h('div', {}, h('b', {}, String(value)), label);
-      const check = (good, title, text, link) => h('div', { className: 'row' }, h('span', { className: good ? 'lamp' : good === null ? 'lamp off' : 'lamp shut', 'aria-hidden': 'true' }), h('div', { className: 'what' }, h('b', {}, title), h('p', { className: 'soft' }, text)), link && h('div', { className: 'acts' }, h('a', { className: 'btn', href: link[1], target: '_blank', rel: 'noreferrer' }, link[0])));
+      // What is fine needs no explanation: it shows only its name.
+      const check = (good, title, text, link) => ({ good, el: good ? h('span', { className: 'fine', title: text }, h('span', { className: 'lamp', 'aria-hidden': 'true' }), title) : h('div', { className: 'row' }, h('span', { className: good === null ? 'lamp off' : 'lamp shut', 'aria-hidden': 'true' }), h('div', { className: 'what' }, h('b', {}, title), h('p', { className: 'soft' }, text)), link && h('div', { className: 'acts' }, h('a', { className: 'btn', href: link[1], target: '_blank', rel: 'noreferrer' }, link[0]))) });
+      const checks = (...all) => { const list = all.filter(Boolean); const good = list.filter((c) => c.good); return [h('div', { className: 'fines' }, good.map((c) => c.el)), ...list.filter((c) => !c.good).map((c) => c.el)]; };
+      const c = charts(); const word = (k) => t(k === 'waiting' ? 'st_waitingTeam' : `st_${k}`);
+      const graphs = h('div', { className: 'charts' }, c.days(t('ch_tickets'), c.perDay(data.tickets.map((y) => y.at))), c.meters(t('ch_status'), ['open', 'progress', 'waiting', 'escalated', 'resolved', 'closed'].map((k) => [word(k), data.tickets.filter((y) => y.status === k).length])), x ? c.days(t('ch_errors'), c.perDay(x.errors.map((e) => e.at))) : null);
       const boss = state().team?.boss; const railway = boss ? ['Railway', 'https://railway.com/dashboard'] : null; const portal = boss ? [t('portal_discord'), 'https://discord.com/developers/applications'] : null;
-      return [heading(t('myPortal'), button(t('s_tickets'), () => go('tickets'), open.length ? 'main' : '')), h('p', { className: 'soft' }, t(x ? 'portal_help' : 'portal_helpDev')), h('br'),
+      return [heading(t('myPortal'), button(t('s_tickets'), () => go('tickets'), open.length ? 'main' : '')), h('br'),
         !x && h('section', { className: 'card' }, h('h2', {}, count(open.length, 's_nOpen')), open.length ? open.slice(0, 5).map(row) : h('p', { className: 'soft' }, t('s_noneOpen'))),
         x && h('div', { className: 'stats wide' }, stat(t('portal_up'), ago(x.started)), stat(t('version'), x.version), stat(t('s_servers'), x.servers), stat(t('s_openTickets'), open.length)),
-        x && h('section', { className: 'card' }, h('h2', {}, t('portal_checks')),
+        graphs,
+        x && h('section', { className: 'card' }, h('h2', {}, t('portal_checks')), checks(
           check(x.connected, t('portal_link'), `${t(x.connected ? 'portal_linkOn' : 'portal_linkOff')} ${t('portal_reconnects').replace('{n}', x.reconnects)}`),
           check(x.keepsData && (x.free === null || x.free > 100), t('portal_storage'), !x.keepsData ? t('portal_storageOff') : `${t('portal_storageOn').replace('{n}', x.data || '<1')}${x.free === null ? '' : ` ${t('portal_free').replace('{n}', x.free)}`}`, x.keepsData ? null : railway),
           check(x.errors.length === 0, t('portal_errors'), x.errors.length ? t('portal_errorsSome').replace('{n}', count(x.errors.length, 'portal_nErrors')).replace('{d}', when(x.errors[0].at)) : t('portal_errorsNone')),
@@ -194,8 +199,8 @@ export function supportPages({ h, t, button, field, select, heading, when, count
           check(x.open, t('portal_open'), x.open ? `${t('portal_openOn')} ${state().address}/invite` : t('portal_openOff'), x.open ? null : portal),
           check(x.signIn || null, t('portal_signIn'), x.signIn ? t('portal_signInOn') : t('portal_signInOff').replace('{a}', `${state().address}/auth/callback`), x.signIn ? null : portal),
           check(state().two?.on || false, t('two_title'), t(state().two?.on ? 'portal_signInOn' : state().two?.possible ? 'two_offNow' : 'two_storageDev')),
-          check(x.ai || null, t('portal_ai'), t(x.ai ? 'portal_aiOn' : 'portal_aiOff'))),
-        x && h('section', { className: 'card' }, h('h2', {}, t('portal_tech')), h('dl', { className: 'facts' }, [
+          check(x.ai || null, t('portal_ai'), t(x.ai ? 'portal_aiOn' : 'portal_aiOff')))),
+        x && h('details', { className: 'card' }, h('summary', {}, t('portal_tech')), h('dl', { className: 'facts' }, [
           [t('portal_started'), when(x.started)], [t('portal_updated'), x.updated ? when(x.updated) : t('portal_unknown')], [t('portal_memory'), `${x.memory} ${t('mb')}`], [t('portal_cpu'), `${x.cpu}${t('mb') === 'Mo' ? ' ' : ''}%`],
           [t('portal_commands'), x.commands], [t('portal_dms'), x.dms], [t('statTimers'), x.timers], ['Node.js', x.node], ['discord.js', x.library],
         ].map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, String(v))))), boss && h('div', { className: 'acts' }, h('a', { className: 'btn', href: railway[1], target: '_blank', rel: 'noreferrer' }, railway[0]), h('a', { className: 'btn', href: portal[1], target: '_blank', rel: 'noreferrer' }, portal[0])))];

@@ -9,9 +9,9 @@ const ROLES = [['Admin|Admin', '#e0457b', 'admin'], ['Moderator|Modérateur', '#
 
 export const TEMPLATES = {
   community: { emoji: '🏡', name: 'Community|Communauté', roles: ROLES, categories: [START, chat(['text', '🎉', 'events|événements']), voice(['🔊', 'Lounge|Salon'], ['🎵', 'Music|Musique']), HELP, STAFF] },
-  support: { emoji: '🛟', name: 'Support server|Serveur d\'assistance', roles: [ROLES[0], ['Dev|Développeur', '#f59e0b', 'moderator'], ...ROLES.slice(1)], categories: [
+  support: { emoji: '🆘', name: 'Support server|Serveur d\'assistance', roles: [ROLES[0], ['Dev|Développeur', '#f59e0b', 'moderator'], ...ROLES.slice(1)], categories: [
     ['Info|Infos', 'readonly', [['text', '👋', 'welcome|bienvenue'], ['text', '📜', 'rules|règles'], ['announcement', '📢', 'announcements|annonces'], ['announcement', '🚀', 'updates|mises-à-jour'], ['text', '🎬', 'tiktok|tiktok']]],
-    ['Support|Assistance', 'open', [['text', '❓', 'faq|faq', 'readonly'], ['text', '🛟', 'help|aide'], ['text', '🐛', 'bug-reports|problèmes'], ['text', '💡', 'suggestions|suggestions']]],
+    ['Support|Assistance', 'open', [['text', '❓', 'faq|faq', 'readonly'], ['text', '🆘', 'help|aide'], ['text', '🐛', 'bug-reports|problèmes'], ['text', '💡', 'suggestions|suggestions']]],
     ['Community|Communauté', 'open', [['text', '💬', 'general|général'], ['text', '🖼️', 'showcase|vitrine'], ['voice', '🔊', 'Lounge|Salon']]],
     ['Team|Équipe', 'private', [['text', '🔒', 'dev-chat|discussion-développeurs'], ['text', '🎫', 'ticket-talk|discussion-tickets']]]] },
   gaming: { emoji: '🎮', name: 'Gaming|Jeux vidéo', roles: [...ROLES, ['Streamer|Streameur', '#a855f7', 'member']], categories: [START, chat(['text', '🎬', 'clips|clips'], ['text', '🤝', 'find-a-team|trouver-une-équipe']), voice(['🎮', 'Squad 1|Équipe 1'], ['🎮', 'Squad 2|Équipe 2'], ['🔊', 'Lounge|Salon']), STAFF] },

@@ -10,6 +10,9 @@ import { postTiktok, saveTiktok } from './tiktok.js';
 import { setDoor, setRules, setWelcome } from './door.js';
 import { deleteMenu, saveMenu, setDesk } from './desk.js';
 import { addBirthday, deleteGiveaway, deleteInvite, deleteScheduled, endGiveaway, listInvites, makeInvite, redraw, removeBirthday, saveScheduled, setBirthday, setInvites, startGiveaway } from './life.js';
+import { giveCoins, resetLevels, setCoins, setLevels } from './levels.js';
+import { setNews } from './news-channel.js';
+import { deleteAlert, saveAlert } from './social.js';
 import { inGuild, langOfGuild, langOfUser, teller } from './lang.js';
 import { TEMPLATES } from './templates.js';
 import { secure, setGuard, setLevel, setPause } from './protect.js';
@@ -176,6 +179,13 @@ export const actions = {
   giveawaydelete: (guild, body, ctx) => deleteGiveaway(guild, body.id, ctx),
   schedule: (guild, body, ctx) => saveScheduled(guild, body, ctx),
   scheduledelete: (guild, body, ctx) => deleteScheduled(guild, body.id, ctx),
+  levels: (guild, body, ctx) => setLevels(guild, body, ctx),
+  coins: (guild, body, ctx) => setCoins(guild, body, ctx),
+  coinsgive: (guild, body, ctx) => giveCoins(guild, body, ctx),
+  levelsreset: (guild, body, ctx) => { ownerOnly(guild, ctx.by); return resetLevels(guild, body, ctx); },
+  news: (guild, body, ctx) => setNews(guild, body, ctx),
+  alertsave: (guild, body, ctx) => saveAlert(guild, body, ctx),
+  alertdelete: (guild, body, ctx) => deleteAlert(guild, body, ctx),
   invites: (guild, body, ctx) => setInvites(guild, body, ctx),
   invitelist: (guild) => listInvites(guild),
   invitemake: (guild, body, ctx) => makeInvite(guild, body, ctx),

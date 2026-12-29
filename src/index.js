@@ -12,6 +12,9 @@ import { makeSignIn, seesJoins } from './discord-sign-in.js';
 import { Health } from './health.js';
 import { handleDesk, handleMenu, isTicket } from './desk.js';
 import { handleGiveaway, invited, memberCommand, rememberInvites, tickLife, uninvited } from './life.js';
+import { countMessage, handleBuy, levelCommand, tally } from './levels.js';
+import { tellNews } from './news-channel.js';
+import { checkAlerts } from './social.js';
 import { goOn, handleDoor, joined, sayGoodbye } from './door.js';
 import { greetOwner, handleButton, handleDirectMessage } from './dm.js';
 import { JsonFile } from './json-file.js';
@@ -71,7 +74,7 @@ async function checkForUpdate() {
   return version;
 }
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.DirectMessages, GatewayIntentBits.GuildInvites, ...(ctx.seesJoins ? [GatewayIntentBits.GuildMembers] : [])],
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.DirectMessages, GatewayIntentBits.GuildInvites, GatewayIntentBits.GuildMessages, ...(ctx.seesJoins ? [GatewayIntentBits.GuildMembers] : [])],
   partials: [Partials.Channel, Partials.GuildMember], // needed to receive direct messages
   // Say so instead of hanging when a channel was renamed too often.
   rest: { rejectOnRateLimit: (r) => r.method === 'PATCH' && r.route === '/channels/:id' },
@@ -137,6 +140,10 @@ client.once(Events.ClientReady, async () => {
   };
   await tick();
   setInterval(tick, 30_000);
+  const lookAround = () => checkAlerts(client, ctx).catch((e) => console.error('Could not check the social alerts:', e.message));
+  setTimeout(lookAround, 10_000); setInterval(lookAround, 4 * 60_000);
+  const count = () => { for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) tally(guild, ctx); };
+  count(); setInterval(count, 60 * 60_000);
   const owner = client.application.owner?.ownerId ?? client.application.owner?.id;
   const { _version: before } = ctx.settings.data;
   // Once: the person who runs Havi starts again from the dev sign-in page.
@@ -170,6 +177,7 @@ client.once(Events.ClientReady, async () => {
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) invites(guild);
   // Not when one is deleted: a used-up invite disappears just before the newcomer arrives.
   client.on(Events.InviteCreate, (x) => { if (x.guild?.invites && ctx.serves(x.guild)) invites(x.guild); });
+  tellNews(client, ctx);
   // Backs up each server now if it changed while Havi was away, and then after every change.
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) ctx.backups.touch(guild);
   const look = () => checkForUpdate().catch((e) => console.error('Could not check for updates:', e.message));
@@ -179,8 +187,8 @@ const changed = (thing) => { const guild = thing.guild ?? thing; if (guild?.role
 for (const event of [Events.ChannelCreate, Events.ChannelDelete, Events.GuildRoleCreate, Events.GuildRoleDelete]) client.on(event, changed);
 for (const event of [Events.ChannelUpdate, Events.GuildRoleUpdate, Events.GuildUpdate]) client.on(event, (_, now) => changed(now));
 client.on(Events.GuildDelete, forgetRemoved);
-client.on(Events.GuildMemberAdd, (member) => { if (ctx.serves(member.guild)) onJoin(member, ctx).catch((e) => console.error('Could not check a new member:', e.message)).then(() => Promise.all([joined(member, ctx), invited(member, ctx)])); });
-client.on(Events.GuildMemberRemove, (member) => { if (ctx.serves(member.guild)) { sayGoodbye(member, ctx); uninvited(member, ctx); } });
+client.on(Events.GuildMemberAdd, (member) => { if (ctx.serves(member.guild)) tally(member.guild, ctx, 'j'); if (ctx.serves(member.guild)) onJoin(member, ctx).catch((e) => console.error('Could not check a new member:', e.message)).then(() => Promise.all([joined(member, ctx), invited(member, ctx)])); });
+client.on(Events.GuildMemberRemove, (member) => { if (ctx.serves(member.guild)) { tally(member.guild, ctx, 'l'); sayGoodbye(member, ctx); uninvited(member, ctx); } });
 client.on(Events.GuildCreate, async (guild) => {
   ctx.managers.forget(guild.id);
   if (!ctx.serves(guild)) return;
@@ -190,19 +198,21 @@ client.on(Events.GuildCreate, async (guild) => {
 });
 client.on(Events.ShardResume, () => { ctx.health.reconnects += 1; });
 client.on(Events.Error, (error) => console.error('Discord connection problem:', error.message));
-client.on(Events.MessageCreate, (message) => { if (!message.guildId && !message.author.bot) ctx.health.dms += 1; return handleDirectMessage(message, client, ctx); });
+client.on(Events.MessageCreate, (message) => {
+  if (message.guildId) { if (message.guild && ctx.serves(message.guild)) countMessage(message, ctx).catch((e) => console.error('Could not count a message:', e.message)); return undefined; }
+  if (!message.guildId && !message.author.bot) ctx.health.dms += 1; return handleDirectMessage(message, client, ctx); });
 client.on(Events.ChannelDelete, (channel) => store.remove(channel.id));
 client.on(Events.InteractionCreate, (i) => {
   if (i.guild && !ctx.serves(i.guild)) return;
   if (i.isChatInputCommand()) ctx.health.commands += 1;
   const kind = i.isButton() || i.isModalSubmit() ? i.customId.split(':')[0] : i.isChatInputCommand() ? `/${i.commandName}` : null;
-  const inside = i.inCachedGuild() ? { door: handleDoor, tkt: handleDesk, '/ticket': handleDesk, rm: handleMenu, gw: handleGiveaway, '/birthday': memberCommand, '/invites': memberCommand }[kind] : null;
+  const inside = i.inCachedGuild() ? { door: handleDoor, tkt: handleDesk, '/ticket': handleDesk, rm: handleMenu, gw: handleGiveaway, '/birthday': memberCommand, '/invites': memberCommand, buy: handleBuy, '/rank': levelCommand, '/top': levelCommand, '/daily': levelCommand, '/balance': levelCommand, '/shop': levelCommand, '/pay': levelCommand }[kind] : null;
   const work = i.isButton() && /^(?:dm|talk)$/.test(kind) ? handleButton(i, client, ctx) : inside ? inside(i, ctx) : handle(i, store, ctx);
   work.catch((e) => console.error('Could not finish a request:', e.message));
 });
 
 // Hosts send this before they replace Havi with a new version.
-process.on('SIGTERM', () => { client.destroy().finally(() => process.exit(0)); });
+process.on('SIGTERM', () => { ctx.life.save(); client.destroy().finally(() => process.exit(0)); });
 
 try {
   await client.login(token);
