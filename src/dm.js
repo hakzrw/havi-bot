@@ -210,6 +210,7 @@ const talkIo = (guild, user, channel, ctx, send) => ({
   rename: async (target, name) => actions.edit(guild, { channelId: target.id, name, emoji: usesEmoji(styleOf(guild, ctx.settings)) ? parseName(target.name, styleOf(guild, ctx.settings)).emoji ?? suggestEmojis(name, TYPE_NAMES[target.type])[0] : '', topic: target.topic ?? '', categoryId: target.parentId }, await withPerson(guild, user, ctx)),
 });
 
+const sentLogin = new Map();
 const sendLink = ({ channel, author }, ctx) => channel.send({ content: `Here is your private link to the dashboard. It works once, for 10 minutes. Don't share it.\n${ctx.publicUrl}/${ctx.support?.onTeam(author.id) ? 'dev' : 'login'}#${ctx.sessions.createLink(author.id)}`, flags: MessageFlags.SuppressEmbeds });
 
 async function answer(message, client, ctx) {
@@ -221,6 +222,14 @@ async function answer(message, client, ctx) {
     if (first === 'keep phone') { await tell(ctx.twoFactor.keep(message.author.id) ? 'Stopped. Two-factor sign-in stays on.' : 'There is nothing to stop.'); return; }
     const at = ctx.twoFactor.lose(message.author.id);
     await tell(at ? `Do you still have a recovery code? Use it instead of the app's code, and you're in right away.\n\nWithout one, two-factor sign-in goes off <t:${Math.floor(at / 1000)}:R>. I wait three days in case someone else wrote this. To stop it, write \`keep phone\` or sign in with a code.` : 'Two-factor sign-in is not on for you.');
+    return;
+  }
+  // Only the team has a password. This makes a new one and signs them out.
+  if (['password', 'mot de passe'].includes(first) && ctx.logins && ctx.publicUrl && ctx.support?.onTeam(message.author.id)) {
+    const { id, username } = message.author;
+    if (sentLogin.get(id) > Date.now() - 60_000) { await tell('I just sent you one. Wait a minute before you ask again.'); return; }
+    sentLogin.set(id, Date.now());
+    await ctx.support.sendLogin(id, username, { lang: first === 'password' ? 'en' : 'fr' });
     return;
   }
   // A dev may not have a server of their own.

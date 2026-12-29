@@ -26,11 +26,11 @@ export class Sessions {
     if (!link || link.expires < Date.now()) return null;
     return link.userId;
   }
-  // A pending session only allows typing the second code.
+  // A pending session only allows typing the second code ('code', or 'password' when a password came first) or choosing a new password ('change').
   create(userId, pending = false) {
     const session = secret();
     for (const [k, s] of Object.entries(this.file.data)) if (s.expires < Date.now()) delete this.file.data[k];
-    this.file.data[hash(session)] = { userId, expires: Date.now() + (pending ? PENDING_TIME : SESSION_TIME), ...(pending ? { pending } : {}) };
+    this.file.data[hash(session)] = { userId, expires: Date.now() + (pending ? PENDING_TIME : SESSION_TIME), ...(pending ? { pending: pending === true ? 'code' : pending } : {}) };
     this.file.save();
     return session;
   }
@@ -40,7 +40,9 @@ export class Sessions {
     return found && found.expires > Date.now() && Boolean(found.pending) === pending ? found.userId : null;
   }
   user(session) { return this.find(session, false); }
-  pending(session) { return this.find(session, true); }
+  pending(session) { return this.kind(session) === 'change' ? null : this.find(session, true); }
+  changing(session) { return this.kind(session) === 'change' ? this.find(session, true) : null; }
+  kind(session) { return this.find(session, true) ? this.file.data[hash(session)].pending : null; }
   drop(session) { delete this.file.data[hash(session)]; this.file.save(); }
   signOut(userId) {
     for (const [k, s] of Object.entries(this.file.data)) if (s.userId === userId) delete this.file.data[k];

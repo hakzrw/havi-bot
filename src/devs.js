@@ -55,7 +55,7 @@ export class Devs {
     const dev = this.get(userId);
     if (!dev) return;
     const at = Date.now();
-    if (!['joined', 'changed', 'removed'].includes(what)) dev.last = at;
+    if (!['joined', 'changed', 'removed', 'reset'].includes(what)) dev.last = at;
     this.file.data.log = [...this.file.data.log, { at, by: dev.name, what, detail: String(detail ?? '').slice(0, 120) }].slice(-MAX_LOG);
     this.file.save();
   }

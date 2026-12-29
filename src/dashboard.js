@@ -140,10 +140,13 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
   const operator = (userId) => !online || managers.isOperator(userId);
   const { twoFactor } = ctx;
   // Starts a session, or a pending one that still needs the second code.
-  const enter = (userId, name) => {
-    const second = twoFactor?.on(userId) ?? false;
-    const session = sessions.create(userId, second);
-    return { second, cookie: `${name}=${session}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${second ? 600 : 2_592_000}` };
+  // After an old password, the next step is a new one.
+  const { logins } = ctx;
+  const cookieFor = (name, session, pending) => `${name}=${session}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${pending ? 600 : 2_592_000}`;
+  const enter = (userId, name, { password = false } = {}) => {
+    const second = twoFactor?.on(userId) ?? false; const change = !second && password && logins.expired(userId);
+    const pending = second ? (password ? 'password' : 'code') : change && 'change';
+    return { second, change, cookie: cookieFor(name, sessions.create(userId, pending), pending) };
   };
   // Discord lets only the bot's creator add it while "Public Bot" is off.
   let asked = 0;
@@ -202,6 +205,15 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const { second, cookie: started } = enter(id, cookieName);
         return send(200, JSON.stringify({ ok: true, second }), { 'Content-Type': 'application/json', 'Set-Cookie': started });
       }
+      // Only the team has passwords. Everyone else uses Discord.
+      if (online && logins && req.method === 'POST' && url.pathname === '/api/devlogin') {
+        if (!ours) return send(403, 'Forbidden');
+        const body = await readBody(req);
+        const id = await logins.check(body.login, body.password);
+        if (!ctx.support.onTeam(id)) throw new UserError('That login or password is not right.', 'wrong_password');
+        const { second, change, cookie: started } = enter(id, cookieName, { password: true });
+        return send(200, JSON.stringify({ ok: true, second, change, made: logins.status(id).made }), { 'Content-Type': 'application/json', 'Set-Cookie': started });
+      }
       if (!online && req.method === 'GET' && url.pathname === '/' && sameKey(url.searchParams.get('key'), key)) {
         return send(303, '', { Location: '/', 'Set-Cookie': `${cookieName}=${key}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000` });
       }
@@ -211,9 +223,22 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const id = sessions.pending(cookie);
         if (!id) return json(401, { code: 'session' });
         twoFactor.check(id, (await readBody(req)).code);
+        const change = sessions.kind(cookie) === 'password' && logins.expired(id);
         sessions.drop(cookie); // a new one, so the old value is worth nothing
         twoFactor.keep(id);
+        if (change) return send(200, '{"ok":true,"change":true}', { 'Content-Type': 'application/json', 'Set-Cookie': cookieFor(cookieName, sessions.create(id, 'change'), true) });
         return send(200, '{"ok":true}', { 'Content-Type': 'application/json', 'Set-Cookie': `${cookieName}=${sessions.create(id)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000` });
+      }
+      // A new password: at sign-in when the old one is over, or at any time with the old one.
+      if (online && logins && req.method === 'POST' && url.pathname === '/api/password') {
+        if (!ours) return send(403, 'Forbidden');
+        const forced = sessions.changing(cookie); const id = forced ?? sessions.user(cookie);
+        if (!id || !ctx.support.onTeam(id)) return json(401, { code: 'session' });
+        const body = await readBody(req);
+        if (!forced && await logins.check(logins.get(id)?.login ?? '-', body.password) !== id) return json(401, { code: 'session' });
+        await logins.change(id, body.next);
+        sessions.signOut(id);
+        return send(200, '{"ok":true}', { 'Content-Type': 'application/json', 'Set-Cookie': cookieFor(cookieName, sessions.create(id), false) });
       }
       const userId = online ? sessions.user(cookie) : null;
       if (online && !userId) {
@@ -236,7 +261,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         return json(200, {
           assistant: ctx.assistant.ready, operator: operator(userId), joins: ctx.seesJoins === true,
           bot: { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 64, extension: 'png' }) },
-          two: twoFactor && online ? twoFactor.status(userId) : null, address: ctx.support?.onTeam(userId) && online ? publicUrl : null, team: ctx.support?.onTeam(userId) && online ? { boss: operator(userId), servers: ctx.support.can(userId, 'servers'), status: ctx.support.can(userId, 'status') } : null,
+          two: twoFactor && online ? twoFactor.status(userId) : null, address: ctx.support?.onTeam(userId) && online ? publicUrl : null, team: ctx.support?.onTeam(userId) && online ? { boss: operator(userId), servers: ctx.support.can(userId, 'servers'), status: ctx.support.can(userId, 'status'), login: logins?.status(userId) ?? null } : null,
           help: ctx.support ? { unread: ctx.support.unread(userId) } : null,
           invite: invite(), ping: client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
           guilds: list.map((g) => ({ id: g.id, name: g.name, icon: g.iconURL({ size: 64, extension: 'png' }), mine: !own || own.includes(g), ...(by && g === chosen ? describeGuild(g, by, ctx, invite, ownerIs) : {}) })),
@@ -313,16 +338,22 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
           ctx.health?.clear();
           return json(200, { ok: true });
         }
-        if (req.method === 'POST' && ctx.devs && ['devadd', 'devchange', 'devremove'].includes(what)) {
+        if (req.method === 'POST' && ctx.devs && ['devadd', 'devchange', 'devremove', 'devreset'].includes(what)) {
           if (!ours || !support.isBoss(userId)) return send(403, 'Forbidden');
           const body = await readBody(req);
           if (what === 'devadd') {
             const { id, name } = await ctx.devs.add(body);
-            const fr = body.lang === 'fr';
-            return json(200, { ok: true, name, told: await support.tell(id, fr ? 'Bienvenue dans l\'équipe Havi Dev' : 'Welcome to the Havi Dev team', fr ? 'Tu peux maintenant répondre aux tickets d\'assistance. Ouvre le portail dev et active d\'abord la double authentification.\n\nS\'il te demande de te connecter, écris-moi `dashboard` ici.' : 'You can now answer support tickets. Open the dev portal, and turn on two-factor sign-in first.\n\nIf it asks you to sign in, write `dashboard` to me here.', fr ? 'fr' : 'en', '/dev') });
+            return json(200, { ok: true, name, told: await support.sendLogin(id, name, { lang: body.lang, welcome: true }) });
+          }
+          if (what === 'devreset') {
+            const dev = ctx.devs.get(body.id);
+            if (!dev) throw new UserError('That person is no longer a dev.', 'gone');
+            ctx.devs.note(body.id, 'reset');
+            return json(200, { ok: true, name: dev.name, told: await support.sendLogin(String(body.id), dev.name, { lang: body.lang }) });
           }
           ctx.devs[what === 'devchange' ? 'change' : 'remove'](body);
           if (!ctx.devs.can(body.id, 'servers')) support.endFor(String(body.id));
+          if (what === 'devremove') { logins.remove(String(body.id)); sessions.signOut(String(body.id)); }
           return json(200, { ok: true });
         }
         if (req.method === 'POST' && ['open', 'reply', 'status', 'see', 'ask', 'leave'].includes(what)) {

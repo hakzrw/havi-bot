@@ -63,9 +63,23 @@ export function supportPages({ h, t, button, field, select, heading, when, count
     openForm(dev ? dev.name : t('devs_add'), [
       dev ? null : field(t('devs_who'), who), dev ? null : h('p', { className: 'soft' }, t('devs_whoHelp')), h('p', {}, t('devs_always')),
       ...RIGHTS.map((r, i) => h('div', {}, h('label', { className: 'check' }, boxes[i], t(`devs_can_${r}`)), h('p', { className: 'soft' }, t(`devs_canText_${r}`)))),
+      dev && button(t('devs_reset'), async (e) => { const el = e.currentTarget; el.disabled = true; try { const r = await send('devreset', { id: dev.id, lang: document.documentElement.lang }); document.getElementById('dialog').close(); toast(t(r.told ? 'devs_resetDone' : 'devs_resetQuiet').replace('{n}', r.name)); } catch (err) { toast(err.message); el.disabled = false; } }),
       dev && button(t('devs_remove'), async (e) => { const el = e.currentTarget; el.disabled = true; try { await send('devremove', { id: dev.id }); document.getElementById('dialog').close(); toast(t('devs_removed').replace('{n}', dev.name)); } catch (err) { toast(err.message); el.disabled = false; } }, 'danger'),
     ].filter(Boolean), t(dev ? 'save' : 'devs_addDo'), async () => { made = await send(dev ? 'devchange' : 'devadd', { id: dev?.id, who: who.value, can: can(), lang: document.documentElement.lang }); }, false,
     () => (dev ? t('done') : t(made.told ? 'devs_added' : 'devs_addedQuiet').replace('{n}', made.name)));
+  }
+
+  // The password of someone on the team.
+  function passwordCard() {
+    const own = state().team?.login;
+    if (!own) return null;
+    const input = (id, kind) => h('input', { id, type: 'password', required: true, autocomplete: kind, maxLength: 128, ...(kind === 'new-password' ? { minLength: 12 } : {}) });
+    const change = () => {
+      const old = input('f-old', 'current-password'); const next = input('f-next', 'new-password'); const again = input('f-again', 'new-password');
+      openForm(t('pass_change'), [field(t('pass_old'), old), field(t('pass_next'), next), field(t('pass_again'), again), h('p', { className: 'soft' }, t('pass_lost'))], t('save'),
+        async () => { if (next.value !== again.value) throw new Error(t('pass_differ')); await post('/api/password', { password: old.value, next: next.value }); }, false, () => t('pass_changed'));
+    };
+    return h('section', { className: 'card stack' }, h('h2', {}, t('pass_title')), h('p', {}, h('code', { className: 'key' }, own.login)), h('p', { className: own.expired ? 'notice bad' : 'soft' }, t(own.expired ? 'pass_over' : 'pass_until').replace('{d}', when(own.until))), own.made && !own.expired ? h('p', { className: 'notice' }, t('pass_made')) : null, h('p', { className: 'soft' }, t('pass_notMail')), h('div', { className: 'acts' }, button(t('pass_change'), change, own.expired || own.made ? 'main' : '')));
   }
 
   function askDialog(server) {
@@ -146,7 +160,7 @@ export function supportPages({ h, t, button, field, select, heading, when, count
         h('section', { className: 'card' }, h('h2', {}, t('devs_log')), log.length ? log.map((l) => h('div', { className: 'line' }, `${when(l.at)} · ${l.by} · ${t(`devs_did_${l.what}`)}${l.detail ? ` ${l.detail}` : ''}`)) : h('p', { className: 'soft' }, t('devs_logNone')))];
     },
     me() {
-      return [heading(t('me')), account().card(), h('section', { className: 'card' }, h('h2', {}, t('signTitle')), h('p', { className: 'soft' }, t('me_text')), h('br'),
+      return [heading(t('me')), passwordCard(), account().card(), h('section', { className: 'card' }, h('h2', {}, t('signTitle')), h('p', { className: 'soft' }, t('me_text')), h('br'),
         button(t('signOut'), async () => { try { await post('/api/signout', {}); } finally { location.replace('/dev'); } }))];
     },
     errors() {

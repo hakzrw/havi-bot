@@ -62,6 +62,16 @@ export class Support {
     } catch (error) { console.error('Could not send a support message:', error.message); return false; }
   }
   tellDev(title, text, userId = this.ctx.managers.operatorId()) { return this.tell(userId, title, text, 'en', '/dev'); }
+  // A new password for someone on the team. Whoever still used the old one is signed out.
+  async sendLogin(userId, username, { lang = 'en', welcome = false } = {}) {
+    const { login, password, until } = await this.ctx.logins.issue(userId, username);
+    this.ctx.sessions.signOut(userId);
+    const day = `<t:${Math.floor(until / 1000)}:D>`;
+    const [title, text] = lang === 'fr'
+      ? [welcome ? 'Bienvenue dans l\'équipe Havi Dev' : 'Ta connexion Havi Dev', `${welcome ? 'Tu peux maintenant répondre aux tickets d\'assistance.\n\n' : ''}**Identifiant :** \`${login}\`\n**Mot de passe :** ||\`${password}\`||\n\nIl marche jusqu'au ${day}. Ensuite, tu en choisis un nouveau.\n\nL'identifiant n'est pas une adresse email : personne ne peut y écrire. Ne partage ce message avec personne. À la connexion, tu peux choisir ton propre mot de passe. Perdu ? Écris-moi \`password\`.`]
+      : [welcome ? 'Welcome to the Havi Dev team' : 'Your Havi Dev login', `${welcome ? 'You can now answer support tickets.\n\n' : ''}**Login:** \`${login}\`\n**Password:** ||\`${password}\`||\n\nIt works until ${day}. After that, you choose a new one.\n\nThe login is not a real email address, so nobody can write to it. Don't share this message with anyone. When you sign in, you can choose your own password. Lost it? Write \`password\` to me.`];
+    return this.tell(userId, title, text, lang, '/dev');
+  }
   async tellTeam(title, text, except) {
     const ids = [this.ctx.managers.operatorId(), ...(this.ctx.devs?.ids() ?? []).filter((id) => this.isDev(id))].filter((id) => id !== except);
     return (await Promise.all(ids.map((id) => this.tellDev(title, text, id)))).some(Boolean);

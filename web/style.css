@@ -170,3 +170,4 @@ body.welcome{display:block;height:auto;max-width:1160px;margin:0 auto;padding:20
 #how{grid-column:1/-1;margin:0}#steps{margin:0;padding-left:22px;display:grid;gap:6px}
 @media(max-width:860px){.welcome main{grid-template-columns:minmax(0,1fr);padding-top:28px}#points{grid-template-columns:repeat(2,minmax(0,1fr))}#window{max-width:340px;width:100%;margin:0 auto}}
 @media(max-width:460px){#points{grid-template-columns:minmax(0,1fr)}#points li{display:flex;gap:12px;align-items:center}}
+#door,#renew{width:100%;gap:8px;text-align:left}#door[hidden],#renew[hidden]{display:none}#door button,#renew button{justify-content:center;margin-top:8px}

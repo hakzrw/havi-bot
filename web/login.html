@@ -14,8 +14,25 @@
   <img src="/icon.svg" alt="" width="64" height="64">
   <h1>Havi</h1>
   <p id="text"></p>
-  <a id="discord" class="btn main" href="/auth/start" hidden></a>
   <button id="go" type="button" class="main" hidden></button>
+  <form id="door" class="stack" hidden>
+    <label for="login" id="askLogin"></label>
+    <input id="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" required>
+    <label for="password" id="askPassword"></label>
+    <input id="password" type="password" autocomplete="current-password" maxlength="128" required>
+    <p id="doorWrong" class="error" role="alert" hidden></p>
+    <button type="submit" class="main" id="doorGo"></button>
+  </form>
+  <form id="renew" class="stack" hidden>
+    <label for="next" id="askNext"></label>
+    <input id="next" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+    <label for="again" id="askAgain"></label>
+    <input id="again" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+    <p id="renewWrong" class="error" role="alert" hidden></p>
+    <button type="submit" class="main" id="renewGo"></button>
+    <button type="button" id="later" hidden></button>
+  </form>
+  <a id="discord" class="btn main" href="/auth/start" hidden></a>
   <form id="second" hidden>
     <label for="code" id="ask"></label>
     <input id="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="20" required>

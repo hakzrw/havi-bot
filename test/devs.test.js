@@ -11,6 +11,7 @@ import { Devs } from '../src/devs.js';
 import { handleDirectMessage } from '../src/dm.js';
 import { Health } from '../src/health.js';
 import { JsonFile } from '../src/json-file.js';
+import { Logins } from '../src/logins.js';
 import { Managers } from '../src/managers.js';
 import { Sessions } from '../src/sessions.js';
 import { TempStore } from '../src/store.js';
@@ -25,13 +26,14 @@ const { client, guild } = fakeClient();
 const home = fakeClient().guild; Object.assign(home, { id: '20', name: 'Home', ownerId: BOSS, client }); client.guilds.cache.set('20', home);
 client.application = { owner: { id: BOSS } };
 const sent = [];
-client.users = { send: async (id, m) => { sent.push([id, m.embeds[0].data.title]); }, fetch: async (id) => ({ id, username: `u${id.slice(-2)}`, bot: false }) };
+client.users = { send: async (id, m) => { sent.push([id, m.embeds[0].data.title, m.embeds[0].data.description]); }, fetch: async (id) => ({ id, username: `u${id.slice(-2)}`, bot: false }) };
 const file = (n, d) => new JsonFile(path.join(dir, n), d);
 const settings = file('s.json', {});
 const ctx = { store: new TempStore(path.join(dir, 't.json')), cases: file('c.json', []), settings, assistant: new Assistant(), serves: () => true, online: true, publicUrl: 'https://havi.example', dataDir: dir, keepsData: true, sessions: new Sessions(file('ss.json', {})), backups: new Backups(path.join(dir, 'b'), settings) };
 ctx.managers = new Managers(client, ctx);
 ctx.twoFactor = new TwoFactor(file('two.json', {}), { keepsData: true });
 ctx.devs = new Devs(file('devs.json', {}), client, ctx, { keepsData: true });
+ctx.logins = new Logins(file('logins.json', {}));
 ctx.support = new Support(file('support.json', {}), client, ctx);
 ctx.health = new Health(file('e.json', []), ctx);
 let port; const cookies = {};
@@ -62,16 +64,21 @@ test('only the person who runs Havi adds devs, and a new dev sees nothing before
   const added = (await post(BOSS, 'devadd', { who: '@Alex', can: { everything: true } })).json;
   assert.deepEqual([added.name, added.told, sent.at(-1)[0]], ['alex', true, HELPER]);
   assert.equal((await post(BOSS, 'devadd', { who: HELPER })).json.code, 'is_dev');
+  cookies[HELPER] = `__Host-havi=${ctx.sessions.create(HELPER)}`;
   const early = await see(HELPER);
   assert.deepEqual([early.locked, early.dev, early.tickets, early.servers, early.health, early.devs], [true, false, [], null, null, null]);
   assert.equal((await post(HELPER, 'reply', { id: 1, text: 'x' })).json.code, 'gone');
+  // The welcome message holds the login, and signs out whoever was in.
+  cookies[HELPER] = `__Host-havi=${ctx.sessions.create(HELPER)}`;
   lock(HELPER);
 });
 
 test('a dev answers tickets and gets nothing else', async () => {
   const mine = await see(HELPER);
   assert.deepEqual([mine.locked, mine.dev, mine.tickets.length, mine.servers, mine.health, mine.devs], [false, true, 1, null, null, null]);
-  assert.deepEqual(await team(HELPER), { boss: false, servers: false, status: false });
+  const { login, ...rights } = await team(HELPER);
+  assert.equal(login.login, 'alex@havi.team');
+  assert.deepEqual(rights, { boss: false, servers: false, status: false });
   await post(HELPER, 'reply', { id: 1, text: 'On it' });
   assert.equal((await see(OWNER)).tickets[0].messages[1].by, 'Havi Dev'); // the person sees the team
   assert.ok(!JSON.stringify(await see(OWNER)).includes('alex'));
@@ -97,7 +104,7 @@ test('a dev who may open servers still needs that server to say yes, and loses i
   assert.equal((await make(HELPER, 'Fixed')).status, 200);
   assert.equal(ctx.support.forGuild(guild).log[0].who, 'Havi Dev (alex)');
   // Another dev did not ask, so they stay out.
-  await post(BOSS, 'devadd', { who: OTHER, can: { servers: true } }); lock(OTHER);
+  await post(BOSS, 'devadd', { who: OTHER, can: { servers: true } }); lock(OTHER); cookies[OTHER] = `__Host-havi=${ctx.sessions.create(OTHER)}`;
   assert.equal((await make(OTHER, 'y')).status, 404);
   await post(BOSS, 'devchange', { id: HELPER, can: {} });
   assert.equal((await make(HELPER, 'z')).status, 404);
@@ -105,6 +112,8 @@ test('a dev who may open servers still needs that server to say yes, and loses i
   const { log } = (await see(BOSS)).devs;
   assert.deepEqual(log.filter((l) => l.by === 'alex').map((l) => l.what), ['changed', 'did', 'ask', 'changed', 'reply', 'joined']);
   await post(BOSS, 'devremove', { id: HELPER });
+  assert.equal((await ask(HELPER, 'GET', '/api/state')).status, 401); // signed out
+  cookies[HELPER] = `__Host-havi=${ctx.sessions.create(HELPER)}`;
   const gone = await see(HELPER);
   assert.deepEqual([gone.dev, gone.locked, gone.tickets], [false, false, []]);
   assert.equal(await team(HELPER), null);
@@ -119,7 +128,53 @@ test('the team has its own sign-in page and link', async () => {
   assert.equal(await link(HELPER), undefined); // removed
 });
 
+test('the team signs in with a password, which lasts a month', async () => {
+  const LEE = '500000000000000044'; fakeMember(home, LEE, 'lee');
+  const read = () => { const [id, , text] = sent.at(-1); assert.equal(id, LEE); return { login: text.match(/`(\S+@havi\.team)`/)[1], password: text.match(/\|\|`(\S+)`\|\|/)[1] }; };
+  const enter = async (body, url = '/api/devlogin') => { const r = await ask('door', 'POST', url, body); const c = r.headers['set-cookie']?.[0].split(';')[0]; if (c) cookies.door = c; return r; };
+  const added = await post(BOSS, 'devadd', { who: 'lee' });
+  const first = read(); assert.equal(first.login, 'lee@havi.team');
+  assert.ok(!JSON.stringify(added.json).includes(first.password) && !JSON.stringify(await see(BOSS)).includes(first.password)); // not even the boss sees it
+  assert.ok(!fs.readFileSync(path.join(dir, 'logins.json'), 'utf8').includes(first.password));
+  for (const wrong of [{ login: 'lee', password: 'nope' }, { login: 'who', password: first.password }, {}]) assert.equal((await enter(wrong)).json.code, 'wrong_password');
+  assert.deepEqual((await enter({ login: 'LEE', password: first.password })).json, { ok: true, second: false, change: false, made: true });
+  assert.equal((await team('door')).login.login, 'lee@havi.team');
+
+  // Changing it needs the old one, and a good new one.
+  const next = 'purple lighthouse 42';
+  assert.equal((await enter({ password: 'nope', next }, '/api/password')).json.code, 'wrong_password');
+  for (const [text, code] of [['short', 'short_password'], ['lee-lee-lee-lee', 'weak_password'], ['aaaaaaaaaaaaaaa', 'weak_password'], [first.password, 'same_password']]) assert.equal((await enter({ password: first.password, next: text }, '/api/password')).json.code, code);
+  assert.equal((await enter({ password: first.password, next }, '/api/password')).status, 200);
+  assert.equal((await enter({ ...first })).json.code, 'wrong_password');
+
+  // After a month: password, then the second code, then a new password. Nothing opens before that.
+  const { codeAt } = await import('../src/two-factor.js'); lock(LEE);
+  ctx.logins.file.data[LEE].until = Date.now() - 1;
+  assert.deepEqual((await enter({ login: first.login, password: next })).json, { ok: true, second: true, change: false, made: false });
+  assert.equal((await enter({ next: 'another good one 7' }, '/api/password')).json.code, 'session');
+  assert.equal((await enter({ code: codeAt('A'.repeat(32), Math.floor(Date.now() / 30_000)) }, '/api/second')).json.change, true);
+  assert.equal((await ask('door', 'GET', '/api/state')).status, 401);
+  assert.equal((await enter({ code: '000000' }, '/api/second')).json.code, 'session');
+  assert.equal((await enter({ next }, '/api/password')).json.code, 'same_password');
+  assert.equal((await enter({ next: 'another good one 7' }, '/api/password')).status, 200);
+  assert.equal((await ask('door', 'GET', '/api/state')).status, 200);
+
+  // A reset or a removal ends it at once, and wrong guesses are slowed down.
+  assert.equal((await ask('door', 'POST', '/api/support/devreset', { id: LEE })).status, 403);
+  assert.equal((await post(BOSS, 'devreset', { id: LEE })).json.told, true);
+  assert.equal((await ask('door', 'GET', '/api/state')).status, 401);
+  const last = read();
+  const flood = await Promise.all(Array.from({ length: 12 }, () => enter({ login: 'lee', password: 'x' })));
+  assert.equal(flood.filter((r) => r.json.code === 'too_many_passwords').length, 4);
+  assert.equal((await enter(last)).json.code, 'too_many_passwords');
+  const out = []; const dm = (id) => handleDirectMessage({ guildId: null, content: 'password', author: { id, bot: false, username: 'lee' }, channel: { send: async (m) => out.push(m.content) } }, client, ctx);
+  await dm(LEE); const fresh = read(); assert.equal((await enter(fresh)).json.second, true);
+  const count = sent.length; await dm(OWNER); assert.equal(sent.length, count); // only the team
+  await post(BOSS, 'devremove', { id: LEE });
+  assert.equal((await enter(fresh)).json.code, 'wrong_password');
+});
+
 test('only the owner hears about the dev news', () => {
   assert.match(JSON.stringify(newsMessage({ owner: true }).embeds), /Just for you/);
-  for (const m of [newsMessage(), featuresMessage()]) assert.ok(!/dev account|Just for you/i.test(JSON.stringify(m.embeds)));
+  for (const m of [newsMessage(), featuresMessage()]) assert.ok(!/dev login|Just for you/i.test(JSON.stringify(m.embeds)));
 });
