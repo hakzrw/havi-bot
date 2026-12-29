@@ -95,12 +95,12 @@ export async function setDoor(guild, body, ctx) {
     if (!me.permissions.has(P.Administrator)) throw new UserError('Give me the Administrator permission first, or I would lock myself out.', 'door_admin');
     if (body.infoId && guild.channels.cache.get(String(body.infoId))?.type !== ChannelType.GuildCategory) throw new UserError('That category no longer exists.', 'gone');
     const role = await memberRole(guild, settings, reason);
-    const info = await infoCategory(guild, body.infoId || now.infoId, reason);
+    const info = await infoCategory(guild, body.infoId || now.infoId || now.foundInfoId, reason);
     const door = { ...settings.data[guild.id]?.door, ...wish, roleId: role.id, infoId: info.id };
     const verify = await channelFor(guild, settings, info, now.verifyId, ['verify', 'vérification'], '✅', reason);
     door.verifyId = verify.id;
     if (door.accept || now.rulesId) {
-      const rules = await channelFor(guild, settings, info, now.rulesId, ['rules', 'règles'], '📜', reason);
+      const rules = await channelFor(guild, settings, info, now.rulesId ?? now.foundRulesId, ['rules', 'règles'], '📜', reason);
       door.rulesId = rules.id; door.rulesMessageId = await sayIn(rules, now.rulesMessageId, rulesMessage(guild, now.rules));
     }
     // The info category and what is in it stay visible. Private channels stay private.
@@ -146,7 +146,7 @@ export async function setRules(guild, { rules, niche, post }, ctx) {
   if (!post && !now.rulesId) return;
   const reason = inGuild(guild)`Changed by ${ctx.by.name}`;
   const saved = guild.channels.cache.get(now.rulesId);
-  const channel = saved?.send ? saved : await channelFor(guild, settings, await infoCategory(guild, now.infoId, reason), null, ['rules', 'règles'], '📜', reason);
+  const channel = saved?.send ? saved : await channelFor(guild, settings, await infoCategory(guild, now.infoId || now.foundInfoId, reason), now.foundRulesId, ['rules', 'règles'], '📜', reason);
   const rulesMessageId = await sayIn(channel, saved ? now.rulesMessageId : null, rulesMessage(guild, now.rules));
   set(settings, guild, { door: { ...settings.data[guild.id].door, rulesId: channel.id, rulesMessageId } });
 }

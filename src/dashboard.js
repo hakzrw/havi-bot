@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ChannelType, PermissionFlagsBits as P, RateLimitError } from 'discord.js';
 import { actions, TYPE_NAMES } from './actions.js';
+import { READS } from './support.js';
 import { langOfGuild, setUserLang } from './lang.js';
 import { checkKey } from './assistant.js';
 import { describeRoles, readAccess, readPerms, VOICE } from './build.js';
@@ -48,6 +49,7 @@ const FILES = {
   '/faq-text.js': ['../web/faq-text.js', 'text/javascript'],
   '/login.js': ['../web/login.js', 'text/javascript'],
   '/templates.js': ['templates.js', 'text/javascript'],
+  '/people.js': ['../web/people.js', 'text/javascript'],
   '/door.js': ['../web/door.js', 'text/javascript'],
   '/life.js': ['../web/life.js', 'text/javascript'],
   '/fun.js': ['../web/fun.js', 'text/javascript'],
@@ -116,7 +118,7 @@ function describeGuild(guild, by, ctx, invite, ownerIs) {
     owner: by.name, isOwner: by.id === guild.ownerId, ownerName: ownerIs, groups: readGroups(guild, settings, ownerIs),
     backups: backups?.list(guild.id) ?? [], job: backups?.job(guild.id) ?? null,
     support: support?.forGuild(guild) ?? null, guest: by.support === true, reach: by.reach ?? null, may: by.support ? Object.keys(actions).filter(by.may) : null,
-    needed: NEEDED,
+    adopted: Boolean(settings.data[guild.id]?.adopted || settings.data[guild.id]?.niche), sorted: settings.data[guild.id]?.sorted === true, needed: NEEDED,
     community: guild.features.includes('COMMUNITY'),
     missing: NEEDED.filter((name) => !guild.members.me.permissions.has(P[name])),
     style: styleOf(guild, settings),
@@ -461,7 +463,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const target = by.support && (guild.channels.cache.get(body.channelId) ?? guild.roles.cache.get(body.roleId))?.name;
         const result = await actions[match[2]](guild, body, { ...ctx, by });
         if (by.support) ctx.support.note(guild, match[2], result?.userName ?? result?.name ?? target ?? body.name, by);
-        ctx.backups?.touch(guild);
+        if (!READS.has(match[2])) ctx.backups?.touch(guild);
         return json(200, { ok: true, ...result });
       }
       return send(404, 'Not found');

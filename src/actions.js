@@ -2,7 +2,7 @@
 import { ChannelType } from 'discord.js';
 import { checkFile, preview, rebuild, restore } from './backups.js';
 import { applyTemplate, deleteCategory, deleteRole, editCategory, findRoles, giveRole, planAccess, saveRole, setAccess, setChannelPerms, VOICE } from './build.js';
-import { defaultRoles, saveGroup } from './groups.js';
+import { defaultRoles, ownerName, saveGroup } from './groups.js';
 import { announcement, applyNames, createChannel, layout, lockChannel, makeTemporary, placeForNew, startTimer, styleOf, TYPES, unlockChannel } from './handlers.js';
 import { clearMessages, findMembers, moderate, setAutomod, setLogChannel } from './moderation.js';
 import { checkStyle, formatName, parseName, placeOf, UserError } from './names.js';
@@ -11,6 +11,8 @@ import { setDoor, setRules, setWelcome } from './door.js';
 import { deleteMenu, saveMenu, setDesk } from './desk.js';
 import { addBirthday, deleteGiveaway, deleteInvite, deleteScheduled, endGiveaway, listInvites, makeInvite, redraw, removeBirthday, saveScheduled, setBirthday, setInvites, startGiveaway } from './life.js';
 import { giveCoins, resetLevels, setCoins, setLevels } from './levels.js';
+import { adopt, look } from './adopt.js';
+import { holdGroups, keepSorted, listMembers, renameRole, setMemberRoles, sortRoles } from './people.js';
 import { setNews } from './news-channel.js';
 import { deleteAlert, saveAlert } from './social.js';
 import { inGuild, langOfGuild, langOfUser, teller } from './lang.js';
@@ -153,7 +155,15 @@ export const actions = {
   perms: (guild, body, { by }) => setChannelPerms(guild, body, by),
   catedit: (guild, body, { by }) => editCategory(guild, body, by),
   catdelete: (guild, body, { by }) => deleteCategory(guild, body, by),
-  rolesave: (guild, body, { by }) => saveRole(guild, body, by),
+  async rolesave(guild, body, ctx) { if (body.roleId && guild.roles.cache.has(String(body.roleId)) && body.roleId !== guild.id) holdGroups(guild, String(body.roleId), ctx.settings); await saveRole(guild, body, ctx.by); await keepSorted(guild, ctx, await ownerName(guild)); },
+  rolerename: (guild, body, ctx) => renameRole(guild, body, ctx),
+  rolesort: async (guild, body, ctx) => sortRoles(guild, body, ctx, await ownerName(guild)),
+  rolesortplan: async (guild, body, ctx) => sortRoles(guild, { preview: true }, ctx, await ownerName(guild)),
+  memberlist: (guild, body, ctx) => listMembers(guild, body, ctx),
+  memberroles: (guild, body, { by }) => setMemberRoles(guild, body, by),
+  // A server that already exists
+  adoptplan: (guild, body, ctx) => look(guild, ctx),
+  adopt: (guild, body, ctx) => adopt(guild, body, ctx),
   roledelete: (guild, body, { by }) => deleteRole(guild, body, by),
   rolegive: (guild, body, { by }) => giveRole(guild, body, by),
   async template(guild, body, ctx) {
@@ -203,7 +213,7 @@ export const actions = {
     settings.save();
   },
   async groups(guild, body, ctx) { saveGroup(guild, body, ctx); },
-  defaultroles: (guild, body, ctx) => defaultRoles(guild, body, ctx),
+  defaultroles: async (guild, body, ctx) => { const made = await defaultRoles(guild, body, ctx); await keepSorted(guild, ctx, await ownerName(guild)); return made; },
   async backup(guild, body, { backups, by }) { backups.add(guild, 'hand', by.name); },
   async backupdelete(guild, body, { backups }) { backups.remove(guild.id, body.id); },
   async backupadd(guild, body, { backups, by }) { return { id: backups.add(guild, 'file', by.name, checkFile(body.file)).id }; },

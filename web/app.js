@@ -1,5 +1,6 @@
 import { accountPages } from '/account.js';
 import { charts as makeCharts } from '/charts.js';
+import { peoplePages } from '/people.js';
 import { doorPages } from '/door.js';
 import { suggestEmojis } from '/emojis.js';
 import { formatName, isJoined, placeOf, planNames, STYLES, UserError, usesEmoji, withNew } from '/names.js';
@@ -16,7 +17,7 @@ const EN = {
   upHost: 'Haki runs online. New versions install themselves.', noVolume: 'Haki has no storage yet, so it forgets its settings, history and timers at every update. In Railway, add a volume to the havi-bot service.',signText: 'To sign in, use /dashboard in a server you own or manage, or write "dashboard" to Haki. Each person sees only the servers where they are the owner or an admin.',
   upTitle: 'Updates', upText: 'Haki looks for a new version every 5 minutes, installs it and restarts by itself. Your token and data stay as they are.', upOff: 'Automatic updates aren\'t set up in this copy.', upCheck: 'Check now', upNone: 'You have the latest version.', upYes: 'Version {v} is being installed. This page reconnects by itself.', version: 'Version', e_update: 'Couldn\'t check for updates. Try again later.',
   g_protect: 'Protect', moderation: 'Moderation', automod: 'AutoMod', settings: 'Settings', hidden: 'Hidden from the bot', giveAccess: 'Give the bot full access', accessText: 'The bot needs the Administrator permission to see hidden channels and do everything on this page. The button opens Discord, where you approve it.',
-  findTitle: 'Find a member', findHelp: 'Type the start of a name, or paste a user ID.', find: 'Find', noMember: 'Nobody found.', a_warn: 'Warn', a_timeout: 'Timeout', a_untimeout: 'End timeout', a_kick: 'Kick', a_ban: 'Ban', a_unban: 'Unban', reason: 'Reason (the person sees it)', minutes: 'How long', m10: '10 minutes', h1: '1 hour', d1: '1 day', d7: '1 week', wipe: 'Also delete their messages', w0: 'No', w1: 'From the last hour', w24: 'From the last day', w168: 'From the last week',
+  find: 'Find', noMember: 'Nobody found.', a_warn: 'Warn', a_timeout: 'Timeout', a_untimeout: 'End timeout', a_kick: 'Kick', a_ban: 'Ban', a_unban: 'Unban', reason: 'Reason (the person sees it)', minutes: 'How long', m10: '10 minutes', h1: '1 hour', d1: '1 day', d7: '1 week', wipe: 'Also delete their messages', w0: 'No', w1: 'From the last hour', w24: 'From the last day', w168: 'From the last week',
   history: 'History', noCases: 'No warnings or punishments yet.', by: 'by', notTold: 'Done, but the bot couldn\'t send them a DM about it.', timedOut: 'Timed out', banId: 'Ban by user ID',
   amHelp: 'These filters block messages before anyone sees them. They run inside Discord, so they work even when the bot is off. Admins are never blocked.', f_invites: 'Invites to other servers', f_words: 'Your blocked words', f_profanity: 'Bad language, sexual content and slurs', f_spam: 'Spam', f_mentions: 'Messages that mention more than 8 people', turnOn: 'Turn on', turnOff: 'Turn off', on: 'On', off: 'Off', taken: 'Handled by another rule', wordsHelp: 'One word per line. Use *word* to also match it inside longer words.', otherRules: 'Rules from Discord or other bots', amNone: 'The bot can\'t manage AutoMod yet. Give it full access first.',
   logTitle: 'Log channel', logHelp: 'The bot writes each punishment and AutoMod alert there. Pick a private channel.', logNone: 'No log channel', dmTitle: 'Control the server by DM', dmText: 'Right-click the bot in your server and choose Message, then write help. It obeys the owner and admins, each for their own servers.', aiTitle: 'AI helper in DMs', aiText: 'With an Anthropic API key, you can write to the bot normally. It makes changes for you and helps you solve problems. Anthropic charges your account for use, and receives what you write plus the server details needed to answer, such as channel names and moderation cases.', aiKey: 'API key', aiSpend: 'Create a key and set a spending limit', aiOn: 'The AI helper is on.', aiRemove: 'Turn off and remove the key',
@@ -40,7 +41,7 @@ const FR = {
   upHost: 'Haki tourne en ligne. Les nouvelles versions s\'installent toutes seules.', noVolume: 'Haki n\'a pas encore de stockage, donc il oublie ses réglages, son historique et ses minuteurs à chaque mise à jour. Dans Railway, ajoute un espace de stockage (« Volume ») au service havi-bot.',
   upTitle: 'Mises à jour', upText: 'Haki cherche une nouvelle version toutes les 5 minutes, l\'installe et redémarre tout seul. Ton jeton et tes données ne changent pas.', upOff: 'Les mises à jour automatiques ne sont pas configurées dans cette copie.', upCheck: 'Vérifier maintenant', upNone: 'Tu as la dernière version.', upYes: 'La version {v} s\'installe. Cette page se reconnecte toute seule.', version: 'Version', e_update: 'Impossible de vérifier les mises à jour. Réessaie plus tard.',
   g_protect: 'Protection', moderation: 'Modération', automod: 'AutoMod', settings: 'Réglages', hidden: 'Caché au bot', giveAccess: 'Donner l\'accès complet au bot', accessText: 'Le bot a besoin de la permission Administrateur pour voir les salons cachés et tout faire sur cette page. Le bouton ouvre Discord, où tu l\'autorises.',
-  findTitle: 'Trouver un membre', findHelp: 'Tape le début d\'un nom ou colle un identifiant.', find: 'Chercher', noMember: 'Personne trouvé.', a_warn: 'Avertir', a_timeout: 'Exclure temporairement', a_untimeout: 'Lever l\'exclusion', a_kick: 'Expulser', a_ban: 'Bannir', a_unban: 'Débannir', reason: 'Raison (la personne la voit)', minutes: 'Durée', m10: '10 minutes', h1: '1 heure', d1: '1 jour', d7: '1 semaine', wipe: 'Supprimer aussi ses messages', w0: 'Non', w1: 'De la dernière heure', w24: 'Du dernier jour', w168: 'De la dernière semaine',
+  find: 'Chercher', noMember: 'Personne trouvé.', a_warn: 'Avertir', a_timeout: 'Exclure temporairement', a_untimeout: 'Lever l\'exclusion', a_kick: 'Expulser', a_ban: 'Bannir', a_unban: 'Débannir', reason: 'Raison (la personne la voit)', minutes: 'Durée', m10: '10 minutes', h1: '1 heure', d1: '1 jour', d7: '1 semaine', wipe: 'Supprimer aussi ses messages', w0: 'Non', w1: 'De la dernière heure', w24: 'Du dernier jour', w168: 'De la dernière semaine',
   history: 'Historique', noCases: 'Aucun avertissement ni sanction pour le moment.', by: 'par', notTold: 'C\'est fait, mais le bot n\'a pas pu lui envoyer de message privé.', timedOut: 'Exclu temporairement', banId: 'Bannir par identifiant',
   amHelp: 'Ces filtres bloquent les messages avant que quelqu\'un les voie. Ils tournent dans Discord, donc ils marchent même quand le bot est éteint. Les admins ne sont jamais bloqués.', f_invites: 'Invitations vers d\'autres serveurs', f_words: 'Tes mots interdits', f_profanity: 'Grossièretés, contenu sexuel et insultes', f_spam: 'Messages indésirables', f_mentions: 'Messages qui mentionnent plus de 8 personnes', turnOn: 'Activer', turnOff: 'Désactiver', on: 'Activé', off: 'Désactivé', taken: 'Géré par une autre règle', wordsHelp: 'Un mot par ligne. Utilise *mot* pour le bloquer aussi à l\'intérieur d\'autres mots.', otherRules: 'Règles de Discord ou d\'autres bots', amNone: 'Le bot ne peut pas encore gérer AutoMod. Donne-lui d\'abord l\'accès complet.',
   logTitle: 'Salon du journal', logHelp: 'Le bot y écrit chaque sanction et alerte AutoMod. Choisis un salon privé.', logNone: 'Pas de journal', dmTitle: 'Contrôler le serveur par message privé', dmText: 'Fais un clic droit sur le bot dans ton serveur, choisis Message, puis écris aide. Il obéit au propriétaire et aux admins, chacun pour ses serveurs.', aiTitle: 'Assistant IA en message privé', aiText: 'Avec une clé API Anthropic, tu peux écrire au bot normalement. Il fait les changements pour toi et t\'aide à résoudre des problèmes. Anthropic facture l\'utilisation sur ton compte et reçoit ce que tu écris, avec les infos du serveur utiles à la réponse, comme les noms des salons et les sanctions.', aiKey: 'Clé API', aiSpend: 'Créer une clé et fixer une limite de dépenses', aiOn: 'L\'assistant IA est activé.', aiRemove: 'Désactiver et retirer la clé',
@@ -72,7 +73,7 @@ const $ = (id) => document.getElementById(id);
 const guild = () => state.guilds.find((g) => g.id === state.selected);
 // A visitor from the Haki team only gets what the server allowed. Haki checks this again for each action.
 const may = (action) => !guild()?.may || guild().may.includes(action);
-const LOCKED = { moderation: 'moderate', automod: 'automod', guard: 'guard', announce: 'announce', schedule: 'schedule' };
+const LOCKED = { members: 'memberlist', moderation: 'moderate', automod: 'automod', guard: 'guard', announce: 'announce', schedule: 'schedule' };
 const isVoice = (type) => type === 'voice' || type === 'stage';
 const when = (ms) => new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms);
 
@@ -88,7 +89,7 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 const ICONS = {
-  again: 'M20 11a8 8 0 00-14.500-3.500L3 10M3 4v6h6M4 13a8 8 0 0014.500 3.500L21 14M21 20v-6h-6', phone: 'M6 3h3l2 5-2.500 1.500a11 11 0 006 6L16 13l5 2v3a3 3 0 01-3 3A15 15 0 013 6a3 3 0 013-3z', video: 'M3 7h12v10H3zM15 11l6-3v8l-6-3z', novideo: 'M3 7h12v10H3zM15 11l6-3v8l-6-3zM3 3l18 18', hang: 'M3 14c5-5 13-5 18 0l-2.500 3-4-1.500v-3a12 12 0 00-5 0v3l-4 1.500z', mic: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4', muted: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4M4 4l16 16', screen: 'M3 5h18v11H3zM8 20h8M12 13V8M9.500 10.500L12 8l2.500 2.500', shrink: 'M6 17h12', grow: 'M5 5h14v14H5z', bin: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5',
+  members: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0M18 4.500a3 3 0 010 5.500', again: 'M20 11a8 8 0 00-14.500-3.500L3 10M3 4v6h6M4 13a8 8 0 0014.500 3.500L21 14M21 20v-6h-6', phone: 'M6 3h3l2 5-2.500 1.500a11 11 0 006 6L16 13l5 2v3a3 3 0 01-3 3A15 15 0 013 6a3 3 0 013-3z', video: 'M3 7h12v10H3zM15 11l6-3v8l-6-3z', novideo: 'M3 7h12v10H3zM15 11l6-3v8l-6-3zM3 3l18 18', hang: 'M3 14c5-5 13-5 18 0l-2.500 3-4-1.500v-3a12 12 0 00-5 0v3l-4 1.500z', mic: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4', muted: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4M4 4l16 16', screen: 'M3 5h18v11H3zM8 20h8M12 13V8M9.500 10.500L12 8l2.500 2.500', shrink: 'M6 17h12', grow: 'M5 5h14v14H5z', bin: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5',
   escalate: 'M12 20V5M6 11l6-6 6 6', image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9v.010', sound: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0zM19 16a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0z', file: 'M7 3h7l4 4v14H7zM14 3v4h4', note: 'M5 4h14v11l-5 5H5zM14 20v-5h5M9 9h6', send: 'M4 12l16-8-5 16-3-7z',
   menu: 'M4 7h16M4 12h16M4 17h16', dots: 'M5 12h.01M12 12h.01M19 12h.01',
   support: 'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5', dev: 'M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14',
@@ -154,7 +155,7 @@ async function post(url, body) {
     throw new Error(data.code === 'rejected' && lang === 'en' ? `${base} ${data.message}` : base);
   }
   if (SAFETY.has(view)) await loadSafety();
-  if (!/\/(members|backupplan|invitelist)$/.test(url)) await load();
+  if (!/\/(members|memberlist|rolesortplan|adoptplan|backupplan|invitelist)$/.test(url)) await load();
   return data;
 }
 
@@ -164,7 +165,7 @@ const HELP = new Set(['support', ...PORTAL]);
 
 // Cases and AutoMod rules are only read when a page needs them.
 const SAFETY = new Set(['moderation', 'automod']);
-let safety = null; let members = null; let memberQuery = '';
+let safety = null;
 async function loadSafety() {
   const asked = guild()?.id;
   try {
@@ -451,7 +452,7 @@ function channelRow(c) {
 
 const heading = (title, ...actions) => h('div', { className: 'head' }, h('h1', {}, title), h('div', {}, actions));
 
-function moderateDialog(action, person) {
+function moderateDialog(action, person, after) {
   const id = h('input', { id: 'f-user', required: true, inputMode: 'numeric', pattern: '[0-9]{15,22}', autocomplete: 'off' });
   const reason = h('input', { id: 'f-reason', maxLength: 400, required: action === 'warn', autocomplete: 'off' });
   const minutes = select('f-minutes', [['10', t('m10')], ['60', t('h1')], ['1440', t('d1')], ['10080', t('d7')]], '10');
@@ -463,8 +464,7 @@ function moderateDialog(action, person) {
   ].filter(Boolean), t(`a_${action}`), async () => {
     const result = await call('moderate', { action, userId: person?.id ?? id.value, reason: reason.value, minutes: Number(minutes.value), deleteHours: Number(wipe.value) });
     told = result.told || action.startsWith('un');
-    if (members && person) { members = (await call('members', { query: memberQuery })).members; }
-    render();
+    render(); after?.();
   }, ['kick', 'ban'].includes(action), () => (told ? t('done') : t('notTold')));
 }
 
@@ -491,6 +491,7 @@ function hideTip(g, id) { const all = hiddenTips(); all[g.id] = { ...all[g.id], 
 function suggestions(g) {
   const wrong = planNames(layout(), g.style).length;
   const all = [
+    people.isNew(g) && may('adopt') && { id: 'adopt', icon: 'setups', title: t('ad_card'), text: t('ad_tip'), label: t('ad_start'), act: () => people.takeOver() },
     ...g.channels.filter((c) => c.expiresAt && c.expiresAt < Date.now() + 86_400_000).sort((a, b) => a.expiresAt - b.expiresAt).slice(0, 1)
       .map((c) => ({ id: `timer-${c.id}-${c.expiresAt}`, icon: 'temp', title: t('tipTimer').replace('{c}', c.name), text: about(c), label: t('changeTimer'), act: () => timerDialog(c) })),
     !g.guard.raid.on && { id: 'raid', icon: 'guard', title: t('tipRaid'), text: t('tipRaidText'), label: t(state.joins ? 'turnOn' : 'open'), act: (e) => (state.joins ? run(e.currentTarget, 'guard', { kind: 'raid', on: true }) : go('guard')) },
@@ -621,20 +622,10 @@ function tiktokCard(g, targets) {
 
 Object.assign(views, {
   moderation() {
-    const input = h('input', { id: 'm-find', value: memberQuery, autocomplete: 'off', 'aria-label': t('findTitle'), oninput: (e) => { memberQuery = e.target.value; } }); // survives a redraw
-    const search = h('form', { className: 'line-form', onsubmit: async (e) => {
-      e.preventDefault(); memberQuery = input.value;
-      try { members = (await call('members', { query: memberQuery })).members; } catch (err) { toast(err.message); }
-      render();
-    } }, input, h('button', { type: 'submit', className: 'main' }, t('find')));
-    const person = (m) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, m.name), m.timeoutUntil && h('span', { className: 'tag time' }, t('timedOut')), h('small', {}, m.username)),
-      h('div', { className: 'acts' }, button(t('giveRole'), () => giveDialog(m)), button(t('a_warn'), () => moderateDialog('warn', m)), button(t(m.timeoutUntil ? 'a_untimeout' : 'a_timeout'), () => moderateDialog(m.timeoutUntil ? 'untimeout' : 'timeout', m)),
-        button(t('a_kick'), () => moderateDialog('kick', m), 'danger'), button(t('a_ban'), () => moderateDialog('ban', m), 'danger')));
     const cases = safety?.cases;
     const banned = new Set(); const seen = new Set();
     for (const c of cases ?? []) if (['ban', 'unban'].includes(c.action) && !seen.has(c.userId)) { seen.add(c.userId); if (c.action === 'ban') banned.add(c.id); }
-    return [heading(t('moderation'), button(t('banId'), () => moderateDialog('ban'))),
-      h('section', { className: 'card' }, h('h2', {}, t('findTitle')), h('p', { className: 'soft' }, t('findHelp')), search, members && (members.length ? members.map(person) : h('p', { className: 'soft' }, t('noMember')))),
+    return [heading(t('moderation'), button(t('members_t'), () => go('members'), 'main')), h('p', { className: 'soft' }, t('pp_history')), h('br'),
       h('section', { className: 'card' }, h('h2', {}, t('history')), !cases ? h('p', {}, t('loading')) : cases.length ? cases.map((c) => h('div', { className: 'row' },
         h('div', { className: 'what' }, h('b', {}, c.userName), h('span', { className: 'tag' }, t(`a_${c.action}`)), h('small', {}, `${when(c.at)} ${t('by')} ${c.by} · ${c.reason}`)),
         banned.has(c.id) && h('div', { className: 'acts' }, button(t('a_unban'), () => moderateDialog('unban', { id: c.userId, username: c.userName }))))) : h('p', { className: 'soft' }, t('noCases')))];
@@ -676,13 +667,6 @@ Object.assign(views, {
           : h('form', { onsubmit: (e) => { e.preventDefault(); send(key.value.trim(), save); } }, field(t('aiKey'), key), h('div', { className: 'end' }, h('a', { className: 'btn', href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noreferrer' }, t('aiSpend')), save)))];
   },
 });
-
-function giveDialog(person) {
-  const role = select('f-role', guild().roles.filter((r) => r.can && !r.everyone).reverse().map((r) => [r.id, r.name])); // the lowest role comes first
-  const what = select('f-what', [['give', t('give')], ['take', t('take')]], 'give');
-  if (!role.options.length) { toast(t('rolesHelp')); return; }
-  openForm(t('giveRole'), [h('p', { className: 'result' }, h('b', {}, person.name)), h('div', { className: 'two' }, field(t('what'), what), field(t('forRole'), role))], t('save'), () => call('rolegive', { roleId: role.value, userId: person.id, on: what.value === 'give' }));
-}
 
 function roleDialog(role) {
   const start = role?.permissions ?? PRESETS.member;
@@ -762,17 +746,17 @@ Object.assign(views, {
       openForm(`${plan.emoji} ${word(plan.name, lang)}`, [h('p', {}, t('setupAsk')), h('p', { className: 'result' }, h('b', {}, `${t('roles')}: `), plan.roles.map(([r]) => word(r, lang)).join(', ')), h('p', { className: 'soft' }, t('setupTop')), h('label', { className: 'check' }, door, t('setupDoor')), safe, ...lines, !g.community && h('p', { className: 'soft' }, t('noForum'))].filter(Boolean), t('useSetup'),
         async () => { made = await call('template', { template: key, lang, door: door.checked }); }, false, () => (made.doorFailed ? `${t('door_failed')} ` : '') + t('setupDone').replace('{c}', made.channels).replace('{k}', made.categories).replace('{r}', made.roles));
     };
-    return [heading(t('setups')), h('p', { className: 'soft' }, t('setupsHelp')), h('br'), h('section', { className: 'card' }, field(t('styleTitle'), style), h('br'), h('p', { className: 'soft' }, t('styleHelp')), h('br'), h('div', { className: 'acts' }, own && button(t('styleEdit'), styleDialog), button(t('namesUse'), () => namesDialog(true)))),
+    return [heading(t('setups')), people.adoptCard(g), h('h2', {}, t('ad_or')), h('p', { className: 'soft' }, t('setupsHelp')), h('br'), h('section', { className: 'card' }, field(t('styleTitle'), style), h('br'), h('p', { className: 'soft' }, t('styleHelp')), h('br'), h('div', { className: 'acts' }, own && button(t('styleEdit'), styleDialog), button(t('namesUse'), () => namesDialog(true)))),
       h('div', { className: 'tiles' }, Object.entries(TEMPLATES).map(([key, plan]) => h('section', { className: 'card' }, h('h2', {}, `${plan.emoji} ${word(plan.name, lang)}`), h('p', { className: 'soft' }, plan.categories.map(([c]) => word(c, lang)).join(', ')), button(t('open'), () => show(key)))))];
   },
   roles(g) {
-    return [heading(t('roles'), button(t('newRole'), () => roleDialog(), 'main')), h('p', { className: 'soft' }, t('rolesHelp')), h('br'),
+    return [heading(t('roles'), h('div', { className: 'acts' }, may('rolesort') && button(t('ro_sort'), people.sort), button(t('newRole'), () => roleDialog(), 'main'))), h('p', { className: 'soft' }, t('rolesHelp')), h('br'),
       h('section', { className: 'card' }, h('div', { className: 'cat flat' }, h('h2', {}, t('groups')), emptyGroups().length ? button(t('addDefaults'), defaultsDialog, 'main') : null), h('p', { className: 'soft' }, t('groupsHelp')),
         Object.keys(GROUPS).map((key) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, groupName(key)), h('small', {}, g.roles.filter((r) => g.groups[key].includes(r.id)).map((r) => r.name).join(', ') || t('groupEmpty'))), h('div', { className: 'acts' }, button(t('edit'), () => groupDialog(key)))))),
       h('section', { className: 'card' }, g.roles.map((r) => {
         const dot = h('span', { className: 'swatch' }); dot.style.background = r.color || 'var(--soft)';
         return h('div', { className: 'row' }, dot, h('div', { className: 'what' }, h('b', {}, r.name), r.permissions.includes('Administrator') && h('span', { className: 'tag time' }, t('l_admin'))),
-          r.can ? h('div', { className: 'acts' }, button(t('edit'), () => roleDialog(r)), !r.everyone && may('roledelete') && button(t('del'), () => openForm(t('deleteRole'), [h('p', { className: 'result' }, h('b', {}, r.name)), h('p', {}, t('deleteRoleText'))], t('del'), () => call('roledelete', { roleId: r.id }), true), 'danger')) : h('small', { className: 'soft' }, t('cantRole')));
+          r.can ? h('div', { className: 'acts' }, !r.everyone && may('rolerename') && button(t('rename'), () => people.rename(r)), button(t('edit'), () => roleDialog(r)), !r.everyone && may('roledelete') && button(t('del'), () => openForm(t('deleteRole'), [h('p', { className: 'result' }, h('b', {}, r.name)), h('p', {}, t('deleteRoleText'))], t('del'), () => call('roledelete', { roleId: r.id }), true), 'danger')) : h('small', { className: 'soft' }, t('cantRole')));
       }))];
   },
   guard(g) {
@@ -874,13 +858,15 @@ const markdown = (text) => text.split('\n').map((line) => {
 // Switches to another server.
 function choose(id) {
   showMenu(false);
-  guildId = localStorage.guild = id; safety = null; members = null; memberQuery = ''; delete localStorage.announceChannel;
+  guildId = localStorage.guild = id; safety = null; delete localStorage.announceChannel;
   if (HELP.has(view)) { view = 'home'; shown = ''; }
   return load().then(() => { if (SAFETY.has(view)) loadSafety().then(render); });
 }
 const help = supportPages({ h, icon, charts: () => charts, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw: () => render(), isDialogOpen: () => $('dialog').open, state: () => state, account: () => account });
 for (const v of HELP) views[v] = help[v];
 const niche = () => guild().door.niche;
+const people = peoplePages({ h, t, button, field, select, heading, call, toast, openForm, guild, state: () => state, lang: () => lang, when, may, moderate: moderateDialog, redraw: () => { if (view === 'members' && !$('dialog').open) render(); }, groupName, styleSample, count });
+views.members = (g) => people.members(g);
 Object.assign(views, doorPages({ h, t, button, field, select, heading, call, run, toast, openForm, guild, state: () => state, lang: () => lang, niche, markdown }));
 const charts = makeCharts({ h, lang: () => lang });
 Object.assign(views, funPages({ h, t, button, field, select, heading, call, openForm, guild, state: () => state, redraw: () => render(), charts, tiktok: tiktokCard }));
@@ -940,7 +926,7 @@ function render() {
     ...(state.guilds.some((x) => x.mine) ? [h('h2', {}, t('portal_mine')), ...state.guilds.filter((x) => x.mine).map((x) => h('button', { type: 'button', onclick: () => choose(x.id) }, icon('home'), x.name))] : []));
   else $('nav').replaceChildren(...(g ? tidy([link('home', t('home')), ...helpLinks,
     h('h2', {}, t('g_channels')), link('channels', t('allChannels')), link('temp', t('temp')),
-    h('h2', {}, t('g_build')), link('setups', t('setups')), link('roles', t('roles')),
+    h('h2', {}, t('g_build')), link('setups', t('setups')), link('roles', t('roles')), link('members', t('members_t')),
     h('h2', {}, t('g_door')), link('verify', t('verify')), link('rules', t('rules')), link('welcome', t('welcome')),
     h('h2', {}, t('g_life')), link('desk', t('desk')), link('menus', t('menus')), link('birthdays', t('birthdays')), link('giveaways', t('giveaways')), link('levels', t('levels')), link('coins', t('coins')), link('invites', t('invites')),
     h('h2', {}, t('g_talk')), link('announce', t('announce')), link('schedule', t('schedule')), link('social', t('social')),
@@ -998,7 +984,7 @@ function showSearch() {
   if (!state || problem || !guild()) return;
   const q = plain($('search').value.trim());
   found = [
-    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['social', 'social'], ['setups', 'setups'], ['roles', 'roles'], ['verify', 'verify'], ['rules', 'rules'], ['welcome', 'welcome'], ['desk', 'desk'], ['menus', 'menus'], ['birthdays', 'birthdays'], ['giveaways', 'giveaways'], ['levels', 'levels'], ['coins', 'coins'], ['invites', 'invites'], ['schedule', 'schedule'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : []), ...(state.help && state.team ? [['dev', 'myPortal'], ['tickets', 's_tickets'], ['chat', 'chat'], ...(state.team.servers ? [['servers', 's_servers']] : []), ...(state.team.status ? [['errors', 'portal_errors']] : []), ...(state.team.boss ? [['devs', 'devs'], ['updates', 'up_title']] : [])] : [])].filter(([v]) => !LOCKED[v] || may(LOCKED[v])).map(([v, k]) => [icon(v), t(k), () => go(v)]),
+    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['social', 'social'], ['setups', 'setups'], ['roles', 'roles'], ['members', 'members_t'], ['verify', 'verify'], ['rules', 'rules'], ['welcome', 'welcome'], ['desk', 'desk'], ['menus', 'menus'], ['birthdays', 'birthdays'], ['giveaways', 'giveaways'], ['levels', 'levels'], ['coins', 'coins'], ['invites', 'invites'], ['schedule', 'schedule'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : []), ...(state.help && state.team ? [['dev', 'myPortal'], ['tickets', 's_tickets'], ['chat', 'chat'], ...(state.team.servers ? [['servers', 's_servers']] : []), ...(state.team.status ? [['errors', 'portal_errors']] : []), ...(state.team.boss ? [['devs', 'devs'], ['updates', 'up_title']] : [])] : [])].filter(([v]) => !LOCKED[v] || may(LOCKED[v])).map(([v, k]) => [icon(v), t(k), () => go(v)]),
     ...quickActions().map(([i, label, act]) => [icon(i), label, act]),
     ...(q ? guild().channels.map((c) => [icon('channels'), c.fullName, () => { go('channels'); editDialog(c); }]) : []),
   ].filter(([, label]) => plain(label).includes(q)).slice(0, 12);
@@ -1023,7 +1009,7 @@ document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.
 $('again').onclick = async () => {
   const el = $('again'); el.disabled = true; el.classList.add('turning'); shown = '';
   if (document.activeElement === el) el.blur();
-  await Promise.all([load(), new Promise((r) => { setTimeout(r, 500); })]); if (view === 'moderation' || view === 'automod') render();
+  await Promise.all([load(), new Promise((r) => { setTimeout(r, 500); })]); if (view === 'moderation' || view === 'automod') render(); if (view === 'members') await people.read();
   el.disabled = false; el.classList.remove('turning'); toast(t(problem ?? 'refreshed'));
 };
 $('theme').onclick = () => { localStorage.theme = localStorage.theme === 'light' ? 'dark' : 'light'; render(); };

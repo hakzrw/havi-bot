@@ -7,15 +7,15 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.24.0',
-  title: 'Haki remembers you 👋',
-  intro: 'Come back whenever you like. The door knows your face.',
-  items: ['🛋️ Stay signed in, as long as you drop by now and then', '📱 See where you are signed in, and close any door from afar', '🔄 A refresh button, for the impatient'],
+  version: '3.25.0',
+  title: 'Everyone in their place 🪑',
+  intro: 'Already have a server? Haki moves in without touching the furniture.',
+  items: ['🏠 Bring your own server: Haki learns it, just as it is', '🧑‍🤝‍🧑 See all your members in one place', '🔝 Roles in the right order, with one tap'],
   // The same in French.
-  fr: { title: 'Haki se souvient de toi 👋', intro: 'Reviens quand tu veux. La porte te reconnaît.', items: ['🛋️ Plus besoin de te reconnecter, si tu passes de temps en temps', '📱 Vois où ton compte est ouvert, et ferme une porte à distance', '🔄 Un bouton pour actualiser, pour les impatients'],
-    owner: ['🔑 Ton équipe se connecte avec un code à usage unique. Fini les mots de passe', '👀 Un code n\'arrive pas ? Tu le trouves sous Équipe', '🎟️ Les tickets ne viennent plus à toi tout seuls'] },
+  fr: { title: 'Chacun à sa place 🪑', intro: 'Tu as déjà un serveur ? Haki s\'installe sans toucher aux meubles.', items: ['🏠 Garde ton serveur : Haki l\'apprend, tel qu\'il est', '🧑‍🤝‍🧑 Tous tes membres au même endroit', '🔝 Les rôles dans le bon ordre, en un geste'],
+    owner: ['🔎 Pour voir tous les membres, il reste un bouton à activer chez Discord. La page Membres te montre lequel'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🔑 Your team signs in with a code that works once. No more passwords', '👀 A code doesn\'t arrive? You find it under Team', '🎟️ Tickets no longer come to you by themselves'],
+  owner: ['🔎 To see all members, turn on "Server Members Intent" in the Developer Portal. The Members page shows you where'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

@@ -213,6 +213,7 @@ export const FR = {
   'Your sign-in code': 'Ton code de connexion',
   'It works once, for 10 minutes, on the page where you asked for it.': 'Il marche une seule fois, pendant 10 minutes, sur la page où tu l\'as demandé.',
   'Didn\'t ask for it? Then ignore it, and never give it to anyone.': 'Tu n\'as rien demandé ? Ignore-le, et ne le donne jamais à personne.',
+  'That role keeps its name.': 'Ce rôle garde son nom.',
   '📞 {0} is calling you': '📞 {0} t\'appelle',
   'Open the dev portal and answer in the team chat.': 'Ouvre le portail développeur et réponds dans la discussion d\'équipe.',
   'Pick a level from the list.': 'Choisis un niveau dans la liste.',

@@ -2,10 +2,10 @@
 import { ChannelType, Collection, PermissionFlagsBits as P, PermissionsBitField } from 'discord.js';
 
 export function fakeMember(guild, id, username, { position = 1, can = true, admin = false, bot = false, created = 0 } = {}) {
-  const log = [];
+  const log = []; const cache = new Collection();
   const member = {
     id, displayName: username, log, guild, permissions: new PermissionsBitField(admin ? [P.Administrator] : []), user: { id, username, bot, createdTimestamp: created, send: async (m) => log.push(['dm', m.content ?? m]) },
-    roles: { highest: { position }, add: async (r) => log.push(['+', r.name]), remove: async (r) => log.push(['-', r.name]) },
+    roles: { cache, highest: { position }, add: async (r) => { const role = r.name ? r : guild.roles.cache.get(r); if (role) cache.set(role.id, role); log.push(['+', r.name]); }, remove: async (r) => { cache.delete(r.id ?? r); log.push(['-', r.name]); } },
     moderatable: can, kickable: can, bannable: can, communicationDisabledUntilTimestamp: null,
     timeout: async (ms) => { member.communicationDisabledUntilTimestamp = ms ? Date.now() + ms : null; log.push(['timeout', ms]); }, kick: async () => log.push(['kick']),
   };
@@ -18,7 +18,7 @@ export function fakeClient() {
   const client = { ws: { ping: 42 }, user: { id: '1', username: 'Haki', displayAvatarURL: () => '/icon.svg' }, guilds: { cache: new Collection() } };
   const guild = {
     id: '10', name: "Hakz's Haven", memberCount: 14, features: ['COMMUNITY'], iconURL: () => null, client, sent: [], fetchOwner: async () => ({ displayName: 'hakz', roles: { add: async (r) => { guild.ownerRole = r.name; } } }),
-    members: { me: { id: '1', permissions: new PermissionsBitField(Object.values(P)) } },
+    members: { me: { id: '1', roles: { highest: { position: 100 } }, permissions: new PermissionsBitField(Object.values(P)) } },
     channels: { cache: new Collection() }, roles: { cache: new Collection() },
     verificationLevel: 0, explicitContentFilter: 0, maximumBitrate: 96_000, paused: false,
     setVerificationLevel: async (n) => { guild.verificationLevel = n; }, setExplicitContentFilter: async (n) => { guild.explicitContentFilter = n; },
@@ -64,7 +64,8 @@ export function fakeClient() {
     return channel;
   };
   Object.assign(guild, { ownerId: '500000000000000001', people: new Collection(), rules: new Collection(), bans: [] });
-  guild.members.fetch = async (q) => { const id = q.user ?? q; return guild.people.get(id) ?? Promise.reject(Object.assign(new Error('Unknown Member'), { code: 10007 })); };
+  guild.members.cache = guild.people;
+  guild.members.fetch = async (q) => { if (q === undefined) return guild.people; const id = q.user ?? q; return guild.people.get(id) ?? Promise.reject(Object.assign(new Error('Unknown Member'), { code: 10007 })); };
   guild.members.search = async ({ query }) => guild.people.filter((m) => m.user.username.startsWith(query));
   guild.members.ban = async (id) => guild.bans.push(id);
   guild.members.unban = async (id) => { guild.bans = guild.bans.filter((b) => b !== id); };
