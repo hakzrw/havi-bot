@@ -38,7 +38,7 @@ Discord doesn't let bots be friends, but the owner can DM Havi. It writes first,
 | Command | What it does |
 | --- | --- |
 | `/channel` | `create`, `rename`, `topic`, `move`, `lock`, `unlock`, `delete` |
-| `/temp create`, `/temp keep` | Channels that lock or delete themselves, and cancelling that |
+| `/temp create`, `/temp convert`, `/temp keep` | Channels that lock or delete themselves, making an existing channel temporary, and cancelling that |
 | `/category create` | Creates a category |
 | `/announce` | Writes an announcement |
 | `/warn`, `/timeout`, `/untimeout`, `/kick`, `/ban`, `/unban` | Moderation. The person gets the reason by DM when possible. |

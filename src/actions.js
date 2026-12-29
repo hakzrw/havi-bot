@@ -1,6 +1,6 @@
 // Everything the dashboard and the DMs can do. Both use these same functions.
 import { ChannelType } from 'discord.js';
-import { announcement, createChannel, lockChannel, startTimer, TYPES, unlockChannel } from './handlers.js';
+import { announcement, createChannel, lockChannel, makeTemporary, startTimer, TYPES, unlockChannel } from './handlers.js';
 import { clearMessages, findMembers, moderate, setAutomod, setLogChannel } from './moderation.js';
 import { formatName, parseName, UserError } from './names.js';
 
@@ -13,6 +13,10 @@ const text = (value, max) => {
   if (typeof value !== 'string' || value.length > max) throw new UserError('That text is too long.', 'long_text');
   return value;
 };
+
+function checkTime(at) {
+  if (!(Number.isFinite(at) && at > Date.now() && at < Date.now() + MAX_TIMER)) throw new UserError('Pick a closing time in the future, within a year.', 'bad_time');
+}
 
 function findCategory(guild, id) {
   if (!id) return null;
@@ -32,9 +36,7 @@ export const actions = {
     const { expiresAt } = body;
     const type = expiresAt ? 'text' : body.type;
     if (!Object.hasOwn(TYPES, type)) throw new UserError('Unknown channel type.');
-    if (expiresAt && !(Number.isFinite(expiresAt) && expiresAt > Date.now() && expiresAt < Date.now() + MAX_TIMER)) {
-      throw new UserError('Pick a closing time in the future, within a year.', 'bad_time');
-    }
+    if (expiresAt) checkTime(expiresAt);
     const channel = await createChannel(guild, {
       emoji: text(body.emoji, 50), name: text(body.name, 100), topic: text(body.topic, 1024).trim(),
       category: findCategory(guild, body.categoryId), isPrivate: body.private === true, type: TYPES[type], reason: REASON,
@@ -63,6 +65,11 @@ export const actions = {
     const channel = findChannel(guild, body.channelId);
     await channel.delete(REASON);
     store.remove(channel.id);
+  },
+  async timer(guild, body, { store }) {
+    const channel = findChannel(guild, body.channelId);
+    checkTime(body.expiresAt);
+    await makeTemporary(channel, store, body.expiresAt, body.ending === 'delete' ? 'delete' : 'lock');
   },
   async keep(guild, body, { store }) { store.remove(findChannel(guild, body.channelId).id); },
   async category(guild, body) {

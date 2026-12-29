@@ -57,6 +57,17 @@ export async function startTimer(channel, store, expiresAt, action) {
     .catch((e) => console.error('Could not post the closing time:', e.message));
 }
 
+// Gives a channel that already exists a closing time, or changes the one it has.
+export async function makeTemporary(channel, store, expiresAt, action) {
+  if (action === 'lock' && channel.type === ChannelType.GuildVoice) throw new UserError('A voice channel can only be deleted when the time is up, not locked.', 'voice_lock');
+  if (channel.manageable === false) throw new UserError("I can't manage that channel, so I couldn't close it. Give my role access to it first.", 'no_access');
+  // Discord never lets these two be deleted, so the timer would fail at the end.
+  if (action === 'delete' && [channel.guild.rulesChannelId, channel.guild.publicUpdatesChannelId].includes(channel.id)) {
+    throw new UserError('Discord needs that channel for your Community server, so it cannot be deleted.', 'needed_channel');
+  }
+  await startTimer(channel, store, expiresAt, action);
+}
+
 function createFromCommand(i, type) {
   const category = i.options.getChannel('category');
   if (category) requireAccess(i, category);
@@ -143,6 +154,14 @@ const tempActions = {
     const ending = action === 'delete' ? 'be deleted with its messages' : 'be locked, and its messages will stay';
     await startTimer(channel, store, expiresAt, action);
     await i.editReply(`Created ${channel}. It will ${ending} ${stamp(expiresAt)}.`);
+  },
+  async convert(i, store) {
+    const channel = i.options.getChannel('channel', true);
+    requireAccess(i, channel);
+    const action = i.options.getString('ending') ?? 'lock';
+    const expiresAt = Date.now() + i.options.getInteger('hours', true) * 3_600_000;
+    await makeTemporary(channel, store, expiresAt, action);
+    await i.editReply(`${channel} is now temporary. It will ${action === 'delete' ? 'be deleted with **all** its messages, old ones too,' : 'be locked, and its messages will stay,'} ${stamp(expiresAt)}. To cancel, use \`/temp keep\`.`);
   },
   async keep(i, store) {
     const channel = i.options.getChannel('channel', true);

@@ -18,6 +18,7 @@ const HELP = `**What you can write to me**
 \`channels\` lists your channels
 \`create 🎬 movie night\` makes a channel
 \`temp 🎂 24h esthers birthday\` makes one that locks after 24 hours
+\`timer general 24h\` makes an existing channel temporary, \`keep general\` cancels that
 \`lock general\` · \`unlock general\` · \`delete general\`
 \`rename general > 💬 main chat\`
 \`announce general > Hello everyone!\` posts a message
@@ -60,7 +61,12 @@ export async function parseCommand(guild, text) {
       if (!m) throw new UserError('Write it like this: `temp 🎂 24h esthers birthday`');
       return ['create', { emoji: m[1], name: m[4], expiresAt: Date.now() + m[2] * (m[3].toLowerCase() === 'h' ? 1 : 24) * 3_600_000, ending: 'lock' }];
     }
-    case 'lock': case 'unlock': case 'delete': return [word.toLowerCase(), { channelId: channelByName(guild, rest).id }];
+    case 'timer': {
+      const m = rest.match(/^(.+?)\s+(\d+)\s*(h|d|j)(?:\s+(delete|lock))?$/i);
+      if (!m) throw new UserError('Write it like this: `timer general 24h`. Add `delete` at the end to delete the channel instead of locking it.');
+      return ['timer', { channelId: channelByName(guild, m[1]).id, expiresAt: Date.now() + m[2] * (m[3].toLowerCase() === 'h' ? 1 : 24) * 3_600_000, ending: m[4]?.toLowerCase() ?? 'lock' }];
+    }
+    case 'lock': case 'unlock': case 'delete': case 'keep': return [word.toLowerCase(), { channelId: channelByName(guild, rest).id }];
     case 'rename': {
       const parts = arrow();
       if (!parts) throw new UserError('Write it like this: `rename general > 💬 main chat`');
@@ -94,6 +100,7 @@ function listChannels(guild) {
 async function describe(guild, action, body) {
   const name = body.channelId ? `#${guild.channels.cache.get(body.channelId)?.name ?? 'unknown'}` : '';
   if (action === 'delete') return `Delete **${name}** and all its messages? This can't be undone.`;
+  if (action === 'timer') return `Delete **${name}** and all its messages, old ones too, <t:${Math.floor(body.expiresAt / 1000)}:F>? You can cancel the timer until then.`;
   if (action === 'clear') return `Delete the last ${body.amount} messages in **${name}**${body.userId ? ` from <@${body.userId}>` : ''}? This can't be undone.`;
   if (action === 'announce') return `Post this in **${name}**${['everyone', 'here'].includes(body.ping) ? ` and notify **@${body.ping}**` : ''}?\n\n${body.text}`;
   const user = await guild.client.users.fetch(String(body.userId)).catch(() => null);
@@ -103,6 +110,7 @@ async function describe(guild, action, body) {
 
 function done(action, result, body) {
   if (action === 'create') return `Created **${result.name}** <#${result.channelId}>.`;
+  if (action === 'timer') return `<#${body.channelId}> is now temporary. It will be ${body.ending === 'delete' ? 'deleted' : 'locked'} <t:${Math.floor(body.expiresAt / 1000)}:F>.`;
   if (action === 'announce') return `Posted: ${result.url}`;
   if (action === 'clear') return `Deleted ${result.deleted} messages.`;
   if (action === 'moderate') return `${result.userName} was ${result.past}. Case ${result.caseId}.${result.told || body.action.startsWith('un') ? '' : ' I could not send them a DM about it.'}`;
@@ -112,7 +120,7 @@ function done(action, result, body) {
 const withOwner = (guild, user, ctx) => ({ ...ctx, by: { id: guild.ownerId, name: user.username } });
 
 async function perform(guild, user, channel, action, body, ctx) {
-  if (!CONFIRM.has(action)) return done(action, await actions[action](guild, body, withOwner(guild, user, ctx)), body);
+  if (!CONFIRM.has(action) && !(action === 'timer' && body.ending === 'delete')) return done(action, await actions[action](guild, body, withOwner(guild, user, ctx)), body);
   const id = crypto.randomUUID();
   const description = (await describe(guild, action, body)).slice(0, 4096);
   pending.set(id, { userId: user.id, guildId: guild.id, action, body, expires: Date.now() + CONFIRM_TIME });
@@ -193,7 +201,7 @@ async function answer(message, client, ctx) {
         const action = Object.hasOwn(TOOL_ACTIONS, name) ? TOOL_ACTIONS[name] : null;
         if (!action) throw new Error('Unknown tool.');
         const body = { ...input };
-        if (action === 'create' && body.closesInHours) { body.expiresAt = Date.now() + body.closesInHours * 3_600_000; delete body.closesInHours; }
+        if (['create', 'timer'].includes(action) && body.closesInHours) { body.expiresAt = Date.now() + body.closesInHours * 3_600_000; delete body.closesInHours; }
         try {
           if (action === 'members') return JSON.stringify(await actions.members(guild, body));
           return await perform(guild, author, channel, action, body, ctx) ?? 'Not done yet. Waiting for the owner to press the confirm button.';

@@ -11,6 +11,9 @@ const privateOpt = (o) => o.setName('private').setDescription('Hide it from ever
 const channelOpt = (types, required = true) => (o) =>
   o.setName('channel').setDescription('Which channel').addChannelTypes(...types).setRequired(required);
 
+const hoursOpt = (o) => o.setName('hours').setDescription('How many hours it stays open').setMinValue(1).setMaxValue(720).setRequired(true);
+const endingOpt = (o) => o.setName('ending').setDescription('What happens at the end. Lock if you leave this out').addChoices(
+  { name: 'Lock it and keep the messages', value: 'lock' }, { name: 'Delete it and its messages', value: 'delete' });
 const userOpt = (o) => o.setName('member').setDescription('Who. You can also paste a user ID').setRequired(true);
 const reasonOpt = (o) => o.setName('reason').setDescription('Why. The person sees this').setMaxLength(400);
 
@@ -43,12 +46,13 @@ export const commands = [
   base('temp', 'Channels that close by themselves', P.ManageChannels)
     .addSubcommand((s) => s.setName('create').setDescription('Create a text channel that closes after a while')
       .addStringOption(nameOpt).addStringOption(emojiOpt)
-      .addIntegerOption((o) => o.setName('hours').setDescription('How many hours it stays open').setMinValue(1).setMaxValue(720).setRequired(true))
-      .addStringOption((o) => o.setName('ending').setDescription('What happens at the end. Lock if you leave this out').addChoices(
-        { name: 'Lock it and keep the messages', value: 'lock' }, { name: 'Delete it and its messages', value: 'delete' }))
+      .addIntegerOption(hoursOpt)
+      .addStringOption(endingOpt)
       .addChannelOption(categoryOpt).addStringOption(topicOpt).addBooleanOption(privateOpt))
+    .addSubcommand((s) => s.setName('convert').setDescription('Make an existing channel temporary, or change its timer')
+      .addChannelOption(channelOpt(MANAGED)).addIntegerOption(hoursOpt).addStringOption(endingOpt))
     .addSubcommand((s) => s.setName('keep').setDescription('Cancel the timer so the channel stays open')
-      .addChannelOption(channelOpt([ChannelType.GuildText]))),
+      .addChannelOption(channelOpt(MANAGED))),
 
   base('category', 'Create categories', P.ManageChannels)
     .addSubcommand((s) => s.setName('create').setDescription('Create a category')

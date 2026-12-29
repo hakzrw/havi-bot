@@ -1,6 +1,6 @@
 {
   "name": "havi-bot",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "description": "Havi, the bot of Hakz's Haven",
   "type": "module",
@@ -16,5 +16,5 @@
     "@anthropic-ai/sdk": "^1.25.0",
     "discord.js": "^14.29.0"
   },
-  "news": "I can now live online, so nothing has to run on your PC. Write `dashboard` to me to get a private link to the dashboard."
+  "news": "You can now make an existing channel temporary: in the dashboard under Channels, with `/temp convert`, or by writing `timer general 24h` to me."
 }

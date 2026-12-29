@@ -125,6 +125,23 @@ test('temp channels survive a restart and then close', async () => {
   assert.deepEqual(reloaded.items, {});
 });
 
+test('an existing channel can become temporary', async () => {
+  const store = newStore();
+  const channel = fakeChannel('1', 'general');
+  await handle(fakeInteraction('temp', 'convert', { channel, hours: 5 }), store);
+  assert.equal(store.get('1').action, 'lock');
+  assert.ok(Math.abs(store.get('1').expiresAt - Date.now() - 5 * 3_600_000) < 5000);
+  assert.match(channel.log[0][1], /open until/);
+  // Refused: no permission, a channel Havi can't manage, one Discord protects, and locking a voice channel.
+  const rules = fakeChannel('4', 'rules'); rules.guild.rulesChannelId = '4';
+  for (const c of [fakeChannel('2', 'staff', false), Object.assign(fakeChannel('3', 'x'), { manageable: false }), rules]) {
+    await handle(fakeInteraction('temp', 'convert', { channel: c, hours: 5, ending: 'delete' }), store);
+    assert.equal(store.get(c.id), undefined);
+  }
+  await handle(fakeInteraction('temp', 'convert', { channel: Object.assign(fakeChannel('5', 'v'), { type: 2 }), hours: 5 }), store);
+  assert.equal(store.get('5'), undefined);
+});
+
 test('announcements only ping when asked', async () => {
   assert.deepEqual(announcement('Hey @everyone', 'none').allowedMentions, { parse: [] });
   assert.equal(announcement('Hey @everyone', 'everyone').content, 'Hey @everyone');

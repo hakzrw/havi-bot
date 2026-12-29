@@ -24,7 +24,7 @@ const categoryId = str('Category id from get_server, or an empty string for none
 
 // Tool name -> action name in actions.js.
 export const TOOL_ACTIONS = {
-  create_channel: 'create', edit_channel: 'edit', lock_channel: 'lock', unlock_channel: 'unlock', delete_channel: 'delete', remove_timer: 'keep',
+  create_channel: 'create', edit_channel: 'edit', lock_channel: 'lock', unlock_channel: 'unlock', delete_channel: 'delete', set_timer: 'timer', remove_timer: 'keep',
   create_category: 'category', post_announcement: 'announce', find_member: 'members', moderate_member: 'moderate', clear_messages: 'clear', set_automod: 'automod',
 };
 export const TOOLS = [
@@ -37,6 +37,7 @@ export const TOOLS = [
   tool('lock_channel', 'Stop members from posting in a text channel.', { channelId }),
   tool('unlock_channel', 'Let members post in a text channel again.', { channelId }),
   tool('delete_channel', 'Delete a channel and all its messages.', { channelId }),
+  tool('set_timer', 'Make an existing channel temporary, or change its timer. Voice channels can only be deleted at the end.', { channelId, closesInHours: { type: 'number', description: 'Hours from now' }, ending: { type: 'string', enum: ['lock', 'delete'], description: 'lock keeps the messages. Use delete only if the owner asks for it' } }),
   tool('remove_timer', 'Keep a temporary channel open.', { channelId }),
   tool('create_category', 'Create a category.', { name: str('Name') }),
   tool('post_announcement', 'Post a message in a channel as the bot. Discord formatting works.', { channelId, text: str('The message, at most 1980 characters'), ping: { type: 'string', enum: ['none', 'everyone', 'here'] } }),

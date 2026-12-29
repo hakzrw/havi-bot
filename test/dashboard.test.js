@@ -76,6 +76,11 @@ test('timers and announcements', async () => {
   assert.equal(store.get(c.id).action, 'delete');
   await post('keep', { channelId: c.id });
   assert.equal(store.get(c.id), undefined);
+  assert.equal((await (await post('timer', { channelId: c.id, expiresAt: Date.now() - 1 })).json()).code, 'bad_time');
+  const at = Date.now() + 1e6;
+  assert.equal((await post('timer', { channelId: c.id, expiresAt: at, ending: 'lock' })).status, 200);
+  assert.deepEqual(store.get(c.id), { expiresAt: at, action: 'lock' });
+  await post('keep', { channelId: c.id });
   await post('announce', { channelId: c.id, text: 'Hello', ping: 'everyone' });
   assert.deepEqual(guild.sent.at(-1), [c.name, { content: '@everyone\nHello', allowedMentions: { parse: ['everyone'] } }]);
   assert.equal((await (await post('announce', { channelId: c.id, text: ' ' })).json()).code, 'empty_text');

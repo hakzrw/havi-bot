@@ -16,12 +16,12 @@ const EN = {
   locked: 'Locked', private: 'Private', voice: 'Voice', announcement: 'Announcement', text: 'Text', name: 'Name', emoji: 'Emoji', type: 'Type', category: 'Category', topic: 'Topic (optional)',
   isPrivate: 'Private: only admins and the bot can see it', result: 'It will be named', editChannel: 'Edit channel', deleteTitle: 'Delete this channel?',
   deleteText: 'Every message in it is erased too. This can\'t be undone.', newTemp: 'New temporary channel', tempEmpty: 'No channel has a timer right now.', tempHelp: 'These channels close by themselves. The bot has to be running when the time comes. If it is off, it closes them when it next starts.',
-  until: 'Open until', ending: 'When the time is up', endLock: 'Lock it and keep the messages', endDelete: 'Delete it and its messages', keep: 'Remove timer', willLock: 'Locks', willDelete: 'Deleted',
+  until: 'Open until', ending: 'When the time is up', endLock: 'Lock it and keep the messages', endDelete: 'Delete it and its messages', keep: 'Remove timer', makeTemp: 'Make temporary', changeTimer: 'Change timer', useExisting: 'Use an existing channel', whichChannel: 'Channel', oldToo: 'Every message in this channel will be deleted at that time, including the old ones.', timerNote: 'Havi posts the closing time in the channel. You can cancel the timer until then.', willLock: 'Locks', willDelete: 'Deleted',
   postIn: 'Post in', message: 'Message', placeholder: '# Title\n\nYour message', notify: 'Notify', nobody: 'Nobody', everyone: '@everyone', here: '@here (online now)', post: 'Post', postPing: 'Post and notify', preview: 'Preview', noPost: 'The bot can\'t post in any text channel yet.',
   quiet: 'Nobody will be notified, even though your text mentions them. To notify people, choose it under Notify.',
   done: 'Done.', posted: 'Posted.', notIn: 'The bot isn\'t in a server yet', notInText: 'Add it, then come back to this page.', add: 'Add to my server', offline: 'The bot isn\'t running. Start it again, and this page will reconnect.', session: 'This page was opened without its private link. Use the link in the bot window.',
   loading: 'Loading…',
-  e_custom_emoji: 'Discord doesn\'t allow custom server emojis in channel names. Pick a standard one.', e_one_emoji: 'Pick exactly one emoji.', e_empty_name: 'Give it a name with letters or numbers.', e_long_name: 'That name is too long.', e_long_text: 'That text is too long.', e_empty_text: 'Write something first.', e_bad_time: 'Pick a closing time in the future, within a year.', e_gone: 'That no longer exists. The page has been refreshed.',
+  e_custom_emoji: 'Discord doesn\'t allow custom server emojis in channel names. Pick a standard one.', e_one_emoji: 'Pick exactly one emoji.', e_empty_name: 'Give it a name with letters or numbers.', e_long_name: 'That name is too long.', e_long_text: 'That text is too long.', e_empty_text: 'Write something first.', e_voice_lock: 'A voice channel can only be deleted when the time is up.', e_no_access: 'Havi can\'t manage that channel. Give its role access first.', e_needed_channel: 'Discord needs that channel for your Community server, so it can\'t be deleted.', e_bad_time: 'Pick a closing time in the future, within a year.', e_gone: 'That no longer exists. The page has been refreshed.',
   e_rate_limit: 'Discord only allows a couple of changes per channel every 10 minutes. Try again in {n} min.', e_bot_permission: 'Discord says the bot doesn\'t have permission for that.', e_rejected: 'Discord didn\'t accept that.', e_unknown: 'Something went wrong. The details are in the bot window.', e_invalid: 'That didn\'t work.',
 };
 const FR = {
@@ -40,12 +40,12 @@ const FR = {
   locked: 'Verrouillé', private: 'Privé', voice: 'Vocal', announcement: 'Annonces', text: 'Texte', name: 'Nom', emoji: 'Emoji', type: 'Type', category: 'Catégorie', topic: 'Sujet (facultatif)',
   isPrivate: 'Privé : seuls les admins et le bot le voient', result: 'Il s\'appellera', editChannel: 'Modifier le salon', deleteTitle: 'Supprimer ce salon ?',
   deleteText: 'Tous ses messages seront effacés aussi. C\'est définitif.', newTemp: 'Nouveau salon temporaire', tempEmpty: 'Aucun salon n\'a de minuteur pour le moment.', tempHelp: 'Ces salons se ferment tout seuls. Le bot doit être allumé à ce moment-là. S\'il est éteint, il les ferme à son prochain démarrage.',
-  until: 'Ouvert jusqu\'au', ending: 'À la fin', endLock: 'Le verrouiller et garder les messages', endDelete: 'Le supprimer avec ses messages', keep: 'Retirer le minuteur', willLock: 'Verrouillage', willDelete: 'Suppression',
+  until: 'Ouvert jusqu\'au', ending: 'À la fin', endLock: 'Le verrouiller et garder les messages', endDelete: 'Le supprimer avec ses messages', keep: 'Retirer le minuteur', makeTemp: 'Rendre temporaire', changeTimer: 'Changer le minuteur', useExisting: 'Utiliser un salon existant', whichChannel: 'Salon', oldToo: 'Tous les messages de ce salon seront supprimés à ce moment-là, même les anciens.', timerNote: 'Havi publie l\'heure de fermeture dans le salon. Tu peux annuler le minuteur jusque-là.', willLock: 'Verrouillage', willDelete: 'Suppression',
   postIn: 'Publier dans', message: 'Message', placeholder: '# Titre\n\nTon message', notify: 'Notifier', nobody: 'Personne', everyone: '@everyone', here: '@here (en ligne)', post: 'Publier', postPing: 'Publier et notifier', preview: 'Aperçu', noPost: 'Le bot ne peut encore écrire dans aucun salon textuel.',
   quiet: 'Personne ne sera notifié, même si ton texte les mentionne. Pour notifier, choisis-le dans Notifier.',
   done: 'C\'est fait.', posted: 'Annonce publiée.', notIn: 'Le bot n\'est encore dans aucun serveur', notInText: 'Ajoute-le, puis reviens sur cette page.', add: 'Ajouter à mon serveur', offline: 'Le bot est éteint. Relance-le et cette page se reconnectera.', session: 'Cette page a été ouverte sans son lien privé. Utilise le lien affiché dans la fenêtre du bot.',
   loading: 'Chargement…',
-  e_custom_emoji: 'Discord n\'accepte pas les emojis personnalisés dans les noms de salon. Choisis un emoji standard.', e_one_emoji: 'Choisis un seul emoji.', e_empty_name: 'Donne-lui un nom avec des lettres ou des chiffres.', e_long_name: 'Ce nom est trop long.', e_long_text: 'Ce texte est trop long.', e_empty_text: 'Écris d\'abord un message.', e_bad_time: 'Choisis une heure de fermeture à venir, dans l\'année.', e_gone: 'Ça n\'existe plus. La page a été actualisée.',
+  e_custom_emoji: 'Discord n\'accepte pas les emojis personnalisés dans les noms de salon. Choisis un emoji standard.', e_one_emoji: 'Choisis un seul emoji.', e_empty_name: 'Donne-lui un nom avec des lettres ou des chiffres.', e_long_name: 'Ce nom est trop long.', e_long_text: 'Ce texte est trop long.', e_empty_text: 'Écris d\'abord un message.', e_voice_lock: 'Un salon vocal ne peut être que supprimé à la fin.', e_no_access: 'Havi ne peut pas gérer ce salon. Donne d\'abord l\'accès à son rôle.', e_needed_channel: 'Discord a besoin de ce salon pour ton serveur Communauté, il ne peut donc pas être supprimé.', e_bad_time: 'Choisis une heure de fermeture à venir, dans l\'année.', e_gone: 'Ça n\'existe plus. La page a été actualisée.',
   e_rate_limit: 'Discord limite les modifications à quelques-unes par salon toutes les 10 minutes. Réessaie dans {n} min.', e_bot_permission: 'Discord indique que le bot n\'a pas la permission de faire ça.', e_rejected: 'Discord a refusé.', e_unknown: 'Un problème est survenu. Les détails sont dans la fenêtre du bot.', e_invalid: 'Ça n\'a pas marché.',
 };
 const EMOJIS = ['💬', '📢', '🎂', '🎉', '🙏', '📖', '🎮', '🎬', '🎵', '📸', '🍿', '❓', '📌', '👋', '🔊', '🌙', '💡', '❤️'];
@@ -159,6 +159,30 @@ function nameFields(channel) {
 }
 const categorySelect = (value = '') => select('f-category', [['', t('noCategory')], ...guild().categories.map((c) => [c.id, c.name])], value ?? '');
 
+// The value a date and time field needs, in the person's own time zone.
+const localTime = (ms) => new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+
+// Gives an existing channel a timer, or changes it. Without a channel, it asks which one.
+function timerDialog(channel) {
+  const free = channel ? [channel] : guild().channels.filter((c) => !c.expiresAt);
+  if (!free.length) { toast(t('emptyCategory')); return; }
+  const which = select('f-channel', free.map((c) => [c.id, c.fullName]), free[0].id);
+  const until = h('input', { id: 'f-until', type: 'datetime-local', required: true, value: localTime(channel?.expiresAt ?? Date.now() + 86_400_000) });
+  const ending = select('f-ending', [['lock', t('endLock')], ['delete', t('endDelete')]], channel?.ending ?? 'lock');
+  const warning = h('p', { className: 'notice' }, t('oldToo'));
+  const show = () => {
+    const voice = free.find((c) => c.id === which.value)?.type === 'voice';
+    ending.options[0].disabled = voice;
+    if (voice) ending.value = 'delete';
+    warning.hidden = ending.value !== 'delete';
+  };
+  which.onchange = show; ending.onchange = show; show();
+  openForm(t(channel?.expiresAt ? 'changeTimer' : 'makeTemp'), [
+    channel ? h('p', { className: 'result' }, h('b', {}, channel.fullName)) : field(t('whichChannel'), which),
+    h('div', { className: 'two' }, field(t('until'), until), field(t('ending'), ending)), warning, h('p', { className: 'soft' }, t('timerNote')),
+  ], t('save'), () => call('timer', { channelId: which.value, expiresAt: new Date(until.value).getTime(), ending: ending.value }));
+}
+
 function createDialog(temporary, categoryId) {
   const n = nameFields();
   const category = categorySelect(categoryId);
@@ -169,9 +193,7 @@ function createDialog(temporary, categoryId) {
   const type = select('f-type', types, 'text');
   const topicField = field(t('topic'), topic);
   type.onchange = () => { topicField.hidden = type.value === 'voice'; };
-  const tomorrow = new Date(Date.now() + 86_400_000);
-  const local = new Date(tomorrow - tomorrow.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-  const until = h('input', { id: 'f-until', type: 'datetime-local', required: temporary, value: local });
+  const until = h('input', { id: 'f-until', type: 'datetime-local', required: temporary, value: localTime(Date.now() + 86_400_000) });
   const ending = select('f-ending', [['lock', t('endLock')], ['delete', t('endDelete')]], 'lock');
   openForm(temporary ? t('newTemp') : t('newChannel'), [
     n.els,
@@ -209,6 +231,7 @@ function channelRow(c) {
       c.topic && h('small', {}, c.topic)),
     h('div', { className: 'acts' }, button(t('edit'), () => editDialog(c)),
       c.type !== 'voice' && button(t(c.locked ? 'unlock' : 'lock'), (e) => run(e.currentTarget, c.locked ? 'unlock' : 'lock', { channelId: c.id })),
+      button(t(c.expiresAt ? 'changeTimer' : 'makeTemp'), () => timerDialog(c)),
       button(t('del'), () => deleteDialog(c), 'danger')));
 }
 
@@ -275,10 +298,10 @@ const views = {
   },
   temp(g) {
     const list = g.channels.filter((c) => c.expiresAt).sort((a, b) => a.expiresAt - b.expiresAt);
-    return [heading(t('temp'), button(t('newTemp'), () => createDialog(true), 'main')), h('p', { className: 'soft' }, t('tempHelp')), h('br'),
+    return [heading(t('temp'), button(t('useExisting'), () => timerDialog()), button(t('newTemp'), () => createDialog(true), 'main')), h('p', { className: 'soft' }, t('tempHelp')), h('br'),
       list.length ? h('section', { className: 'card' }, list.map((c) => h('div', { className: 'row' }, h('span', { className: 'em' }, c.emoji ?? '#'),
         h('div', { className: 'what' }, h('b', {}, c.name), h('small', {}, `${t(c.ending === 'delete' ? 'willDelete' : 'willLock')} : ${when(c.expiresAt)}`)),
-        h('div', { className: 'acts' }, button(t('keep'), (e) => run(e.currentTarget, 'keep', { channelId: c.id })), button(t('del'), () => deleteDialog(c), 'danger')))))
+        h('div', { className: 'acts' }, button(t('changeTimer'), () => timerDialog(c)), button(t('keep'), (e) => run(e.currentTarget, 'keep', { channelId: c.id })), button(t('del'), () => deleteDialog(c), 'danger')))))
         : h('div', { className: 'empty' }, t('tempEmpty'))];
   },
   announce(g) {

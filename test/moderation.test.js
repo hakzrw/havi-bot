@@ -87,6 +87,17 @@ test('only the owner can give orders by DM', async () => {
   assert.equal(guild.channels.cache.first().name, '├・🍿・cinema');
   await me.say('temp 🎂 24h esthers birthday');
   assert.equal(Object.keys(ctx.store.items).length, 1);
+  const id = guild.channels.cache.first().id;
+  await me.say('timer cinema 2d');
+  assert.equal(ctx.store.get(id).action, 'lock');
+  await me.say('keep cinema');
+  assert.equal(ctx.store.get(id), undefined);
+  // Deleting old messages later needs a yes now.
+  await me.say('timer cinema 24h delete');
+  assert.equal(ctx.store.get(id), undefined);
+  assert.match(me.sent.at(-1).embeds[0].data.description, /old ones too/);
+  assert.match(await me.press(0), /now temporary/);
+  assert.equal(ctx.store.get(id).action, 'delete');
   await me.say('blah');
   assert.match(me.sent.at(-1).content, /didn't understand/);
 });
