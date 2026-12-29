@@ -5,6 +5,7 @@ import path from 'node:path';
 import { ChannelType as T, PermissionsBitField } from 'discord.js';
 import { applyTemplate, VOICE } from './build.js';
 import { createChannel, styleOf, TYPES } from './handlers.js';
+import { inGuild } from './lang.js';
 import { checkStyle, UserError } from './names.js';
 
 const KEEP_AUTO = 40; // the newest automatic ones
@@ -206,7 +207,7 @@ export function preview(guild, snap) {
 
 // Puts back what is missing or different. It never deletes anything.
 export async function restore(guild, snap, { settings }, by, job) {
-  const reason = `Backup restored by ${by.name}`;
+  const reason = inGuild(guild)`Backup restored by ${by.name}`;
   const map = pairs(guild, snap); const { roles, channels } = map;
   const result = { made: 0, changed: 0, failed: [] };
   const step = async (name, work) => { try { await work(); } catch (error) { console.error(`Could not restore ${name}:`, error.message); result.failed.push(name); } job.done += 1; };
@@ -249,7 +250,7 @@ export async function restore(guild, snap, { settings }, by, job) {
     if (list.some((c) => channels.get(c.id).rawPosition !== c.position)) await guild.channels.setPositions(list.map((c) => ({ channel: channels.get(c.id).id, position: c.position })));
   } catch (error) { console.error('Could not order the channels:', error.message); }
   if (snap.guildId === guild.id) {
-    for (const [now, wanted, set] of [[guild.verificationLevel, snap.level, 'setVerificationLevel'], [guild.explicitContentFilter, snap.filter, 'setExplicitContentFilter']]) if (now !== wanted) await guild[set](wanted, reason).catch((e) => { console.error(e.message); result.failed.push(set); });
+    for (const [now, wanted, set] of [[guild.verificationLevel, snap.level, 'setVerificationLevel'], [guild.explicitContentFilter, snap.filter, 'setExplicitContentFilter']]) if (now !== wanted) await guild[set](wanted, reason).catch((e) => { console.error(e.message); result.failed.push(set === 'setVerificationLevel' ? inGuild(guild)`Verification level` : inGuild(guild)`Content filter`); });
   }
   const own = { ...settings.data[guild.id] };
   for (const key of ['style', 'guard']) if (snap.havi[key] !== undefined) own[key] = snap.havi[key];
@@ -261,7 +262,7 @@ export async function restore(guild, snap, { settings }, by, job) {
 
 // Deletes every channel and category, then builds the chosen setup. The caller has made a backup first.
 export async function rebuild(guild, { template, lang }, { settings, store }, by, job) {
-  const reason = `Server rebuilt by ${by.name}`;
+  const reason = inGuild(guild)`Server rebuilt by ${by.name}`;
   const old = [...guild.channels.cache.values()].filter((c) => KINDS.has(c.type)).sort((a, b) => Number(a.type === T.GuildCategory) - Number(b.type === T.GuildCategory));
   // A Community server must keep its rules and updates channels.
   const needed = new Set([guild.rulesChannelId, guild.publicUpdatesChannelId].filter(Boolean));

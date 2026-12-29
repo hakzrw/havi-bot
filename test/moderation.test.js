@@ -8,6 +8,7 @@ import { Managers } from '../src/managers.js';
 import { Assistant, TOOL_ACTIONS, TOOLS } from '../src/assistant.js';
 import { actions } from '../src/actions.js';
 import { handleButton, handleDirectMessage } from '../src/dm.js';
+import { langOfGuild, useSettings } from '../src/lang.js';
 import { JsonFile } from '../src/json-file.js';
 import { getAutomod, moderate, setAutomod, setLogChannel } from '../src/moderation.js';
 import { TempStore } from '../src/store.js';
@@ -146,4 +147,30 @@ test('the AI helper uses tools but cannot skip the button', async () => {
   await me.say('thanks');
   assert.match(requests[2].messages.at(-1).content, /bob was banned/);
   assert.deepEqual(requests[2].messages.slice(0, 4), [...requests[1].messages, { role: 'assistant', content: [{ type: 'text', text: 'Press the button to ban bob.' }] }]);
+});
+
+test('a French message gets only French back, and English stays English', async () => {
+  const { client, guild, ctx } = setup(); useSettings(ctx.settings);
+  const { sent, say, press } = dm(client, ctx);
+  const read = (m) => (typeof m === 'string' ? m : JSON.stringify([m.content, m.embeds?.map((e) => e.toJSON?.() ?? e), m.components?.map((c) => c.toJSON())]).replace(/"(?:custom_id|url|name)":"[^"]*"/g, ''));
+  const english = /\b(?:the|your|you|channel|created|deleted|locked|write|done|cancel|reason|yes|and|with|for|was|server)\b/i;
+  await guild.channels.create({ name: 'général', type: ChannelType.GuildText });
+  for (const text of ['aide', 'salons', 'serveurs', 'serveur 9', 'nouveautés', 'créer 🎬 soirée film', 'temporaire 🎂 24h anniversaire', 'temporaire x', 'minuteur général 24h', 'garder général', 'verrouiller général', 'déverrouiller général', 'renommer général > 💬 discussion', 'renommer x', 'annoncer discussion > Bonjour !', 'avertir bob bruit', 'exclure bob 10m bruit', 'expulser personne', 'bannir bob', 'supprimer rien', 'supprimer discussion', 'assistance', 'bonjour', 'merci', 'https://www.tiktok.com/@a/video/7300000000000000000 regarde la vidéo', 'je veux des frites']) {
+    const from = sent.length;
+    await say(text);
+    assert.ok(sent.length > from, `no answer to ${text}`);
+    for (const m of sent.slice(from)) assert.doesNotMatch(read(m), english, `${text} -> ${read(m)}`);
+  }
+  // A neutral word keeps the last language, also on the buttons.
+  await say('avertir bob bruit');
+  assert.match(await press(0), /^bob a reçu un avertissement\. Dossier \d+\./);
+  assert.equal(langOfGuild(guild), 'fr');
+  assert.equal(ctx.cases.data.at(-1).reason, 'bruit');
+  await say('help'); assert.match(read(sent.at(-1)), /Just tell me what you need/);
+  await say('unlock discussion'); assert.equal(read(sent.at(-1)).includes('Unlocked') || read(sent.at(-1)).includes('open again') || read(sent.at(-1)).includes('Done'), true, read(sent.at(-1)));
+  // The server's own choice comes before everything else.
+  await actions.language(guild, { lang: 'fr' }, ctx); assert.equal(langOfGuild(guild), 'fr');
+  await actions.language(guild, { lang: 'auto' }, ctx); assert.equal(langOfGuild(guild), 'en');
+  await assert.rejects(actions.language(guild, { lang: 'xx' }, ctx));
+  useSettings(null);
 });

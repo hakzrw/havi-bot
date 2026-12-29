@@ -1,5 +1,6 @@
 // Contact support: tickets from the dashboard, and the access that a server gives to the person who runs Havi.
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, PermissionFlagsBits as P } from 'discord.js';
+import { langOfUser, teller, wordIn } from './lang.js';
 import { UserError } from './names.js';
 
 export const DEV = 'Havi Dev';
@@ -29,7 +30,7 @@ const words = {
     ask: (g, who) => `${who} asks to open ${g}`, askText: (r) => `Reason: ${r}\n\nNothing happens unless you allow it. In the dashboard, open **Support** to allow or refuse. Changes made by support stay, so back up your server first. The page has a button for it.`,
   },
   fr: {
-    question: 'Question', problem: 'Problème ou plainte', request: 'Demande', open: 'Ouvrir le tableau de bord', signIn: 'S\'il te demande de te connecter, écris-moi `dashboard` ici.',
+    question: 'Question', problem: 'Problème ou plainte', request: 'Demande', open: 'Ouvrir le tableau de bord', signIn: 'S\'il te demande de te connecter, écris-moi `tableau de bord` ici.',
     answered: (n, who) => `${who} a répondu à ton ticket ${n}`, status: 'Statut', signOff: 'Tu peux le suivre sous **Assistance**.',
     got: (n) => `Nous avons reçu ton ticket ${n}`,
     auto: (n) => `Merci pour ton message ! Ton ticket porte le numéro ${n}. Une vraie personne le lit et te répond ici. Tu reçois un message Discord à chaque réponse et à chaque changement de statut. Tu veux ajouter quelque chose ? Réponds simplement à ce ticket.`,
@@ -93,19 +94,20 @@ export class Support {
       return true;
     } catch (error) { console.error('Could not send a support message:', error.message); return false; }
   }
-  tellDev(title, text, userId = this.ctx.managers.operatorId()) { return this.tell(userId, title, text, 'en', '/dev'); }
+  // build(t, lang) returns the title and the text, in the language of whoever gets them.
+  tellDev(build, userId = this.ctx.managers.operatorId()) { const lang = langOfUser(userId); return this.tell(userId, ...build(teller(lang), lang), lang, '/dev'); }
   // A new password for someone on the team. Whoever still used the old one is signed out.
-  async sendLogin(userId, username, { lang = 'en', welcome = false } = {}) {
+  async sendLogin(userId, username, { lang = langOfUser(userId), welcome = false } = {}) {
     const { login, password, until } = await this.ctx.logins.issue(userId, username);
     this.ctx.sessions.signOut(userId);
     const day = `<t:${Math.floor(until / 1000)}:D>`;
     const [title, text] = lang === 'fr'
-      ? [welcome ? 'Bienvenue dans l\'équipe Havi Dev' : 'Ta connexion Havi Dev', `${welcome ? 'Tu peux maintenant répondre aux tickets d\'assistance.\n\n' : ''}**Identifiant :** \`${login}\`\n**Mot de passe :** ||\`${password}\`||\n\nIl marche jusqu'au ${day}. Ensuite, tu en choisis un nouveau.\n\nL'identifiant n'est pas une adresse email : personne ne peut y écrire. Ne partage ce message avec personne. À la connexion, tu peux choisir ton propre mot de passe. Perdu ? Écris-moi \`password\`.`]
+      ? [welcome ? 'Bienvenue dans l\'équipe Havi Dev' : 'Ta connexion Havi Dev', `${welcome ? 'Tu peux maintenant répondre aux tickets d\'assistance.\n\n' : ''}**Identifiant :** \`${login}\`\n**Mot de passe :** ||\`${password}\`||\n\nIl marche jusqu'au ${day}. Ensuite, tu en choisis un nouveau.\n\nL'identifiant n'est pas une adresse e-mail : personne ne peut y écrire. Ne partage ce message avec personne. À la connexion, tu peux choisir ton propre mot de passe. Perdu ? Écris-moi \`mot de passe\`.`]
       : [welcome ? 'Welcome to the Havi Dev team' : 'Your Havi Dev login', `${welcome ? 'You can now answer support tickets.\n\n' : ''}**Login:** \`${login}\`\n**Password:** ||\`${password}\`||\n\nIt works until ${day}. After that, you choose a new one.\n\nThe login is not a real email address, so nobody can write to it. Don't share this message with anyone. When you sign in, you can choose your own password. Lost it? Write \`password\` to me.`];
     return this.tell(userId, title, text, lang, '/dev');
   }
-  async tellTeam(title, text, except) {
-    return (await Promise.all(this.team(except).map((id) => this.tellDev(title, text, id)))).some(Boolean);
+  async tellTeam(build, except) {
+    return (await Promise.all(this.team(except).map((id) => this.tellDev(build, id)))).some(Boolean);
   }
 
   // Tickets
@@ -138,7 +140,7 @@ export class Support {
     this.data.tickets.push(ticket);
     this.save();
     this.notice(this.team(user.id), 'ticket_new', { ticket: ticket.id, name: user.name });
-    const told = await this.tellTeam(`New ticket ${ticket.id}: ${words.en[kind]}`, `From **${user.name}**${guild ? `, server **${guild.name}**` : ''}\n\n${message}`, user.id);
+    const told = await this.tellTeam((t, l) => [t`New ticket ${ticket.id}: ${words[l][kind]}`, guild ? t`From **${user.name}**, server **${guild.name}**\n\n${message}` : t`From **${user.name}**\n\n${message}`], user.id);
     if (!this.isDev(user.id)) await this.tell(user.id, w.got(ticket.id), `${w.auto(ticket.id)}\n\n**${w.status}:** ${w.names.open}`, ticket.lang);
     return { id: ticket.id, told };
   }
@@ -167,8 +169,8 @@ export class Support {
     this.save();
     if (dev) this.notice(ticket.userId, 'ticket_reply', { ticket: id, name: me.name }); else this.notice(this.team(user.id), 'ticket_answer', { ticket: id, name: user.name });
     const w = words[ticket.lang];
-    const told = dev ? await this.tell(ticket.userId, w.answered(ticket.id, me.name), `${message}\n\n**${me.name}** · ${me.title}\n**${w.status}:** ${w.names[ticket.status]}\n\n${w.signIn}`, ticket.lang)
-      : await this.tellTeam(`Ticket ${ticket.id}: new answer from ${user.name}`, message, user.id);
+    const told = dev ? await this.tell(ticket.userId, w.answered(ticket.id, me.name), `${message}\n\n**${me.name}** · ${wordIn(me.title, ticket.lang)}\n**${w.status}:** ${w.names[ticket.status]}\n\n${w.signIn}`, ticket.lang)
+      : await this.tellTeam((t) => [t`Ticket ${ticket.id}: new answer from ${user.name}`, message], user.id);
     return { told };
   }
   // The person closes their own ticket. The team sets any status, and can leave a note that only the team sees.
@@ -188,7 +190,7 @@ export class Support {
     if (!moved) return {};
     if (dev) { this.ctx.devs?.note(user.id, status === 'open' ? 'reopened' : over(ticket) ? 'fixed' : 'status', id); await this.tellStatus(ticket); }
     else this.notice(this.team(user.id), 'ticket_over', { ticket: id, name: user.name });
-    if (!dev) await this.tellTeam(`Ticket ${ticket.id} closed by ${user.name}`, ticket.messages[0].text, user.id);
+    if (!dev) await this.tellTeam((t) => [t`Ticket ${ticket.id} closed by ${user.name}`, ticket.messages[0].text], user.id);
     return {};
   }
   tellStatus(ticket) { this.notice(ticket.userId, 'ticket_status', { ticket: ticket.id, status: ticket.status }); const w = words[ticket.lang]; return this.tell(ticket.userId, `Ticket ${ticket.id}: ${w.names[ticket.status]}`, `${w.changed[ticket.status]}\n\n${w.signOff}`, ticket.lang); }
@@ -204,7 +206,7 @@ export class Support {
     this.save();
     this.ctx.devs?.note(user.id, 'escalate', id);
     this.notice(this.ctx.managers.operatorId(), 'ticket_escalated', { ticket: id, name });
-    const told = await this.tellDev(`Ticket ${ticket.id} needs you`, `**${name}** passed it on: ${why}\n\n**The ticket:** ${ticket.messages[0].text}`);
+    const told = await this.tellDev((t) => [t`Ticket ${ticket.id} needs you`, t`**${name}** passed it on: ${why}\n\n**The ticket:** ${ticket.messages[0].text}`]);
     await this.tellStatus(ticket);
     return { told };
   }
@@ -280,7 +282,7 @@ export class Support {
     this.save();
     this.ctx.devs?.note(user.id, 'ask', guild.name);
     this.notice(guild.ownerId, 'access_asked', { name: guild.name, guild: guild.id });
-    const lang = this.data.tickets.findLast((x) => x.guildId === guild.id)?.lang ?? 'en';
+    const lang = this.data.tickets.findLast((x) => x.guildId === guild.id)?.lang ?? langOfUser(guild.ownerId, guild);
     const w = words[lang];
     return { told: await this.tell(guild.ownerId, w.ask(guild.name, this.nameOf(user)), `${w.askText(why)}\n\n${w.signIn}`, lang) };
   }
@@ -293,7 +295,8 @@ export class Support {
     this.data.access[guild.id] = { ...now, status: 'on', by: by.name, answeredAt: Date.now(), until: Date.now() + days * DAY };
     this.save();
     this.notice(now.askedBy ?? this.ctx.managers.operatorId(), 'access_yes', { name: guild.name });
-    await this.tellDev(`You can open ${guild.name}`, `${by.name} allowed it for ${days} ${days === 1 ? 'day' : 'days'}.\n${this.backupsOf(guild).own ? 'They made a backup.' : '**They did not make a backup.** Ask them for one before you change anything.'}`, now.askedBy);
+    const own = this.backupsOf(guild).own;
+    await this.tellDev((t) => [t`You can open ${guild.name}`, `${days === 1 ? t`${by.name} allowed it for one day.\n${''}` : t`${by.name} allowed it for ${days} days.\n${''}`}${own ? t`They made a backup.` : t`**They did not make a backup.** Ask them for one before you change anything.`}`], now.askedBy);
   }
   async refuse(guild, by) {
     const now = this.record(guild.id);
@@ -301,14 +304,14 @@ export class Support {
     this.data.access[guild.id] = { ...now, status: 'refused', by: by.name, answeredAt: Date.now() };
     this.save();
     this.notice(now.askedBy ?? this.ctx.managers.operatorId(), 'access_no', { name: guild.name });
-    await this.tellDev(`${guild.name} said no`, `${by.name} refused the request. You can ask again in a day.`, now.askedBy);
+    await this.tellDev((t) => [t`${guild.name} said no`, t`${by.name} refused the request. You can ask again in a day.`], now.askedBy);
   }
   async end(guild, by) {
     const now = this.record(guild.id);
     if (!['on', 'asked'].includes(now?.status)) return;
     this.data.access[guild.id] = { ...now, status: 'ended', until: Date.now(), endedBy: by.name };
     this.save();
-    if (!by.support) await this.tellDev(`Your access to ${guild.name} ended`, `${by.name} ended it.`, now.askedBy);
+    if (!by.support) await this.tellDev((t) => [t`Your access to ${guild.name} ended`, t`${by.name} ended it.`], now.askedBy);
   }
   // Someone who is no longer a dev, or may no longer open servers, leaves them all at once.
   endFor(userId) {

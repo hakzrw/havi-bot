@@ -1,5 +1,6 @@
 // Groups of roles, such as staff or moderators, so that access can be given to all of them at once.
 import { OverwriteType, PermissionFlagsBits as P, PermissionsBitField } from 'discord.js';
+import { inGuild } from './lang.js';
 import { UserError } from './names.js';
 import { GROUPS, pick } from './templates.js';
 
@@ -39,10 +40,10 @@ export async function defaultRoles(guild, { groups, lang }, { settings, by }) {
   for (const [key, g] of Object.entries(GROUPS)) {
     if (!groups.includes(key) || now[key].length) continue;
     const name = key === 'owner' && owner?.trim() ? owner.trim().slice(0, 100) : pick(g.name, lang);
-    const role = await guild.roles.create({ name, colors: { primaryColor: g.color }, hoist: key !== 'member', permissions: g.permissions, reason: `Default roles added by ${by.name}` });
+    const role = await guild.roles.create({ name, colors: { primaryColor: g.color }, hoist: key !== 'member', permissions: g.permissions, reason: inGuild(guild)`Default roles added by ${by.name}` });
     saveGroup(guild, { group: key, roleIds: [role.id] }, { settings });
     made += 1;
-    if (key === 'owner') given = await guild.fetchOwner().then((m) => m.roles.add(role, 'The role of the server owner')).then(() => true, (e) => { console.error('Could not give the owner role:', e.message); return false; });
+    if (key === 'owner') given = await guild.fetchOwner().then((m) => m.roles.add(role, inGuild(guild)`The role of the server owner`)).then(() => true, (e) => { console.error('Could not give the owner role:', e.message); return false; });
   }
   return { made, given };
 }

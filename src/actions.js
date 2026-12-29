@@ -7,11 +7,12 @@ import { announcement, applyNames, createChannel, layout, lockChannel, makeTempo
 import { clearMessages, findMembers, moderate, setAutomod, setLogChannel } from './moderation.js';
 import { checkStyle, formatName, parseName, placeOf, UserError } from './names.js';
 import { postTiktok, saveTiktok } from './tiktok.js';
+import { inGuild, langOfGuild, langOfUser, teller } from './lang.js';
 import { TEMPLATES } from './templates.js';
 import { secure, setGuard, setLevel, setPause } from './protect.js';
 
 export const TYPE_NAMES = Object.fromEntries(Object.entries(TYPES).map(([k, v]) => [v, k]));
-const REASON = 'Requested in the Havi dashboard';
+const REASON = (guild) => inGuild(guild)`Requested in the Havi dashboard`;
 const MAX_TIMER = 366 * 24 * 3_600_000;
 
 const text = (value, max) => {
@@ -48,6 +49,11 @@ function extras(guild, type, body) {
   return out;
 }
 
+// A server built in French also gets Havi's messages in French, unless someone chose otherwise.
+function rememberLang(guild, lang, settings) {
+  if (!['en', 'fr'].includes(lang) || settings.data[guild.id]?.lang || langOfGuild(guild) === lang) return;
+  settings.data[guild.id] = { ...settings.data[guild.id], lang }; settings.save();
+}
 const ownerOnly = (guild, by) => { if (by.id !== guild.ownerId) throw new UserError('Only the owner of the server can do that.', 'only_owner'); };
 
 export const actions = {
@@ -59,11 +65,11 @@ export const actions = {
     const roles = body.private === true && body.roleIds?.length ? findRoles(guild, body.roleIds) : [];
     const channel = await createChannel(guild, {
       emoji: text(body.emoji, 50), name: text(body.name, 100), topic: text(body.topic, 1024).trim(),
-      category: findCategory(guild, body.categoryId), isPrivate: body.private === true, type: TYPES[type], reason: REASON, style: styleOf(guild, settings), extra: extras(guild, TYPES[type], body),
+      category: findCategory(guild, body.categoryId), isPrivate: body.private === true, type: TYPES[type], reason: REASON(guild), style: styleOf(guild, settings), extra: extras(guild, TYPES[type], body),
     });
-    if (roles.length) await channel.permissionOverwrites.set(planAccess(channel, 'private', roles), REASON);
+    if (roles.length) await channel.permissionOverwrites.set(planAccess(channel, 'private', roles), REASON(guild));
     if (expiresAt) await startTimer(channel, store, expiresAt, body.ending === 'delete' ? 'delete' : 'lock');
-    if (body.renames) await applyNames(guild, styleOf(guild, settings), body.renames, REASON);
+    if (body.renames) await applyNames(guild, styleOf(guild, settings), body.renames, REASON(guild));
     return { channelId: channel.id, name: channel.name };
   },
   async edit(guild, body, { settings }) {
@@ -82,16 +88,16 @@ export const actions = {
     if (!VOICE.has(channel.type) && topic !== (channel.topic ?? '')) changes.topic = topic;
     if (moved) Object.assign(changes, { parent, lockPermissions: false });
     // One request for everything, because Discord limits how often a channel can change.
-    if (Object.keys(changes).length) await channel.edit({ ...changes, reason: REASON });
-    if (body.renames) await applyNames(guild, style, body.renames, REASON);
+    if (Object.keys(changes).length) await channel.edit({ ...changes, reason: REASON(guild) });
+    if (body.renames) await applyNames(guild, style, body.renames, REASON(guild));
   },
   lock: (guild, body) => lockChannel(findChannel(guild, body.channelId)),
   unlock: (guild, body) => unlockChannel(findChannel(guild, body.channelId)),
   async delete(guild, body, { store, settings }) {
     const channel = findChannel(guild, body.channelId);
-    await channel.delete(REASON);
+    await channel.delete(REASON(guild));
     store.remove(channel.id);
-    if (body.renames) await applyNames(guild, styleOf(guild, settings), body.renames, REASON);
+    if (body.renames) await applyNames(guild, styleOf(guild, settings), body.renames, REASON(guild));
   },
   async timer(guild, body, { store }) {
     const channel = findChannel(guild, body.channelId);
@@ -102,7 +108,7 @@ export const actions = {
   async category(guild, body) {
     const name = text(body.name, 100).trim();
     if (!name) throw new UserError('Please give the category a name.', 'empty_name');
-    await guild.channels.create({ name, type: ChannelType.GuildCategory, reason: REASON });
+    await guild.channels.create({ name, type: ChannelType.GuildCategory, reason: REASON(guild) });
   },
   async announce(guild, body) {
     const channel = findChannel(guild, body.channelId);
@@ -136,9 +142,15 @@ export const actions = {
   rolesave: (guild, body, { by }) => saveRole(guild, body, by),
   roledelete: (guild, body, { by }) => deleteRole(guild, body, by),
   rolegive: (guild, body, { by }) => giveRole(guild, body, by),
-  template: (guild, body, { by, settings }) => applyTemplate(guild, body, by, styleOf(guild, settings)),
+  template: (guild, body, { by, settings }) => { rememberLang(guild, body.lang, settings); return applyTemplate(guild, body, by, styleOf(guild, settings)); },
+  // The language of what Havi writes in the server. 'auto' follows Discord's own setting.
+  async language(guild, { lang }, { settings }) {
+    if (!['auto', 'en', 'fr'].includes(lang)) throw new UserError('Unknown language.');
+    settings.data[guild.id] = { ...settings.data[guild.id], lang: lang === 'auto' ? undefined : lang };
+    settings.save();
+  },
   // Gives existing channels the server's style, or corrects their symbols.
-  names: (guild, body, { settings }) => applyNames(guild, styleOf(guild, settings), body.renames, REASON, true),
+  names: (guild, body, { settings }) => applyNames(guild, styleOf(guild, settings), body.renames, REASON(guild), true),
   async style(guild, body, { settings }) {
     settings.data[guild.id] = { ...settings.data[guild.id], style: checkStyle(body.style) };
     settings.save();
@@ -162,11 +174,12 @@ export const actions = {
     if (ctx.backups.running(guild.id)) throw new UserError('I am already working on this server.', 'busy');
     const entry = ctx.backups.add(guild, 'before', ctx.by.name);
     const sent = await guild.client.users.send(ctx.by.id, {
-      content: `You asked me to delete every channel in **${guild.name}** and rebuild it. This file is a backup from just before. To undo the rebuild, open **Backups** in the dashboard and restore it. Messages can't be brought back.`,
+      content: teller(langOfUser(ctx.by.id, guild))`You asked me to delete every channel in **${guild.name}** and rebuild it. This file is a backup from just before. To undo the rebuild, open **Backups** in the dashboard and restore it. Messages can't be brought back.`,
       files: [{ attachment: Buffer.from(JSON.stringify(entry.data)), name: `havi-backup-${new Date().toISOString().slice(0, 10)}.json` }],
     }).then(() => true, (e) => { console.error('Could not send the backup:', e.message); return false; });
     // Without storage the file is the only copy that survives an update.
     if (!sent && ctx.keepsData === false) throw new UserError("I couldn't send you the backup by direct message, so I didn't delete anything.", 'no_copy');
+    rememberLang(guild, body.lang, ctx.settings);
     ctx.backups.start(guild, 'rebuild', (job) => rebuild(guild, body, ctx, ctx.by, job));
   },
   // The answer to a request from Havi support. The dashboard never lets support call these.

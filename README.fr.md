@@ -15,7 +15,7 @@ Gérer un serveur devrait ressembler à une fête, pas à une déclaration d'imp
 - 🔔 **Il te fait signe** quand il se passe quelque chose, et annonce tes nouveaux TikTok.
 - 🌊 **Il a du style.** Oui, c'est bien un phare dans la tempête.
 
-Il parle français et anglais, et il tient dans ta poche : la version téléphone est faite pour les pouces. 👍
+Il parle français ou anglais, une langue à la fois, et il tient dans ta poche : la version téléphone est faite pour les pouces. 👍
 
 ## Tu veux Havi sur ton serveur ?
 

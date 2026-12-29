@@ -22,7 +22,7 @@ const base = (name, description, permission) => new SlashCommandBuilder()
   .setDefaultMemberPermissions(permission)
   .setContexts(InteractionContextType.Guild);
 
-export const commands = [
+const built = [
   // Everyone may use this one.
   new SlashCommandBuilder().setName('new').setDescription("See what Havi can do and what's new").setContexts(InteractionContextType.Guild),
   base('dashboard', 'Get a private link to set up and manage this server', P.Administrator),
@@ -80,3 +80,30 @@ export const commands = [
     .addUserOption((o) => o.setName('member').setDescription('Only from this person')),
   base('cases', 'See the moderation history of a member', P.ModerateMembers).addUserOption(userOpt),
 ];
+
+// Discord shows these to people who use it in French. The commands keep one name, so everyone can explain them to each other.
+export const FRENCH = {
+  'Channel name, such as movie night': 'Nom du salon, comme soirée film', 'One standard emoji. Leave it out and I pick one that fits the name': 'Un emoji standard. Sans réponse, j\'en choisis un qui va avec le nom',
+  'Short description shown at the top': 'Courte description affichée en haut', 'Category to put it in': 'Catégorie où le mettre', 'Hide it from everyone except you and admins': 'Le cacher à tout le monde, sauf toi et les admins', 'Which channel': 'Quel salon',
+  'How many hours it stays open': 'Combien d\'heures il reste ouvert', 'What happens at the end. Lock if you leave this out': 'Ce qui se passe à la fin. Verrouillé si tu ne choisis rien', 'Lock it and keep the messages': 'Le verrouiller et garder les messages', 'Delete it and its messages': 'Le supprimer avec ses messages',
+  'Who. You can also paste a user ID': 'Qui. Tu peux aussi coller un identifiant', 'Why. The person sees this': 'Pourquoi. La personne le voit',
+  "See what Havi can do and what's new": 'Voir ce que Havi sait faire et les nouveautés', 'Get a private link to set up and manage this server': 'Recevoir un lien privé pour configurer et gérer ce serveur',
+  'Create and manage channels': 'Créer et gérer les salons', 'Create a channel': 'Créer un salon', 'Text if you leave this out': 'Textuel si tu ne choisis rien', Text: 'Textuel', Voice: 'Vocal', Announcement: 'Annonces', Forum: 'Forum', Stage: 'Conférence',
+  'Rename a channel': 'Renommer un salon', 'New emoji. Leave out to keep the current one': 'Nouvel emoji. Sans réponse, l\'actuel reste', 'Change the description of a channel': 'Changer la description d\'un salon', 'Move a channel to another category': 'Déplacer un salon dans une autre catégorie',
+  'Stop members from posting in a channel': 'Empêcher les membres d\'écrire dans un salon', 'Let members post in a channel again': 'Laisser de nouveau les membres écrire dans un salon', 'Delete a channel, after asking you to confirm': 'Supprimer un salon, après ta confirmation',
+  'Channels that close by themselves': 'Des salons qui se ferment tout seuls', 'Create a text channel that closes after a while': 'Créer un salon textuel qui se ferme après un moment', 'Make an existing channel temporary, or change its timer': 'Rendre un salon existant temporaire, ou changer son minuteur', 'Cancel the timer so the channel stays open': 'Annuler le minuteur pour que le salon reste ouvert',
+  'Create categories': 'Créer des catégories', 'Create a category': 'Créer une catégorie', 'Category name': 'Nom de la catégorie',
+  'Write an announcement and post it as the bot': 'Écrire une annonce et la publier au nom du bot', 'Who to notify. Nobody if you leave this out': 'Qui notifier. Personne si tu ne choisis rien', Nobody: 'Personne', '@everyone': '@everyone', '@here': '@here',
+  'Warn a member': 'Avertir un membre', 'Stop a member from talking for a while': 'Empêcher un membre d\'écrire pendant un moment', 'How long, in minutes': 'Combien de temps, en minutes', 'End a timeout early': 'Mettre fin plus tôt à une exclusion', 'Remove a member. They can come back with an invite': 'Retirer un membre. Il peut revenir avec une invitation',
+  'Ban someone': 'Bannir quelqu\'un', 'Also delete their messages from the last hours': 'Supprimer aussi ses messages des dernières heures', 'Lift a ban': 'Lever un bannissement', 'Delete recent messages in this channel': 'Supprimer les messages récents de ce salon', 'How many, up to 100': 'Combien, jusqu\'à 100', 'Only from this person': 'Seulement ceux de cette personne', 'See the moderation history of a member': 'Voir l\'historique de modération d\'un membre',
+};
+const OPTIONS = { name: 'nom', emoji: 'emoji', topic: 'sujet', category: 'catégorie', private: 'privé', channel: 'salon', hours: 'heures', ending: 'fin', member: 'membre', reason: 'raison', type: 'type', ping: 'notifier', minutes: 'minutes', delete_hours: 'heures_supprimées', amount: 'nombre' };
+const SUBCOMMAND = 1;
+const localize = (x) => ({
+  ...x, description_localizations: { fr: FRENCH[x.description] },
+  ...(x.type > SUBCOMMAND && OPTIONS[x.name] ? { name_localizations: { fr: OPTIONS[x.name] } } : {}),
+  ...(x.choices ? { choices: x.choices.map((c) => ({ ...c, name_localizations: { fr: FRENCH[c.name] } })) } : {}),
+  ...(x.options ? { options: x.options.map(localize) } : {}),
+});
+// The top level has type 1 too, so its name never changes.
+export const commands = built.map((c) => ({ toJSON: () => localize(c.toJSON()) }));

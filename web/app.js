@@ -8,7 +8,7 @@ import { CHANNEL_PERMS, GROUPS, pick as word, PRESETS, ROLE_PERMS, TEMPLATES } f
 import { EN as EN2, FR as FR2 } from '/text.js';
 
 const EN = {
-  upHost: 'Havi runs online. New versions install themselves.', noVolume: 'Havi has no storage yet, so it forgets its settings, history and timers at every update. In Railway, add a volume to the havi-bot service.', signOut: 'Sign out on all devices', signTitle: 'Sign-in',signText: 'To sign in, use /dashboard in a server you own or manage, or write dashboard to Havi. Each person sees only the servers where they are the owner or an admin.',
+  upHost: 'Havi runs online. New versions install themselves.', noVolume: 'Havi has no storage yet, so it forgets its settings, history and timers at every update. In Railway, add a volume to the havi-bot service.', signOut: 'Sign out on all devices', signTitle: 'Sign-in',signText: 'To sign in, use /dashboard in a server you own or manage, or write "dashboard" to Havi. Each person sees only the servers where they are the owner or an admin.',
   upTitle: 'Updates', upText: 'Havi looks for a new version every 5 minutes, installs it and restarts by itself. Your token and data stay as they are.', upOff: 'Automatic updates aren\'t set up in this copy.', upCheck: 'Check now', upNone: 'You have the latest version.', upYes: 'Version {v} is being installed. This page reconnects by itself.', version: 'Version', e_update: 'Couldn\'t check for updates. Try again later.',
   g_protect: 'Protect', moderation: 'Moderation', automod: 'AutoMod', settings: 'Settings', hidden: 'Hidden from the bot', giveAccess: 'Give the bot full access', accessText: 'The bot needs the Administrator permission to see hidden channels and do everything on this page. The button opens Discord, where you approve it.',
   findTitle: 'Find a member', findHelp: 'Type the start of a name, or paste a user ID.', find: 'Find', noMember: 'Nobody found.', a_warn: 'Warn', a_timeout: 'Timeout', a_untimeout: 'End timeout', a_kick: 'Kick', a_ban: 'Ban', a_unban: 'Unban', reason: 'Reason (the person sees it)', minutes: 'How long', m10: '10 minutes', h1: '1 hour', d1: '1 day', d7: '1 week', wipe: 'Also delete their messages', w0: 'No', w1: 'From the last hour', w24: 'From the last day', w168: 'From the last week',
@@ -18,7 +18,7 @@ const EN = {
   e_owner: 'Nobody can do that to the server owner.', e_self: 'That isn\'t possible for you or the bot.', e_not_member: 'That person isn\'t in the server.', e_bot_outranked: 'The bot can\'t do that to this person. They may be an admin, or their role is above the bot\'s. In Server Settings, Roles, drag the bot\'s role higher.', e_bad_minutes: 'A timeout lasts from 1 minute to 28 days.', e_no_words: 'Add at least one word first.', e_automod_taken: 'Another rule already does this, and Discord allows only one.', e_bad_key: 'Anthropic didn\'t accept that key.', e_key_check: 'Couldn\'t reach Anthropic to check the key. Try again.',
   home: 'Home', hello: 'Hello', g_channels: 'Channels', g_talk: 'Messages', allChannels: 'All channels', online: 'is online', ping: 'Ping', status: 'Server status', allGood: 'Everything is ready', allGoodText: 'The bot has every permission it needs.', notGood: 'Some permissions are missing', open: 'Open',
   statMembers: 'Members', statChannels: 'Channels', statTimers: 'Timers running', statLocked: 'Locked channels', quick: 'Quick actions', writeNews: 'Write an announcement', next: 'Closing soon', search: 'Page, action or channel', nothing: 'Nothing found.', dark: 'Dark theme', light: 'Light theme',
-  channels: 'Channels', temp: 'Temporary', announce: 'Announce', members: 'members', newChannel: 'New channel', newCategory: 'New category',
+  channels: 'Channels', temp: 'Temporary', announce: 'Announcements', members: 'members', newChannel: 'New channel', newCategory: 'New category',
   noCategory: 'Without a category', emptyCategory: 'No channels here yet.', edit: 'Edit', lock: 'Lock', unlock: 'Unlock', del: 'Delete', cancel: 'Cancel', save: 'Save', create: 'Create',
   locked: 'Locked', private: 'Private', voice: 'Voice', announcement: 'Announcement', text: 'Text', name: 'Name', emoji: 'Emoji', type: 'Type', category: 'Category', topic: 'Topic (optional)',
   isPrivate: 'Private: only the people you choose can see it', result: 'It will be named', editChannel: 'Edit channel', deleteTitle: 'Delete this channel?',
@@ -32,15 +32,15 @@ const EN = {
   e_rate_limit: 'Discord only allows a couple of changes per channel every 10 minutes. Try again in {n} min.', e_bot_permission: 'Discord says the bot doesn\'t have permission for that.', e_rejected: 'Discord didn\'t accept that.', e_unknown: 'Something went wrong. The details are in the bot window.', e_invalid: 'That didn\'t work.',
 };
 const FR = {
-  upHost: 'Havi tourne en ligne. Les nouvelles versions s\'installent toutes seules.', noVolume: 'Havi n\'a pas encore de stockage, donc il oublie ses réglages, son historique et ses minuteurs à chaque mise à jour. Dans Railway, ajoute un volume au service havi-bot.', signOut: 'Se déconnecter partout', signTitle: 'Connexion', signText: 'Pour te connecter, utilise /dashboard sur un serveur que tu possèdes ou gères, ou écris dashboard à Havi. Chacun ne voit que les serveurs dont il est propriétaire ou admin.',
-  upTitle: 'Mises à jour', upText: 'Havi cherche une nouvelle version toutes les 5 minutes, l\'installe et redémarre tout seul. Ton token et tes données ne changent pas.', upOff: 'Les mises à jour automatiques ne sont pas configurées dans cette copie.', upCheck: 'Vérifier maintenant', upNone: 'Tu as la dernière version.', upYes: 'La version {v} s\'installe. Cette page se reconnecte toute seule.', version: 'Version', e_update: 'Impossible de vérifier les mises à jour. Réessaie plus tard.',
+  upHost: 'Havi tourne en ligne. Les nouvelles versions s\'installent toutes seules.', noVolume: 'Havi n\'a pas encore de stockage, donc il oublie ses réglages, son historique et ses minuteurs à chaque mise à jour. Dans Railway, ajoute un espace de stockage (« Volume ») au service havi-bot.', signOut: 'Se déconnecter partout', signTitle: 'Connexion', signText: 'Pour te connecter, utilise /dashboard sur un serveur que tu possèdes ou gères, ou écris « tableau de bord » à Havi. Chacun ne voit que les serveurs dont il est propriétaire ou admin.',
+  upTitle: 'Mises à jour', upText: 'Havi cherche une nouvelle version toutes les 5 minutes, l\'installe et redémarre tout seul. Ton jeton et tes données ne changent pas.', upOff: 'Les mises à jour automatiques ne sont pas configurées dans cette copie.', upCheck: 'Vérifier maintenant', upNone: 'Tu as la dernière version.', upYes: 'La version {v} s\'installe. Cette page se reconnecte toute seule.', version: 'Version', e_update: 'Impossible de vérifier les mises à jour. Réessaie plus tard.',
   g_protect: 'Protection', moderation: 'Modération', automod: 'AutoMod', settings: 'Réglages', hidden: 'Caché au bot', giveAccess: 'Donner l\'accès complet au bot', accessText: 'Le bot a besoin de la permission Administrateur pour voir les salons cachés et tout faire sur cette page. Le bouton ouvre Discord, où tu l\'autorises.',
   findTitle: 'Trouver un membre', findHelp: 'Tape le début d\'un nom ou colle un identifiant.', find: 'Chercher', noMember: 'Personne trouvé.', a_warn: 'Avertir', a_timeout: 'Exclure temporairement', a_untimeout: 'Lever l\'exclusion', a_kick: 'Expulser', a_ban: 'Bannir', a_unban: 'Débannir', reason: 'Raison (la personne la voit)', minutes: 'Durée', m10: '10 minutes', h1: '1 heure', d1: '1 jour', d7: '1 semaine', wipe: 'Supprimer aussi ses messages', w0: 'Non', w1: 'De la dernière heure', w24: 'Du dernier jour', w168: 'De la dernière semaine',
   history: 'Historique', noCases: 'Aucun avertissement ni sanction pour le moment.', by: 'par', notTold: 'C\'est fait, mais le bot n\'a pas pu lui envoyer de message privé.', timedOut: 'Exclu temporairement', banId: 'Bannir par identifiant',
-  amHelp: 'Ces filtres bloquent les messages avant que quelqu\'un les voie. Ils tournent dans Discord, donc ils marchent même quand le bot est éteint. Les admins ne sont jamais bloqués.', f_invites: 'Invitations vers d\'autres serveurs', f_words: 'Tes mots interdits', f_profanity: 'Grossièretés, contenu sexuel et insultes', f_spam: 'Spam', f_mentions: 'Messages qui mentionnent plus de 8 personnes', turnOn: 'Activer', turnOff: 'Désactiver', on: 'Activé', off: 'Désactivé', taken: 'Géré par une autre règle', wordsHelp: 'Un mot par ligne. Utilise *mot* pour le bloquer aussi à l\'intérieur d\'autres mots.', otherRules: 'Règles de Discord ou d\'autres bots', amNone: 'Le bot ne peut pas encore gérer AutoMod. Donne-lui d\'abord l\'accès complet.',
-  logTitle: 'Salon de logs', logHelp: 'Le bot y écrit chaque sanction et alerte AutoMod. Choisis un salon privé.', logNone: 'Aucun salon de logs', dmTitle: 'Contrôler le serveur par message privé', dmText: 'Fais un clic droit sur le bot dans ton serveur, choisis Message, puis écris aide. Il obéit au propriétaire et aux admins, chacun pour ses serveurs.', aiTitle: 'Assistant IA en message privé', aiText: 'Avec une clé API Anthropic, tu peux écrire au bot normalement. Il fait les changements pour toi et t\'aide à résoudre des problèmes. Anthropic facture l\'utilisation sur ton compte et reçoit ce que tu écris, avec les infos du serveur utiles à la réponse, comme les noms des salons et les sanctions.', aiKey: 'Clé API', aiSpend: 'Créer une clé et fixer une limite de dépenses', aiOn: 'L\'assistant IA est activé.', aiRemove: 'Désactiver et retirer la clé',
+  amHelp: 'Ces filtres bloquent les messages avant que quelqu\'un les voie. Ils tournent dans Discord, donc ils marchent même quand le bot est éteint. Les admins ne sont jamais bloqués.', f_invites: 'Invitations vers d\'autres serveurs', f_words: 'Tes mots interdits', f_profanity: 'Grossièretés, contenu sexuel et insultes', f_spam: 'Messages indésirables', f_mentions: 'Messages qui mentionnent plus de 8 personnes', turnOn: 'Activer', turnOff: 'Désactiver', on: 'Activé', off: 'Désactivé', taken: 'Géré par une autre règle', wordsHelp: 'Un mot par ligne. Utilise *mot* pour le bloquer aussi à l\'intérieur d\'autres mots.', otherRules: 'Règles de Discord ou d\'autres bots', amNone: 'Le bot ne peut pas encore gérer AutoMod. Donne-lui d\'abord l\'accès complet.',
+  logTitle: 'Salon du journal', logHelp: 'Le bot y écrit chaque sanction et alerte AutoMod. Choisis un salon privé.', logNone: 'Pas de journal', dmTitle: 'Contrôler le serveur par message privé', dmText: 'Fais un clic droit sur le bot dans ton serveur, choisis Message, puis écris aide. Il obéit au propriétaire et aux admins, chacun pour ses serveurs.', aiTitle: 'Assistant IA en message privé', aiText: 'Avec une clé API Anthropic, tu peux écrire au bot normalement. Il fait les changements pour toi et t\'aide à résoudre des problèmes. Anthropic facture l\'utilisation sur ton compte et reçoit ce que tu écris, avec les infos du serveur utiles à la réponse, comme les noms des salons et les sanctions.', aiKey: 'Clé API', aiSpend: 'Créer une clé et fixer une limite de dépenses', aiOn: 'L\'assistant IA est activé.', aiRemove: 'Désactiver et retirer la clé',
   e_owner: 'Personne ne peut faire ça au propriétaire du serveur.', e_self: 'Ce n\'est pas possible pour toi ni pour le bot.', e_not_member: 'Cette personne n\'est pas sur le serveur.', e_bot_outranked: 'Le bot ne peut pas faire ça à cette personne. Elle est peut-être admin, ou son rôle est au-dessus de celui du bot. Dans Paramètres du serveur, Rôles, monte le rôle du bot.', e_bad_minutes: 'Une exclusion dure de 1 minute à 28 jours.', e_no_words: 'Ajoute d\'abord au moins un mot.', e_automod_taken: 'Une autre règle le fait déjà, et Discord n\'en permet qu\'une.', e_bad_key: 'Anthropic n\'a pas accepté cette clé.', e_key_check: 'Impossible de joindre Anthropic pour vérifier la clé. Réessaie.',
-  home: 'Accueil', hello: 'Bonjour', g_channels: 'Salons', g_talk: 'Messages', allChannels: 'Tous les salons', online: 'est en ligne', ping: 'Ping', status: 'État du serveur', allGood: 'Tout est prêt', allGoodText: 'Le bot a toutes les permissions nécessaires.', notGood: 'Il manque des permissions', open: 'Ouvrir',
+  home: 'Accueil', hello: 'Bonjour', g_channels: 'Salons', g_talk: 'Messages', allChannels: 'Tous les salons', online: 'est en ligne', ping: 'Latence', status: 'État du serveur', allGood: 'Tout est prêt', allGoodText: 'Le bot a toutes les permissions nécessaires.', notGood: 'Il manque des permissions', open: 'Ouvrir',
   statMembers: 'Membres', statChannels: 'Salons', statTimers: 'Minuteurs actifs', statLocked: 'Salons verrouillés', quick: 'Actions rapides', writeNews: 'Écrire une annonce', next: 'Bientôt fermés', search: 'Page, action ou salon', nothing: 'Aucun résultat.', dark: 'Thème sombre', light: 'Thème clair',
   channels: 'Salons', temp: 'Temporaires', announce: 'Annonces', members: 'membres', newChannel: 'Nouveau salon', newCategory: 'Nouvelle catégorie',
   noCategory: 'Sans catégorie', emptyCategory: 'Aucun salon ici pour le moment.', edit: 'Modifier', lock: 'Verrouiller', unlock: 'Déverrouiller', del: 'Supprimer', cancel: 'Annuler', save: 'Enregistrer', create: 'Créer',
@@ -50,7 +50,7 @@ const FR = {
   until: 'Ouvert jusqu\'au', ending: 'À la fin', endLock: 'Le verrouiller et garder les messages', endDelete: 'Le supprimer avec ses messages', keep: 'Retirer le minuteur', makeTemp: 'Rendre temporaire', changeTimer: 'Changer le minuteur', useExisting: 'Utiliser un salon existant', whichChannel: 'Salon', oldToo: 'Tous les messages de ce salon seront supprimés à ce moment-là, même les anciens.', timerNote: 'Havi publie l\'heure de fermeture dans le salon. Tu peux annuler le minuteur jusque-là.', willLock: 'Verrouillage', willDelete: 'Suppression',
   postIn: 'Publier dans', message: 'Message', placeholder: '# Titre\n\nTon message', notify: 'Notifier', nobody: 'Personne', everyone: '@everyone', here: '@here (en ligne)', post: 'Publier', postPing: 'Publier et notifier', preview: 'Aperçu', noPost: 'Le bot ne peut encore écrire dans aucun salon textuel.',
   quiet: 'Personne ne sera notifié, même si ton texte les mentionne. Pour notifier, choisis-le dans Notifier.',
-  done: 'C\'est fait.', posted: 'Annonce publiée.', notIn: 'Le bot n\'est encore dans aucun serveur', notInText: 'Ajoute-le, puis reviens sur cette page.', add: 'Ajouter à mon serveur', offline: 'Le bot est éteint. Relance-le et cette page se reconnectera.', session: 'Cette page a été ouverte sans son lien privé. Utilise le lien affiché dans la fenêtre du bot.',
+  done: 'C\'est fait.', posted: 'C\'est publié.', notIn: 'Le bot n\'est encore dans aucun serveur', notInText: 'Ajoute-le, puis reviens sur cette page.', add: 'Ajouter à mon serveur', offline: 'Le bot est éteint. Relance-le et cette page se reconnectera.', session: 'Cette page a été ouverte sans son lien privé. Utilise le lien affiché dans la fenêtre du bot.',
   loading: 'Chargement…',
   e_custom_emoji: 'Discord n\'accepte pas les emojis personnalisés dans les noms de salon. Choisis un emoji standard.', e_one_emoji: 'Choisis un seul emoji.', e_empty_name: 'Donne-lui un nom avec des lettres ou des chiffres.', e_long_name: 'Ce nom est trop long.', e_long_text: 'Ce texte est trop long.', e_empty_text: 'Écris d\'abord un message.', e_voice_lock: 'Un salon vocal ne peut être que supprimé à la fin.', e_no_access: 'Havi ne peut pas gérer ce salon. Donne d\'abord l\'accès à son rôle.', e_needed_channel: 'Discord a besoin de ce salon pour ton serveur Communauté, il ne peut donc pas être supprimé.', e_bad_time: 'Choisis une heure de fermeture à venir, dans l\'année.', e_gone: 'Ça n\'existe plus. La page a été actualisée.',
   e_rate_limit: 'Discord limite les modifications à quelques-unes par salon toutes les 10 minutes. Réessaie dans {n} min.', e_bot_permission: 'Discord indique que le bot n\'a pas la permission de faire ça.', e_rejected: 'Discord a refusé.', e_unknown: 'Un problème est survenu. Les détails sont dans la fenêtre du bot.', e_invalid: 'Ça n\'a pas marché.',
@@ -61,7 +61,8 @@ Object.assign(EN, EN2); Object.assign(FR, FR2);
 let lang = localStorage.lang ?? (navigator.language.startsWith('fr') ? 'fr' : 'en');
 let view = 'home';
 let state = null; let shown = ''; let problem = null; let guildId = localStorage.guild;
-const t = (k) => (lang === 'fr' ? FR : EN)[k] ?? k;
+// French puts a space before these signs, and a line must not break there.
+const t = (k) => (lang === 'fr' ? (FR[k] ?? k).replace(/ (?=[?!:;»])|(?<=«) /g, '\u00a0') : EN[k] ?? k);
 const $ = (id) => document.getElementById(id);
 const guild = () => state.guilds.find((g) => g.id === state.selected);
 const isVoice = (type) => type === 'voice' || type === 'stage';
@@ -84,6 +85,7 @@ const ICONS = {
   tickets: 'M4 7h16v3.500a1.500 1.500 0 000 3V17H4v-3.500a1.500 1.500 0 000-3zM14 7v10', servers: 'M4 5h16v6H4zM4 13h16v6H4zM8 8v.010M8 16v.010', devs: 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M18 8v6M15 11h6', chat: 'M4 5h12v9H9l-3 3v-3H4zM18 9h2v9h-2v3l-3-3h-4v-2', bell: 'M6 16v-5a6 6 0 0112 0v5l1.500 2h-15zM10 20.500h4', updates: 'M12 7v5l3.500 2M4.500 9A8 8 0 1112 20a8 8 0 01-7.500-5M4 4v5h5', me: 'M12 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM5 20c.5-4 3.500-6 7-6s6.500 2 7 6', errors: 'M12 4l9 16H3zM12 10v4M12 17v.010',
   close: 'M6 6l12 12M18 6L6 18',
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', channels: 'M5 9h15M4 15h15M10 4L8 20M16 4l-2 16', temp: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', announce: 'M4 10v4h3l9 5V5l-9 5zM19 9a4 4 0 010 6',
+  social: 'M6 14a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM17 8a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM17 21a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM8.300 10.500l6.500-3.800M8.300 12.700l6.500 4.600',
   search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5', plus: 'M12 5v14M5 12h14', setups: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', roles: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.500a3 3 0 010 5M18 14a6 6 0 013 5', guard: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4', moderation: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z', backups: 'M4 12a8 8 0 108-8 8 8 0 00-6 2.700M4 4v4h4M12 8v4l3 2', automod: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9l3 3-3 3-3-3z', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', dark: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z', light: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',
 };
 function icon(name) {
@@ -136,7 +138,7 @@ async function post(url, body) {
   if (!res.ok) {
     if (data.code === 'gone') await load();
     const base = t(`e_${data.code}`).replace('{n}', data.minutes);
-    throw new Error(data.code === 'rejected' ? `${base} ${data.message}` : base);
+    throw new Error(data.code === 'rejected' && lang === 'en' ? `${base} ${data.message}` : base);
   }
   if (SAFETY.has(view)) await loadSafety();
   if (!/\/(members|backupplan)$/.test(url)) await load();
@@ -179,7 +181,8 @@ function openForm(title, fields, submitLabel, submit, danger = false, message = 
 
 // The server's channels, as the naming functions want them.
 const layout = () => guild().channels.map((c) => ({ id: c.id, name: c.fullName, voice: isVoice(c.type), kind: c.type, parentId: c.parentId }));
-const styleSample = (style) => (isJoined(style) ? [['🎂', 'birthdays', 'first'], ['🎮', 'games', 'middle'], ['🎵', 'music', 'last']].map(([e, n, place]) => formatName(e, n, style, false, place)).join('   ') : formatName('🎂', 'birthdays', style));
+const sample = () => (lang === 'fr' ? 'anniversaires' : 'birthdays');
+const styleSample = (style) => (isJoined(style) ? [['🎂', sample(), 'first'], ['🎮', lang === 'fr' ? 'jeux' : 'games', 'middle'], ['🎵', lang === 'fr' ? 'musique' : 'music', 'last']].map(([e, n, place]) => formatName(e, n, style, false, place)).join('   ') : formatName('🎂', sample(), style));
 const styleSelect = () => {
   const now = guild().style; const own = typeof now === 'object';
   return select('s-style', [...STYLES.map((s) => [s, styleSample(s)]), ...(own ? [['custom', `${t('custom')}: ${styleSample(now)}`]] : [])], own ? 'custom' : now);
@@ -565,7 +568,12 @@ const views = {
         area.value = ''; ping.value = 'none'; show(); toast(t('posted'));
       } catch (err) { error.textContent = err.message; error.hidden = false; } finally { post.disabled = false; }
     } }, h('div', { className: 'two' }, field(t('postIn'), channel), field(t('notify'), ping)), h('div', {}, count, field(t('message'), area)), quiet, error, h('div', { className: 'end' }, post));
-    return [heading(t('announce')), tiktokCard(g, targets), h('div', { className: 'card compose' }, form, h('div', {}, h('p', { className: 'label' }, t('preview')), h('br'), h('div', { className: 'preview' }, h('img', { src: state.bot.avatar, alt: '' }), body)))];
+    return [heading(t('announce')), h('div', { className: 'card compose' }, form, h('div', {}, h('p', { className: 'label' }, t('preview')), h('br'), h('div', { className: 'preview' }, h('img', { src: state.bot.avatar, alt: '' }), body)))];
+  },
+  // One card for each network. Only TikTok for now.
+  social(g) {
+    const targets = g.channels.filter((c) => ['text', 'announcement'].includes(c.type) && c.canPost);
+    return [heading(t('social')), h('p', { className: 'soft' }, t('socialText')), h('br'), targets.length ? tiktokCard(g, targets) : h('div', { className: 'empty' }, t('noPost'))];
   },
 };
 
@@ -576,7 +584,7 @@ function tiktokCard(g, targets) {
   const url = h('input', { id: 'c-filter', type: 'url', required: true, maxLength: 300, placeholder: 'https://www.tiktok.com/...', value: videoText.url, autocomplete: 'off', oninput: (e) => { videoText.url = e.target.value; } });
   const text = h('input', { id: 'm-find', maxLength: 300, value: videoText.text, placeholder: t('tk_textHint'), oninput: (e) => { videoText.text = e.target.value; } });
   const setup = () => {
-    const name = h('input', { id: 'f-account', maxLength: 60, value: account, placeholder: '@name', autocomplete: 'off', spellcheck: false });
+    const name = h('input', { id: 'f-account', maxLength: 60, value: account, placeholder: t('tk_name'), autocomplete: 'off', spellcheck: false });
     const where = select('f-channel', targets.map((c) => [c.id, c.fullName]), channelId); const who = select('f-ping', [['none', t('nobody')], ['everyone', t('everyone')], ['here', t('here')]], ping);
     openForm('TikTok', [field(t('tk_account'), name), field(t('postIn'), where), field(t('notify'), who)], t('save'), () => call('tiktoksave', { account: name.value, channelId: where.value, ping: who.value }));
   };
@@ -624,6 +632,8 @@ Object.assign(views, {
   settings(g) {
     const channel = select('s-log', [['', t('logNone')], ...g.channels.filter((c) => c.type === 'text' && c.canPost).map((c) => [c.id, c.fullName])], g.logChannelId ?? '');
     channel.onchange = () => run(channel, 'logchannel', { channelId: channel.value });
+    const speaks = select('s-lang', [['auto', t('langAuto').replace('{l}', t(g.speaks === 'fr' ? 'langFr' : 'langEn'))], ['en', t('langEn')], ['fr', t('langFr')]], g.lang);
+    speaks.onchange = () => run(speaks, 'language', { lang: speaks.value });
     const key = h('input', { id: 's-key', type: 'password', autocomplete: 'off', required: true, placeholder: 'sk-ant-…' });
     const send = async (value, el) => { el.disabled = true; try { await post('/api/key', { key: value }); toast(t('done')); } catch (e) { toast(e.message); } finally { el.disabled = false; } };
     const save = h('button', { type: 'submit', className: 'main' }, t('save'));
@@ -637,6 +647,7 @@ Object.assign(views, {
       state.online && h('section', { className: 'card' }, h('h2', {}, t('signTitle')), h('p', { className: 'soft' }, t('signText')), h('br'), button(t('signOut'), async () => { try { await post('/api/signout', {}); } finally { location.replace('/login'); } })),
       account.card(),
       h('section', { className: 'card' }, h('h2', {}, t('logTitle')), h('p', { className: 'soft' }, t('logHelp')), h('br'), field(t('logTitle'), channel)),
+      h('section', { className: 'card' }, h('h2', {}, t('langTitle')), h('p', { className: 'soft' }, t('langText')), h('br'), field(t('langTitle'), speaks)),
       h('section', { className: 'card' }, h('h2', {}, t('dmTitle')), h('p', { className: 'soft' }, t('dmText'))),
       h('section', { className: 'card' }, h('h2', {}, t('inviteTitle')), h('p', { className: 'soft' }, t('inviteText')), h('br'), h('a', { className: 'btn', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('inviteTitle'))),
       state.operator && h('section', { className: 'card' }, h('h2', {}, t('aiTitle')), h('p', { className: 'soft' }, t('aiText')), h('br'),
@@ -863,7 +874,7 @@ function showNews() {
 }
 
 function render() {
-  document.documentElement.lang = lang;
+  document.documentElement.lang = lang; document.title = `Havi · ${t('title')}`;
   const dark = localStorage.theme !== 'light';
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   $('theme').replaceChildren(icon(dark ? 'light' : 'dark'));
@@ -881,7 +892,7 @@ function render() {
   if (portal) $('server').replaceChildren(h('img', { className: 'pic', src: '/icon.svg', alt: '' }), h('div', {}, h('b', {}, 'Havi Dev'), h('small', {}, t('myPortal'))));
   else $('server').replaceChildren(g && !g.icon ? h('span', { className: 'pic' }, g.name[0]) : h('img', { className: 'pic', src: pic, alt: '' }),
     h('div', {}, state.guilds.length > 1
-      ? h('select', { id: 'guild', 'aria-label': 'Server', onchange: (e) => choose(e.target.value) }, state.guilds.map((x) => h('option', { value: x.id, selected: x.id === g.id }, x.name)))
+      ? h('select', { id: 'guild', 'aria-label': t('aServer'), onchange: (e) => choose(e.target.value) }, state.guilds.map((x) => h('option', { value: x.id, selected: x.id === g.id }, x.name)))
       : h('b', {}, g?.name ?? state.bot.name), g && h('small', {}, `${g.members} ${t('members')}`)));
   const link = (v, label, n = 0) => h('button', { type: 'button', 'aria-current': v === view ? 'page' : 'false', onclick: () => go(v) }, icon(v), label, n > 0 && h('span', { className: 'badge', 'aria-label': `${n} ${t('s_fresh')}` }, String(n)));
   const helpLinks = state.help ? [link('support', t('support'), state.team ? 0 : state.help.unread), state.team && link('dev', t('myPortal'), state.help.unread)].filter(Boolean) : [];
@@ -891,9 +902,9 @@ function render() {
   else $('nav').replaceChildren(...(g ? [link('home', t('home')), ...helpLinks,
     h('h2', {}, t('g_channels')), link('channels', t('allChannels')), link('temp', t('temp')),
     h('h2', {}, t('g_build')), link('setups', t('setups')), link('roles', t('roles')),
-    h('h2', {}, t('g_talk')), link('announce', t('announce')),
+    h('h2', {}, t('g_talk')), link('announce', t('announce')), link('social', t('social')),
     h('h2', {}, t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('backups', t('backups')), link('settings', t('settings'))] : helpLinks));
-  $('foot').replaceChildren(h('span', { className: 'live' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); }));
+  $('foot').replaceChildren(h('span', { className: 'live' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); tellLang(); }));
   $('where').textContent = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format();
   $('find').hidden = !g || portal;
   alerts.draw();
@@ -942,7 +953,7 @@ function showSearch() {
   if (!state || problem || !guild()) return;
   const q = plain($('search').value.trim());
   found = [
-    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['setups', 'setups'], ['roles', 'roles'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : []), ...(state.help && state.team ? [['dev', 'myPortal'], ['tickets', 's_tickets'], ['chat', 'chat'], ...(state.team.servers ? [['servers', 's_servers']] : []), ...(state.team.status ? [['errors', 'portal_errors']] : []), ...(state.team.boss ? [['devs', 'devs'], ['updates', 'up_title']] : [])] : [])].map(([v, k]) => [icon(v), t(k), () => go(v)]),
+    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['social', 'social'], ['setups', 'setups'], ['roles', 'roles'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : []), ...(state.help && state.team ? [['dev', 'myPortal'], ['tickets', 's_tickets'], ['chat', 'chat'], ...(state.team.servers ? [['servers', 's_servers']] : []), ...(state.team.status ? [['errors', 'portal_errors']] : []), ...(state.team.boss ? [['devs', 'devs'], ['updates', 'up_title']] : [])] : [])].map(([v, k]) => [icon(v), t(k), () => go(v)]),
     ...quickActions().map(([i, label, act]) => [icon(i), label, act]),
     ...(q ? guild().channels.map((c) => [icon('channels'), c.fullName, () => { go('channels'); editDialog(c); }]) : []),
   ].filter(([, label]) => plain(label).includes(q)).slice(0, 12);
@@ -971,5 +982,7 @@ render();
 await load();
 if (view === 'support' && state?.operator && state.help) go('tickets');
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-if (state && zone && state.zone !== zone) post('/api/zone', { zone }).catch(() => {});
+// Havi writes to this person in the language of the page.
+function tellLang() { if (state && !problem && zone) post('/api/zone', { zone, lang }).catch(() => {}); }
+if (state && (state.zone !== zone || state.lang !== lang)) tellLang();
 setInterval(() => { if (!document.hidden && !$('dialog').open) load(); }, 5000);

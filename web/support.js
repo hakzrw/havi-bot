@@ -16,6 +16,10 @@ export function supportPages({ h, t, button, field, select, heading, when, count
   const send = async (what, body) => { const r = await post(`/api/support/${what}`, body); await refresh(); redraw(); return r; };
   const quick = async (el, what, body) => { el.disabled = true; try { await send(what, body); toast(t('done')); } catch (e) { toast(e.message); } finally { el.disabled = false; } };
   const ago = (ms) => { const m = Math.max(0, Math.floor((Date.now() - ms) / 60_000)); return m < 60 ? `${m} min` : m < 2880 ? `${Math.floor(m / 60)} h` : `${Math.floor(m / 1440)} ${t('days')}`; };
+  // The positions Havi starts with are translated. One that someone typed stays as it is.
+  const POSITIONS = { 'Founder, Owner & Dev': 'pos_boss', Dev: 'pos_dev' };
+  const position = (title) => (Object.hasOwn(POSITIONS, title) ? t(POSITIONS[title]) : title);
+  const typed = (value, was) => (value === position(was) ? was : value);
   const kinds = () => ['question', 'problem', 'request'].map((k) => [k, t(`s_${k}`)]);
 
   function newTicket() {
@@ -30,7 +34,7 @@ export function supportPages({ h, t, button, field, select, heading, when, count
     if (x.fresh) post('/api/support/see', { id: x.id }).then(refresh).then(() => { if (!isDialogOpen()) redraw(); }).catch(() => {});
     const text = h('textarea', { id: 'f-text', rows: 4, maxLength: 2000, required: true });
     const dev = data.dev && !x.mine; const boss = state().team?.boss;
-    const talk = h('div', { className: 'talk' }, x.messages.map((m) => h('div', { className: m.auto ? 'said dev auto' : m.dev ? 'said dev' : 'said' }, h('b', {}, m.by), (m.title || m.auto) && h('span', { className: 'tag' }, m.title ?? t('st_auto')), h('small', {}, when(m.at)), h('p', {}, m.text))));
+    const talk = h('div', { className: 'talk' }, x.messages.map((m) => h('div', { className: m.auto ? 'said dev auto' : m.dev ? 'said dev' : 'said' }, h('b', {}, m.by), (m.title || m.auto) && h('span', { className: 'tag' }, m.title ? position(m.title) : t('st_auto')), h('small', {}, when(m.at)), h('p', {}, m.auto ? t('s_auto').replace('{n}', x.id) : m.text))));
     const steps = h('ol', { className: 'steps', 'aria-label': t('st_history') }, x.steps.slice(-6).map((s) => h('li', {}, `${statusName(s.status, x.mine)} · ${when(s.at)}`)));
     const close = () => document.getElementById('dialog').close();
     const set = (status) => async (e) => { const el = e.currentTarget; el.disabled = true; try { await send('status', { id: x.id, status }); close(); toast(t('done')); } catch (err) { toast(err.message); el.disabled = false; } };
@@ -95,14 +99,14 @@ export function supportPages({ h, t, button, field, select, heading, when, count
     const who = h('input', { id: 'f-who', required: true, maxLength: 40, autocomplete: 'off', spellcheck: false });
     const boxes = RIGHTS.map((r) => h('input', { type: 'checkbox', id: `f-${r}`, checked: dev?.can[r] ?? false }));
     const can = () => Object.fromEntries(RIGHTS.map((r, i) => [r, boxes[i].checked]));
-    const shown = h('input', { id: 'f-shown', maxLength: 32, required: true, value: dev?.shown ?? dev?.name ?? '' }); const title = h('input', { id: 'f-title', maxLength: 60, required: true, value: dev?.title ?? 'Dev' });
+    const shown = h('input', { id: 'f-shown', maxLength: 32, required: true, value: dev?.shown ?? dev?.name ?? '' }); const title = h('input', { id: 'f-title', maxLength: 60, required: true, value: position(dev?.title ?? 'Dev') });
     let made;
     openForm(dev ? dev.name : t('devs_add'), [
       dev ? null : field(t('devs_who'), who), dev ? null : h('p', { className: 'soft' }, t('devs_whoHelp')), dev ? field(t('pos_name'), shown) : null, dev ? field(t('pos_title'), title) : null, h('p', {}, t('devs_always')),
       ...RIGHTS.map((r, i) => h('div', {}, h('label', { className: 'check' }, boxes[i], t(`devs_can_${r}`)), h('p', { className: 'soft' }, t(`devs_canText_${r}`)))),
       dev && button(t('devs_reset'), async (e) => { const el = e.currentTarget; el.disabled = true; try { const r = await send('devreset', { id: dev.id, lang: document.documentElement.lang }); document.getElementById('dialog').close(); toast(t(r.told ? 'devs_resetDone' : 'devs_resetQuiet').replace('{n}', r.name)); } catch (err) { toast(err.message); el.disabled = false; } }),
       dev && button(t('devs_remove'), async (e) => { const el = e.currentTarget; el.disabled = true; try { await send('devremove', { id: dev.id }); document.getElementById('dialog').close(); toast(t('devs_removed').replace('{n}', dev.name)); } catch (err) { toast(err.message); el.disabled = false; } }, 'danger'),
-    ].filter(Boolean), t(dev ? 'save' : 'devs_addDo'), async () => { made = await send(dev ? 'devchange' : 'devadd', { id: dev?.id, who: who.value, can: can(), shown: shown.value, title: title.value, lang: document.documentElement.lang }); }, false,
+    ].filter(Boolean), t(dev ? 'save' : 'devs_addDo'), async () => { made = await send(dev ? 'devchange' : 'devadd', { id: dev?.id, who: who.value, can: can(), shown: shown.value, title: typed(title.value, dev?.title ?? 'Dev'), lang: document.documentElement.lang }); }, false,
     () => (dev ? t('done') : t(made.told ? 'devs_added' : 'devs_addedQuiet').replace('{n}', made.name)));
   }
 
@@ -123,10 +127,10 @@ export function supportPages({ h, t, button, field, select, heading, when, count
   function positionCard() {
     if (!data?.me) return null;
     const change = () => {
-      const name = h('input', { id: 'f-shown', maxLength: 32, required: true, value: data.me.name }); const title = h('input', { id: 'f-title', maxLength: 60, required: true, value: data.me.title });
-      openForm(t('pos_card'), [field(t('pos_name'), name), field(t('pos_title'), title)], t('save'), () => send('profile', { name: name.value, title: title.value }));
+      const name = h('input', { id: 'f-shown', maxLength: 32, required: true, value: data.me.name }); const title = h('input', { id: 'f-title', maxLength: 60, required: true, value: position(data.me.title) });
+      openForm(t('pos_card'), [field(t('pos_name'), name), field(t('pos_title'), title)], t('save'), () => send('profile', { name: name.value, title: typed(title.value, data.me.title) }));
     };
-    return h('section', { className: 'card stack' }, h('h2', {}, t('pos_card')), h('p', {}, h('b', {}, data.me.name), ` · ${data.me.title}`), h('p', { className: 'soft' }, t('pos_help')), h('div', { className: 'acts' }, button(t('edit'), change)));
+    return h('section', { className: 'card stack' }, h('h2', {}, t('pos_card')), h('p', {}, h('b', {}, data.me.name), ` · ${position(data.me.title)}`), h('p', { className: 'soft' }, t('pos_help')), h('div', { className: 'acts' }, button(t('edit'), change)));
   }
 
   function askDialog(server) {
@@ -148,7 +152,7 @@ export function supportPages({ h, t, button, field, select, heading, when, count
     chat() {
       if (data?.locked) return locked();
       if (!data?.chat) return [heading(t('chat')), h('p', {}, t('loading'))];
-      const talk = h('div', { className: 'talk tall' }, data.chat.length ? data.chat.map((m) => h('div', { className: m.mine ? 'said dev' : 'said' }, h('b', {}, m.by), h('span', { className: 'tag' }, m.title), h('small', {}, when(m.at)),
+      const talk = h('div', { className: 'talk tall' }, data.chat.length ? data.chat.map((m) => h('div', { className: m.mine ? 'said dev' : 'said' }, h('b', {}, m.by), h('span', { className: 'tag' }, position(m.title)), h('small', {}, when(m.at)),
         (m.mine || state().team?.boss) && h('button', { type: 'button', className: 'x', title: t('chat_delete'), 'aria-label': t('chat_delete'), onclick: (e) => quick(e.currentTarget, 'unsay', { id: m.id }) }, '×'), h('p', {}, m.text))) : h('p', { className: 'soft' }, t('chat_none')));
       const text = h('textarea', { id: 'team-text', rows: 3, maxLength: 2000, required: true, value: draftText, placeholder: t('chat_write'), 'aria-label': t('chat_write'), oninput: (e) => { draftText = e.target.value; } });
       const form = h('form', { onsubmit: async (e) => { e.preventDefault(); const old = draftText; draftText = ''; try { await send('say', { text: text.value }); document.getElementById('team-text')?.focus(); } catch (err) { draftText = old; toast(err.message); redraw(); } } }, text, h('div', { className: 'end' }, h('button', { type: 'submit', className: 'main' }, t('s_send'))));
@@ -192,7 +196,7 @@ export function supportPages({ h, t, button, field, select, heading, when, count
           check(state().two?.on || false, t('two_title'), t(state().two?.on ? 'portal_signInOn' : state().two?.possible ? 'two_offNow' : 'two_storageDev')),
           check(x.ai || null, t('portal_ai'), t(x.ai ? 'portal_aiOn' : 'portal_aiOff'))),
         x && h('section', { className: 'card' }, h('h2', {}, t('portal_tech')), h('dl', { className: 'facts' }, [
-          [t('portal_started'), when(x.started)], [t('portal_updated'), x.updated ? when(x.updated) : t('portal_unknown')], [t('portal_memory'), `${x.memory} MB`], [t('portal_cpu'), `${x.cpu}%`],
+          [t('portal_started'), when(x.started)], [t('portal_updated'), x.updated ? when(x.updated) : t('portal_unknown')], [t('portal_memory'), `${x.memory} ${t('mb')}`], [t('portal_cpu'), `${x.cpu}${t('mb') === 'Mo' ? ' ' : ''}%`],
           [t('portal_commands'), x.commands], [t('portal_dms'), x.dms], [t('statTimers'), x.timers], ['Node.js', x.node], ['discord.js', x.library],
         ].map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, String(v))))), boss && h('div', { className: 'acts' }, h('a', { className: 'btn', href: railway[1], target: '_blank', rel: 'noreferrer' }, railway[0]), h('a', { className: 'btn', href: portal[1], target: '_blank', rel: 'noreferrer' }, portal[0])))];
     },
@@ -228,7 +232,7 @@ export function supportPages({ h, t, button, field, select, heading, when, count
         !possible && h('div', { className: 'notice' }, t('two_storageDev')),
         h('section', { className: 'card' }, h('h2', {}, t('devs_team')), list.length ? list.map((x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, x.name), h('span', { className: 'tag' }, t('s_tickets')), RIGHTS.filter((r) => x.can[r]).map((r) => h('span', { className: 'tag time' }, t(`devs_tag_${r}`))), !x.two && h('span', { className: 'tag shut' }, t('devs_noTwo')),
           h('small', {}, x.last ? t('devs_last').replace('{d}', when(x.last)) : t('devs_never'))), h('div', { className: 'acts' }, button(t('edit'), () => devDialog(x))))) : h('p', { className: 'soft' }, t('devs_none'))),
-        h('section', { className: 'card' }, h('h2', {}, t('devs_log')), log.length ? log.map((l) => h('div', { className: 'line' }, `${when(l.at)} · ${l.by} · ${t(`devs_did_${l.what}`)}${l.detail ? ` ${l.detail}` : ''}`)) : h('p', { className: 'soft' }, t('devs_logNone')))];
+        h('section', { className: 'card' }, h('h2', {}, t('devs_log')), log.length ? log.map((l) => h('div', { className: 'line' }, `${when(l.at)} · ${l.by} · ${t(`devs_did_${l.what}`)}${l.detail ? ` ${l.detail.replace(/: ([a-z]+)(?=,|$)/, (all, a) => (t(`did_${a}`) === `did_${a}` ? all : `: ${t(`did_${a}`)}`))}` : ''}`)) : h('p', { className: 'soft' }, t('devs_logNone')))];
     },
     // Every version of Havi. Only for the person who runs it.
     updates() {

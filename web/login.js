@@ -1,6 +1,6 @@
 // The key sits after the # in the link, so it is never part of a web address the server or a preview sees.
 const fr = (localStorage.lang ?? navigator.language).startsWith('fr');
-const say = (en, french) => (fr ? french : en);
+const say = (en, french) => (fr ? french.replace(/ (?=[?!:;»])|(?<=«) /g, '\u00a0') : en);
 const $ = (id) => document.getElementById(id);
 const token = location.hash.slice(1);
 const asked = new URLSearchParams(location.search);
@@ -9,12 +9,12 @@ document.documentElement.lang = fr ? 'fr' : 'en';
 document.documentElement.dataset.theme = localStorage.theme === 'light' ? 'light' : 'dark';
 // The team signs in on /dev, and keeps seeing its own page until they are in.
 const team = location.pathname === '/dev' || (sessionStorage.dev === '1' && (asked.has('second') || asked.has('failed')));
-if (team) { sessionStorage.dev = '1'; document.querySelector('h1').textContent = 'Havi Dev'; document.title = 'Havi Dev'; } else delete sessionStorage.dev;
+if (team) { sessionStorage.dev = '1'; document.querySelector('h1').textContent = 'Havi Dev'; document.title = 'Havi Dev'; } else { delete sessionStorage.dev; document.title = say('Sign in to Havi', 'Se connecter à Havi'); }
 // Discord messages about a ticket link here.
 if (location.pathname === '/tickets') sessionStorage.tickets = '1';
 const home = team ? '/?page=dev' : sessionStorage.tickets ? '/?page=support' : '/';
-const link = say('You can also use /dashboard in your server, or write "dashboard" to Havi in a Discord DM, to get a private link.', 'Tu peux aussi utiliser /dashboard sur ton serveur, ou écrire « dashboard » à Havi en message privé sur Discord, pour recevoir un lien privé.');
-const only = say('To sign in, use /dashboard in your server, or write "dashboard" to Havi in a Discord DM. You get a private link.', 'Pour te connecter, utilise /dashboard sur ton serveur, ou écris « dashboard » à Havi en message privé sur Discord. Tu reçois un lien privé.');
+const link = say('You can also use /dashboard in your server, or write "dashboard" to Havi in a Discord DM, to get a private link.', 'Tu peux aussi utiliser /dashboard sur ton serveur, ou écrire « tableau de bord » à Havi en message privé sur Discord, pour recevoir un lien privé.');
+const only = say('To sign in, use /dashboard in your server, or write "dashboard" to Havi in a Discord DM. You get a private link.', 'Pour te connecter, utilise /dashboard sur ton serveur, ou écris « tableau de bord » à Havi en message privé sur Discord. Tu reçois un lien privé.');
 const away = say('Havi can\'t be reached. Try again.', 'Impossible de joindre Havi. Réessaie.');
 const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
@@ -23,13 +23,13 @@ $('discord').textContent = say('Continue with Discord', 'Continuer avec Discord'
 $('ask').textContent = say('Code from your authenticator app', 'Code de ton application d\'authentification');
 $('enter').textContent = say('Confirm', 'Confirmer');
 
-$('askLogin').textContent = say('Login', 'Identifiant'); $('login').placeholder = 'name@havi.team';
+$('askLogin').textContent = say('Login', 'Identifiant'); $('login').placeholder = say('name@havi.team', 'nom@havi.team');
 $('askPassword').textContent = say('Password', 'Mot de passe'); $('doorGo').textContent = say('Sign in', 'Se connecter');
 $('askNext').textContent = say('New password (at least 12 characters)', 'Nouveau mot de passe (12 caractères au moins)');
 $('askAgain').textContent = say('Type it again', 'Tape-le encore une fois'); $('renewGo').textContent = say('Save and go on', 'Enregistrer et continuer');
 const PROBLEMS = {
   wrong_password: say('That login or password isn\'t right.', 'Cet identifiant ou ce mot de passe n\'est pas bon.'),
-  too_many_passwords: say('Too many wrong passwords. Try again in 15 minutes, or write "dashboard" to Havi in a Discord DM.', 'Trop de mots de passe faux. Réessaie dans 15 minutes, ou écris « dashboard » à Havi en message privé sur Discord.'),
+  too_many_passwords: say('Too many wrong passwords. Try again in 15 minutes, or write "dashboard" to Havi in a Discord DM.', 'Trop de mots de passe faux. Réessaie dans 15 minutes, ou écris « tableau de bord » à Havi en message privé sur Discord.'),
   short_password: say('Use at least 12 characters.', 'Utilise au moins 12 caractères.'), long_password: say('That password is too long.', 'Ce mot de passe est trop long.'),
   weak_password: say('That password is too easy to guess.', 'Ce mot de passe est trop facile à deviner.'), same_password: say('Choose a password that differs from the old one.', 'Choisis un mot de passe différent de l\'ancien.'),
 };
@@ -101,16 +101,16 @@ function newcomer(discord) {
     : [say('Press the button and choose your server. You need to be its owner or an admin.', 'Appuie sur le bouton et choisis ton serveur. Il faut en être propriétaire ou admin.'), say('Write /dashboard in your server.', 'Écris /dashboard sur ton serveur.'), say('Open the private link Havi gives you. You\'re in!', 'Ouvre le lien privé que Havi te donne. C\'est bon !')])
     .map((x) => Object.assign(document.createElement('li'), { textContent: x })));
   $('add').textContent = say('Add Havi to Discord', 'Ajouter Havi à Discord'); if (discord) $('add').classList.remove('main');
-  if (!discord) $('text').textContent = say('Already have Havi? Use /dashboard in your server, or write "dashboard" to Havi in a Discord DM. You get a private link that signs you in.', 'Tu as déjà Havi ? Utilise /dashboard sur ton serveur, ou écris « dashboard » à Havi en message privé sur Discord. Tu reçois un lien privé qui te connecte.');
+  if (!discord) $('text').textContent = say('Already have Havi? Use /dashboard in your server, or write "dashboard" to Havi in a Discord DM. You get a private link that signs you in.', 'Tu as déjà Havi ? Utilise /dashboard sur ton serveur, ou écris « tableau de bord » à Havi en message privé sur Discord. Tu reçois un lien privé qui te connecte.');
   $('fresh').hidden = false;
 }
 if (asked.has('second')) askCode();
-else if (token) { $('text').textContent = team ? say('Open the dev portal?', 'Ouvrir le portail dev ?') : say('Open the dashboard of your server?', 'Ouvrir le tableau de bord de ton serveur ?'); $('go').hidden = false; }
+else if (token) { $('text').textContent = team ? say('Open the dev portal?', 'Ouvrir le portail développeur ?') : say('Open the dashboard of your server?', 'Ouvrir le tableau de bord de ton serveur ?'); $('go').hidden = false; }
 else {
   $('text').textContent = team ? say('For the Havi team.', 'Pour l\'équipe de Havi.') : only;
   if (team) {
     $('door').hidden = false; $('login').focus();
-    $('more').textContent = say('No password, or lost it? Write "password" to Havi in a Discord DM. With "dashboard" you get a private link instead.', 'Pas de mot de passe, ou perdu ? Écris « password » à Havi en message privé sur Discord. Avec « dashboard », tu reçois un lien privé à la place.');
+    $('more').textContent = say('No password, or lost it? Write "password" to Havi in a Discord DM. With "dashboard" you get a private link instead.', 'Pas de mot de passe, ou perdu ? Écris « mot de passe » à Havi en message privé sur Discord. Avec « tableau de bord », tu reçois un lien privé à la place.');
   }
   // The Discord button shows only when the person who runs Havi has set it up.
   fetch('/api/signin').then((r) => r.json()).then((r) => {
@@ -118,6 +118,6 @@ else {
     if (!r.discord) return;
     $('discord').hidden = false; if (team) $('discord').classList.remove('main');
     $('text').textContent = asked.has('failed') ? say('Discord sign-in didn\'t work. Try again.', 'La connexion avec Discord n\'a pas marché. Réessaie.') : team ? say('For the Havi team.', 'Pour l\'équipe de Havi.') : say('Sign in or create your account with Discord. No password needed.', 'Connecte-toi ou crée ton compte avec Discord. Sans mot de passe.');
-    if (!team) $('more').textContent = `${say('Havi only learns who you are on Discord, not your email or messages.', 'Havi apprend seulement qui tu es sur Discord, pas ton email ni tes messages.')} ${link}`;
+    if (!team) $('more').textContent = `${say('Havi only learns who you are on Discord, not your email or messages.', 'Havi apprend seulement qui tu es sur Discord, pas ton adresse e-mail ni tes messages.')} ${link}`;
   }).catch(() => {});
 }

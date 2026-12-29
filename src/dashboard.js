@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ChannelType, PermissionFlagsBits as P, RateLimitError } from 'discord.js';
 import { actions, TYPE_NAMES } from './actions.js';
+import { langOfGuild, setUserLang } from './lang.js';
 import { checkKey } from './assistant.js';
 import { describeRoles, readAccess, readPerms, VOICE } from './build.js';
 import { ownerName, readGroups } from './groups.js';
@@ -94,7 +95,7 @@ function describeGuild(guild, by, { store, settings, backups, support }, invite,
   return {
     members: guild.memberCount,
     access: invite(guild.id),
-    tiktok: readTiktok(settings, guild),
+    tiktok: readTiktok(settings, guild), lang: settings.data[guild.id]?.lang ?? 'auto', speaks: langOfGuild(guild),
     logChannelId: settings.data[guild.id]?.logChannelId ?? null,
     owner: by.name, isOwner: by.id === guild.ownerId, ownerName: ownerIs, groups: readGroups(guild, settings, ownerIs),
     backups: backups?.list(guild.id) ?? [], job: backups?.job(guild.id) ?? null,
@@ -255,7 +256,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         return json(401, { code: 'session' });
       }
       if (!online && !sameKey(cookie, key)) {
-        return send(401, 'Open the dashboard with the link shown in the bot window.\nOuvre le tableau de bord avec le lien affiché dans la fenêtre du bot.', { 'Content-Type': 'text/plain; charset=utf-8' });
+        return send(401, /^fr/i.test(req.headers['accept-language'] ?? '') ? 'Ouvre le tableau de bord avec le lien affiché dans la fenêtre de Havi.' : 'Open the dashboard with the link shown in the bot window.', { 'Content-Type': 'text/plain; charset=utf-8' });
       }
       if (req.method === 'GET' && Object.hasOwn(FILES, url.pathname)) {
         const [file, type] = FILES[url.pathname];
@@ -271,11 +272,11 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
           assistant: ctx.assistant.ready, operator: operator(userId), joins: ctx.seesJoins === true,
           bot: { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 64, extension: 'png' }) },
           two: twoFactor && online ? twoFactor.status(userId) : null, address: ctx.support?.onTeam(userId) && online ? publicUrl : null, team: ctx.support?.onTeam(userId) && online ? { boss: operator(userId), servers: ctx.support.can(userId, 'servers'), status: ctx.support.can(userId, 'status'), ai: ctx.assistant.ready && ctx.support.can(userId, 'ai'), login: logins?.status(userId) ?? null } : null,
-          notices: ctx.feed && online ? ctx.feed.list(userId, ctx.support?.isDev(userId) ?? false) : null, news: online ? { version: NEWS.version, en: { title: NEWS.title, intro: NEWS.intro, items: NEWS.items }, fr: NEWS.fr } : null,
+          notices: ctx.feed && online ? ctx.feed.list(userId, ctx.support?.isDev(userId) ?? false) : null, news: online ? { version: NEWS.version, en: { title: NEWS.title, intro: NEWS.intro, items: NEWS.items }, fr: { title: NEWS.fr.title, intro: NEWS.fr.intro, items: NEWS.fr.items } } : null,
           help: ctx.support ? { unread: ctx.support.unread(userId) } : null,
           invite: invite(), ping: client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
           guilds: list.map((g) => ({ id: g.id, name: g.name, icon: g.iconURL({ size: 64, extension: 'png' }), mine: !own || own.includes(g), ...(by && g === chosen ? describeGuild(g, by, ctx, invite, ownerIs) : {}) })),
-          selected: by ? chosen.id : null, version: updates.version, updates: updates.on, online, keepsData, zone: settings.data._zones?.[userId ?? 'local'] ?? null,
+          selected: by ? chosen.id : null, version: updates.version, updates: updates.on, online, keepsData, zone: settings.data._zones?.[userId ?? 'local'] ?? null, lang: settings.data._langs?.[userId ?? 'local'] ?? null,
         });
       }
       const safety = req.method === 'GET' && url.pathname.match(/^\/api\/guilds\/(\d+)\/safety$/);
@@ -311,7 +312,8 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       }
       if (req.method === 'POST' && url.pathname === '/api/zone') {
         if (!ours) return send(403, 'Forbidden');
-        const { zone } = await readBody(req);
+        const { zone, lang } = await readBody(req);
+        setUserLang(userId ?? 'local', lang);
         try { new Intl.DateTimeFormat('en', { timeZone: String(zone) }); } catch { throw new UserError('Unknown time zone.'); }
         settings.data._zones = { ...settings.data._zones, [userId ?? 'local']: String(zone) };
         settings.save();
@@ -378,7 +380,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
           if (!ours) return send(403, 'Forbidden');
           const body = await readBody(req);
           const at = own.find((g) => g.id === body.guildId) ?? own[0] ?? null;
-          const user = { id: userId, name: (at && (await managers.get(at, userId))?.name) || await client.users.fetch(userId).then((u) => u.username, () => 'Unknown') };
+          const user = { id: userId, name: (at && (await managers.get(at, userId))?.name) || await client.users.fetch(userId).then((u) => u.username, () => '?') };
           if (what === 'profile') {
             if (!support.isBoss(userId)) return send(403, 'Forbidden');
             support.setProfile(user, body);

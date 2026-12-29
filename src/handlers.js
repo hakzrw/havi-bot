@@ -5,6 +5,7 @@ import {
 import { ACTIONS, clearMessages, moderate } from './moderation.js';
 import { suggestEmojis } from './emojis.js';
 import { formatName, parseName, placeOf, planNames, UserError, usesEmoji, withNew } from './names.js';
+import { inGuild, inInteraction, localeOf, teller, translate } from './lang.js';
 import { featuresMessage } from './whats-new.js';
 
 export const TYPES = { text: ChannelType.GuildText, voice: ChannelType.GuildVoice, announcement: ChannelType.GuildAnnouncement, forum: ChannelType.GuildForum, stage: ChannelType.GuildStageVoice };
@@ -71,7 +72,7 @@ export async function createChannel(guild, { emoji, name, type, category, topic,
     try {
       await channel.lockPermissions();
     } catch (error) {
-      await channel.delete('Could not copy the category permissions');
+      await channel.delete(inGuild(guild)`Could not copy the category permissions`);
       throw error;
     }
   }
@@ -85,7 +86,7 @@ export async function unlockChannel(channel) {
 export async function startTimer(channel, store, expiresAt, action) {
   store.set(channel.id, { expiresAt, action });
   if (!channel.send) return; // forums have no messages of their own
-  await channel.send(`⏳ This channel is open until ${stamp(expiresAt)} (${stamp(expiresAt, 'R')}).`)
+  await channel.send(inGuild(channel.guild)`⏳ This channel is open until ${stamp(expiresAt)} (${stamp(expiresAt, 'R')}).`)
     .catch((e) => console.error('Could not post the closing time:', e.message));
 }
 
@@ -108,20 +109,21 @@ function createFromCommand(i, type, ctx) {
     name: i.options.getString('name', true),
     topic: i.options.getString('topic'),
     isPrivate: i.options.getBoolean('private') ?? false,
-    type, category, style: styleOf(i.guild, ctx?.settings), creatorId: i.user.id, reason: `Requested by ${i.user.tag}`,
+    type, category, style: styleOf(i.guild, ctx?.settings), creatorId: i.user.id, reason: inGuild(i.guild)`Requested by ${i.user.tag}`,
   });
 }
 
 // Neighbours are never renamed without asking, so say where to do it.
-export function symbolNote(guild, ctx) {
+export function symbolNote(guild, ctx, lang = 'en') {
   const count = namePlan(guild, styleOf(guild, ctx?.settings)).length;
-  return count ? ` ${count === 1 ? 'One channel now has' : `${count} channels now have`} the wrong symbol for ${count === 1 ? 'its' : 'their'} place. You can fix that in the dashboard, under All channels.` : '';
+  const t = teller(lang);
+  return !count ? '' : count === 1 ? t` One channel now has the wrong symbol for its place. You can fix that in the dashboard, under All channels.` : t` ${count} channels now have the wrong symbol for their place. You can fix that in the dashboard, under All channels.`;
 }
 
 const channelActions = {
   async create(i, store, ctx) {
     const channel = await createFromCommand(i, TYPES[i.options.getString('type') ?? 'text'], ctx);
-    await i.editReply(`Created ${channel}.${symbolNote(i.guild, ctx)}`);
+    await i.editReply(inInteraction(i)`Created ${channel}.` + symbolNote(i.guild, ctx, localeOf(i)));
   },
   async rename(i, store, ctx) {
     const channel = i.options.getChannel('channel', true);
@@ -130,13 +132,13 @@ const channelActions = {
     const name = i.options.getString('name', true);
     const emoji = i.options.getString('emoji') ?? parseName(channel.name, style).emoji ?? (usesEmoji(style) ? suggestEmojis(name, KIND[channel.type])[0] : '');
     await channel.setName(formatName(emoji, name, style, VOICE.has(channel.type), placeOf(layout(i.guild), channel)));
-    await i.editReply(`Renamed it to ${channel}.`);
+    await i.editReply(inInteraction(i)`Renamed it to ${channel}.`);
   },
   async topic(i) {
     const channel = i.options.getChannel('channel', true);
     requireAccess(i, channel);
     await channel.setTopic(i.options.getString('topic', true));
-    await i.editReply(`Updated the topic of ${channel}.`);
+    await i.editReply(inInteraction(i)`Updated the topic of ${channel}.`);
   },
   async move(i) {
     const channel = i.options.getChannel('channel', true);
@@ -144,44 +146,44 @@ const channelActions = {
     requireAccess(i, channel);
     requireAccess(i, category);
     await channel.setParent(category.id, { lockPermissions: false });
-    await i.editReply(`Moved ${channel} to **${category.name}**. Who can see it has not changed.`);
+    await i.editReply(inInteraction(i)`Moved ${channel} to **${category.name}**. Who can see it has not changed.`);
   },
   async lock(i) {
     const channel = i.options.getChannel('channel', true);
     requireAccess(i, channel);
     await lockChannel(channel);
-    await i.editReply(`Locked ${channel}. Members can read it but not post.`);
+    await i.editReply(inInteraction(i)`Locked ${channel}. Members can read it but not post.`);
   },
   async unlock(i) {
     const channel = i.options.getChannel('channel', true);
     requireAccess(i, channel);
     await unlockChannel(channel);
-    await i.editReply(`Unlocked ${channel}.`);
+    await i.editReply(inInteraction(i)`Unlocked ${channel}.`);
   },
   async delete(i) {
     const channel = i.options.getChannel('channel', true);
     requireAccess(i, channel);
-    const label = `#${channel.name}`;
+    const label = `#${channel.name}`; const t = inInteraction(i);
     const row = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId('yes').setLabel('Delete it').setStyle(ButtonStyle.Danger),
-      new ButtonBuilder().setCustomId('no').setLabel('Cancel').setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId('yes').setLabel(t`Delete it`).setStyle(ButtonStyle.Danger),
+      new ButtonBuilder().setCustomId('no').setLabel(t`Cancel`).setStyle(ButtonStyle.Secondary),
     );
-    const message = await i.editReply({ content: `Delete **${label}** and every message in it? This can't be undone.`, components: [row] });
+    const message = await i.editReply({ content: t`Delete **${label}** and every message in it? This can't be undone.`, components: [row] });
     let click;
     try {
       click = await message.awaitMessageComponent({ filter: (c) => c.user.id === i.user.id, time: 30_000 });
     } catch {
-      await i.editReply({ content: 'No answer in 30 seconds, so nothing was deleted.', components: [] });
+      await i.editReply({ content: t`No answer in 30 seconds, so nothing was deleted.`, components: [] });
       return;
     }
     await click.deferUpdate();
     if (click.customId !== 'yes') {
-      await i.editReply({ content: 'Cancelled. Nothing was deleted.', components: [] });
+      await i.editReply({ content: t`Cancelled. Nothing was deleted.`, components: [] });
       return;
     }
-    await channel.delete(`Requested by ${i.user.tag}`);
+    await channel.delete(inGuild(i.guild)`Requested by ${i.user.tag}`);
     // The reply is gone too if the command was used in the deleted channel.
-    await i.editReply({ content: `Deleted **${label}**.`, components: [] }).catch(() => {});
+    await i.editReply({ content: t`Deleted **${label}**.`, components: [] }).catch(() => {});
   },
 };
 
@@ -190,9 +192,9 @@ const tempActions = {
     const channel = await createFromCommand(i, ChannelType.GuildText, ctx);
     const action = i.options.getString('ending') ?? 'lock';
     const expiresAt = Date.now() + i.options.getInteger('hours', true) * 3_600_000;
-    const ending = action === 'delete' ? 'be deleted with its messages' : 'be locked, and its messages will stay';
     await startTimer(channel, store, expiresAt, action);
-    await i.editReply(`Created ${channel}. It will ${ending} ${stamp(expiresAt)}.`);
+    const t = inInteraction(i);
+    await i.editReply(action === 'delete' ? t`Created ${channel}. It will be deleted with its messages ${stamp(expiresAt)}.` : t`Created ${channel}. It will be locked, and its messages will stay ${stamp(expiresAt)}.`);
   },
   async convert(i, store) {
     const channel = i.options.getChannel('channel', true);
@@ -200,12 +202,13 @@ const tempActions = {
     const action = i.options.getString('ending') ?? 'lock';
     const expiresAt = Date.now() + i.options.getInteger('hours', true) * 3_600_000;
     await makeTemporary(channel, store, expiresAt, action);
-    await i.editReply(`${channel} is now temporary. It will ${action === 'delete' ? 'be deleted with **all** its messages, old ones too,' : 'be locked, and its messages will stay,'} ${stamp(expiresAt)}. To cancel, use \`/temp keep\`.`);
+    const t = inInteraction(i);
+    await i.editReply(action === 'delete' ? t`${channel} is now temporary. It will be deleted with **all** its messages, old ones too, ${stamp(expiresAt)}. To cancel, use \`/temp keep\`.` : t`${channel} is now temporary. It will be locked, and its messages will stay, ${stamp(expiresAt)}. To cancel, use \`/temp keep\`.`);
   },
   async keep(i, store) {
     const channel = i.options.getChannel('channel', true);
     requireAccess(i, channel);
-    await i.editReply(store.remove(channel.id) ? `${channel} will stay open.` : `${channel} has no timer.`);
+    await i.editReply(store.remove(channel.id) ? inInteraction(i)`${channel} will stay open.` : inInteraction(i)`${channel} has no timer.`);
   },
 };
 
@@ -214,9 +217,9 @@ function announceModal(i) {
   requireAccess(i, channel, P.SendMessages);
   const ping = i.options.getString('ping') ?? 'none';
   if (ping !== 'none') requireAccess(i, channel, P.MentionEveryone);
-  const input = new TextInputBuilder().setCustomId('text').setLabel('Announcement').setStyle(TextInputStyle.Paragraph)
-    .setPlaceholder('# Title\n\nYour message').setMaxLength(1980).setRequired(true);
-  return new ModalBuilder().setCustomId(`announce:${channel.id}:${ping}`).setTitle('New announcement')
+  const input = new TextInputBuilder().setCustomId('text').setLabel(inInteraction(i)`Announcement`).setStyle(TextInputStyle.Paragraph)
+    .setPlaceholder(inInteraction(i)`# Title\n\nYour message`).setMaxLength(1980).setRequired(true);
+  return new ModalBuilder().setCustomId(`announce:${channel.id}:${ping}`).setTitle(inInteraction(i)`New announcement`)
     .addComponents(new ActionRowBuilder().addComponents(input));
 }
 
@@ -236,7 +239,7 @@ async function submitAnnouncement(i) {
   requireAccess(i, channel, P.SendMessages);
   if (ping !== 'none') requireAccess(i, channel, P.MentionEveryone);
   const message = await channel.send(announcement(i.fields.getTextInputValue('text'), ping));
-  await i.editReply(`Posted: ${message.url}`);
+  await i.editReply(inInteraction(i)`Posted: ${message.url}`);
 }
 
 async function moderationCommand(i, ctx) {
@@ -245,33 +248,34 @@ async function moderationCommand(i, ctx) {
   if (name === 'clear') {
     requireAccess(i, i.channel, P.ManageMessages);
     const count = await clearMessages(i.guild, i.channel, { amount: i.options.getInteger('amount', true), userId: i.options.getUser('member')?.id }, by, ctx);
-    await i.editReply(count ? `Deleted ${count} messages.` : 'Nothing to delete. Pinned messages and messages older than 14 days are kept.');
+    await i.editReply(count ? inInteraction(i)`Deleted ${count} messages.` : inInteraction(i)`Nothing to delete. Pinned messages and messages older than 14 days are kept.`);
     return;
   }
-  const user = i.options.getUser('member', true);
+  const user = i.options.getUser('member', true); const t = inInteraction(i);
   if (name === 'cases') {
     const list = ctx.cases.data.filter((c) => c.guildId === i.guild.id && c.userId === user.id).slice(-10).reverse();
-    await i.editReply({ content: (list.map((c) => `**${c.id}** · ${c.action} · ${stamp(c.at, 'd')} by ${c.by}: ${c.reason}`).join('\n') || `${user.username} has a clean history.`).slice(0, 2000), allowedMentions: { parse: [] } });
+    await i.editReply({ content: (list.map((c) => t`**${c.id}** · ${translate(c.action, localeOf(i))} · ${stamp(c.at, 'd')} by ${c.by}: ${c.reason}`).join('\n') || t`${user.username} has a clean history.`).slice(0, 2000), allowedMentions: { parse: [] } });
     return;
   }
   const { entry, told, past } = await moderate(i.guild, {
     action: name, userId: user.id, reason: i.options.getString('reason'), minutes: i.options.getInteger('minutes'), deleteHours: i.options.getInteger('delete_hours'),
   }, by, ctx);
-  const note = ['warn', 'timeout', 'kick', 'ban'].includes(name) && !told ? ' I could not send them a DM about it.' : '';
-  await i.editReply(`${user.username} was ${past}. Case ${entry.id}.${note}`);
+  const note = ['warn', 'timeout', 'kick', 'ban'].includes(name) && !told ? t` I could not send them a DM about it.` : '';
+  await i.editReply(t`${user.username} ${translate(`was ${past}`, localeOf(i))}. Case ${entry.id}.` + note);
 }
 
-export function explain(error) {
-  if (error instanceof UserError) return error.message;
+export function explain(error, lang = 'en') {
+  const t = teller(lang);
+  if (error instanceof UserError) return translate(error.message, lang);
   if (error instanceof RateLimitError) {
-    return `Discord only allows a couple of name or topic changes per channel every 10 minutes. Try again ${stamp(Date.now() + error.retryAfter, 'R')}.`;
+    return t`Discord only allows a couple of name or topic changes per channel every 10 minutes. Try again ${stamp(Date.now() + error.retryAfter, 'R')}.`;
   }
   if (error.code === 50013 || error.code === 50001) {
-    return "Discord says I don't have permission for that. Check that my role has the permissions from the setup guide and that I can see the channel.";
+    return t`Discord says I don't have permission for that. Check that my role has the permissions from the setup guide and that I can see the channel.`;
   }
-  if (error.code === 50035) return `Discord didn't accept that: ${error.message.slice(0, 1500)}`;
+  if (error.code === 50035) return t`Discord didn't accept that: ${error.message.slice(0, 1500)}`;
   console.error(error);
-  return 'Something went wrong. The details are in the window where the bot is running.';
+  return t`Something went wrong. The details are in the window where the bot is running.`;
 }
 
 const permissionFor = (name) => ACTIONS[name]?.permission ?? { announce: P.ManageGuild, clear: P.ManageMessages, cases: P.ModerateMembers, dashboard: P.Administrator }[name] ?? P.ManageChannels;
@@ -282,7 +286,7 @@ export async function handle(i, store, ctx = {}) {
   try {
     if (i.isChatInputCommand() && i.commandName === 'new') {
       const manages = i.memberPermissions?.has(P.Administrator);
-      await i.reply({ ...featuresMessage({ avatar: i.client.user.displayAvatarURL?.({ size: 64 }), url: manages ? ctx.publicUrl : null }), flags: MessageFlags.Ephemeral });
+      await i.reply({ ...featuresMessage({ lang: localeOf(i), avatar: i.client.user.displayAvatarURL?.({ size: 64 }), url: manages ? ctx.publicUrl : null }), flags: MessageFlags.Ephemeral });
       return;
     }
     const needed = isAnnounce ? P.ManageGuild : permissionFor(i.commandName);
@@ -297,12 +301,12 @@ export async function handle(i, store, ctx = {}) {
     else if (i.commandName === 'temp') await tempActions[i.options.getSubcommand()](i, store, ctx);
     else if (i.commandName === 'category') {
       const category = await i.guild.channels.create({ name: i.options.getString('name', true), type: ChannelType.GuildCategory });
-      await i.editReply(`Created the category **${category.name}**.`);
+      await i.editReply(inInteraction(i)`Created the category **${category.name}**.`);
     } else if (i.commandName === 'dashboard') {
-      await i.editReply(ctx.publicUrl ? { content: `Here is your private link. It works once, for 10 minutes.\n${ctx.publicUrl}/login#${ctx.sessions.createLink(i.user.id)}`, flags: MessageFlags.SuppressEmbeds } : 'The dashboard is open on the computer where I run.');
+      await i.editReply(ctx.publicUrl ? { content: `${inInteraction(i)`Here is your private link. It works once, for 10 minutes.`}\n${ctx.publicUrl}/login#${ctx.sessions.createLink(i.user.id)}`, flags: MessageFlags.SuppressEmbeds } : inInteraction(i)`The dashboard is open on the computer where I run.`);
     } else await moderationCommand(i, ctx);
   } catch (error) {
-    const content = explain(error);
+    const content = explain(error, localeOf(i));
     const send = i.deferred ? i.editReply({ content, components: [] }) : i.reply({ content, flags: MessageFlags.Ephemeral });
     await send.catch((e) => console.error('Could not reply:', e.message));
   }
@@ -312,10 +316,10 @@ export async function closeExpired(client, store) {
   for (const [id, item] of store.due()) {
     try {
       const channel = await client.channels.fetch(id);
-      if (item.action === 'delete') await channel.delete('Temporary channel ended');
+      if (item.action === 'delete') await channel.delete(inGuild(channel.guild)`Temporary channel ended`);
       else {
         await lockChannel(channel);
-        await channel.send?.('🔒 This channel is now closed. Thank you, everyone!')?.catch(() => {});
+        await channel.send?.(inGuild(channel.guild)`🔒 This channel is now closed. Thank you, everyone!`)?.catch(() => {});
       }
       store.remove(id);
     } catch (error) {

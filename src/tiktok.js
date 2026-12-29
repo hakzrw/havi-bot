@@ -1,6 +1,7 @@
 // Announces a TikTok video. Discord shows the video itself from the link, so nothing is fetched here.
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType } from 'discord.js';
 import { announcement } from './handlers.js';
+import { inGuild } from './lang.js';
 import { UserError } from './names.js';
 
 const POSTABLE = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
@@ -35,9 +36,9 @@ export async function postTiktok(guild, body, { settings }) {
   if (text.length > 1500) throw new UserError('That text is too long.', 'long_text');
   const ping = PINGS.includes(body.ping) ? body.ping : saved.ping;
   const link = (label, url) => new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(label).setURL(url);
-  const account = saved.account || video.account;
-  const row = new ActionRowBuilder().addComponents(link('Watch on TikTok', video.url), ...(account ? [link(`@${account}`, `https://www.tiktok.com/@${account}`)] : []));
-  const message = await channel.send({ ...announcement(`🎬 **${text || 'New TikTok!'}**\n${video.url}`.replace(/\*\*([^\n]*)\n([\s\S]*)\*\*\n(https)/, '**$1**\n$2\n$3'), ping), components: [row] });
+  const account = saved.account || video.account; const t = inGuild(guild);
+  const row = new ActionRowBuilder().addComponents(link(t`Watch on TikTok`, video.url), ...(account ? [link(`@${account}`, `https://www.tiktok.com/@${account}`)] : []));
+  const message = await channel.send({ ...announcement(`🎬 **${text || t`New TikTok!`}**\n${video.url}`.replace(/\*\*([^\n]*)\n([\s\S]*)\*\*\n(https)/, '**$1**\n$2\n$3'), ping), components: [row] });
   return { url: message.url, name: channel.name };
 }
 export function saveTiktok(guild, body, { settings }) {

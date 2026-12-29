@@ -2,10 +2,11 @@
 import crypto from 'node:crypto';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType } from 'discord.js';
 import { TYPE_NAMES } from './actions.js';
+import { langIn } from './lang.js';
 import { ownerName, readGroups } from './groups.js';
 import { styleOf } from './handlers.js';
 import { parseName } from './names.js';
-import { channelIn, kindIn, languageOf, nameIn, understand } from './talk.js';
+import { channelIn, kindIn, nameIn, understand } from './talk.js';
 
 const WAIT = 15 * 60_000;
 const drafts = new Map(); // one unfinished request per person
@@ -35,12 +36,12 @@ const FR = {
   noCategory: "Je n'ai pas trouvé la catégorie **{x}**, donc il est hors catégorie.", community: "Ce type de salon demande un serveur Communauté, donc j'ai créé un salon textuel.",
   timer: '{x} est maintenant temporaire. Il {e} {t}.', willLock: 'se verrouille', willGo: 'est supprimé', lock: '{x} est verrouillé. Les membres peuvent le lire, mais pas y écrire.', unlock: '{x} est de nouveau ouvert.', keep: "{x} n'a plus de minuteur.", rename: 'Renommé en **{x}**.', newName: 'Quel est le nouveau nom ?',
   madeCategory: "C'est fait ! J'ai créé la catégorie **{x}**.", backup: 'Sauvegarde faite. Tu peux la restaurer ou la télécharger dans le tableau de bord, sous Sauvegardes.',
-  startover: 'Tu peux le faire dans le tableau de bord, sous **Sauvegardes**. Il te montre ce qui va se passer et te demande de confirmer. Écris `dashboard` pour recevoir ton lien.',
+  startover: 'Tu peux le faire dans le tableau de bord, sous **Sauvegardes**. Il te montre ce qui va se passer et te demande de confirmer. Écris `tableau de bord` pour recevoir ton lien.',
   later: "Je ne peux pas encore ouvrir un salon plus tard. Réécris-moi quand il doit commencer, ou enlève le début et je le crée maintenant.",
   hello: "Salut ! Dis-moi ce qu'il te faut, par exemple `crée un salon pour mon anniversaire pendant 24 heures`. Écris `aide` pour tout voir.", thanks: 'Avec plaisir !',
-  lost: "Je n'ai pas compris. Tu peux écrire par exemple :\n• `crée un salon pour la soirée film pendant 3 jours`\n• `crée un salon privé pour l'organisation réservé au staff`\n• `verrouille general`\nÉcris `aide` pour tout voir.",
+  lost: "Je n'ai pas compris. Tu peux écrire par exemple :\n• `crée un salon pour la soirée film pendant 3 jours`\n• `crée un salon privé pour l'organisation réservé à l'équipe`\n• `verrouille general`\nÉcris `aide` pour tout voir.",
 };
-const GROUP_NAMES = { en: { admin: 'admins', staff: 'staff', event: 'the event team', moderator: 'moderators', trial: 'trial mods', member: 'members' }, fr: { admin: 'les admins', staff: 'le staff', event: "l'équipe événements", moderator: 'les modérateurs', trial: "les modérateurs à l'essai", member: 'les membres' } };
+const GROUP_NAMES = { en: { admin: 'admins', staff: 'staff', event: 'the event team', moderator: 'moderators', trial: 'trial mods', member: 'members' }, fr: { admin: 'les admins', staff: "l'équipe", event: "l'équipe événements", moderator: 'les modérateurs', trial: "les modérateurs à l'essai", member: 'les membres' } };
 const words = (lang) => (lang === 'fr' ? FR : EN);
 const stamp = (at) => `<t:${Math.floor(at / 1000)}:F>`;
 const fill = (text, values) => text.replace(/\{(\w)\}/g, (_, k) => values[k] ?? '');
@@ -143,7 +144,8 @@ export async function converse(io, text) {
   if (draft && (draft.expires < Date.now() || draft.guildId !== io.guild.id)) { drafts.delete(io.user.id); draft = null; }
   if (draft && CANCEL.test(text.trim())) { drafts.delete(io.user.id); await io.say(words(draft.request.lang).cancelled); return true; }
   const about = known(io.guild, styleOf(io.guild, io.ctx.settings));
-  const request = understand(text, about);
+  const request = understand(text, about); const lang = langIn(text) ?? io.lang ?? 'en';
+  if (request) request.lang = lang;
   if (draft) {
     const now = draft.request; const t = words(now.lang);
     if (draft.waiting === 'name' && !(request && request.intent !== now.intent && request.found?.length)) {
@@ -167,16 +169,16 @@ export async function converse(io, text) {
     }
   }
   if (request) { request.many = request.intent === 'create' && /\b(?:channels|salons|rooms)\b/i.test(text); await go(io, { request, guildId: io.guild.id }); return true; }
-  if (HELLO.test(text.trim())) { await io.say(words(languageOf(text)).hello); return true; }
-  if (THANKS.test(text.trim())) { await io.say(words(languageOf(text)).thanks); return true; }
+  if (HELLO.test(text.trim())) { await io.say(words(lang).hello); return true; }
+  if (THANKS.test(text.trim())) { await io.say(words(lang).thanks); return true; }
   return false;
 }
-export const lost = (text) => words(languageOf(text)).lost;
+export const lost = (lang) => words(lang).lost;
 
 // The answer to a question, given with a button.
 export async function answerButton(io, id, value, close) {
   const draft = drafts.get(io.user.id);
-  if (!draft || draft.id !== id || draft.expires < Date.now()) { await close(EN.old); return; }
+  if (!draft || draft.id !== id || draft.expires < Date.now()) { await close(words(io.lang).old); return; }
   const t = words(draft.request.lang);
   if (value === 'cancel') { drafts.delete(io.user.id); await close(t.cancelled); return; }
   Object.assign(draft.request, value === 'perm' ? { temporary: false } : { temporary: true, hours: Number(value) });

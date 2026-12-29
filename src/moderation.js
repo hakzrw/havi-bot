@@ -1,4 +1,5 @@
 import { AutoModerationActionType as Act, AutoModerationRuleEventType, AutoModerationRuleKeywordPresetType as Preset, AutoModerationRuleTriggerType as Trigger, PermissionFlagsBits as P } from 'discord.js';
+import { inGuild, langOfGuild, translate, FR } from './lang.js';
 import { UserError } from './names.js';
 
 export const ACTIONS = {
@@ -13,13 +14,17 @@ const MAX_MINUTES = 28 * 24 * 60;
 const MAX_CASES = 2000;
 
 const nobody = { parse: [] };
+const notice = (t, action, name, minutes, why) => ({
+  warn: () => t`You were **warned** in **${name}**.\nReason: ${why}`, timeout: () => t`You were **timed out** in **${name}** for ${minutes} minutes.\nReason: ${why}`,
+  kick: () => t`You were **kicked** in **${name}**.\nReason: ${why}`, ban: () => t`You were **banned** in **${name}**.\nReason: ${why}`,
+})[action]();
 
 // `by` is { id, name, member }. Without a member it is the server owner, using the dashboard or a DM.
 export async function moderate(guild, { action, userId, minutes, reason, deleteHours }, by, { cases, settings }) {
   const rule = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : null;
   if (!rule) throw new UserError('Unknown action.');
   if (!/^\d{15,22}$/.test(String(userId))) throw new UserError('That is not a member.', 'not_member');
-  const why = String(reason ?? '').trim().slice(0, 400) || 'No reason given';
+  const why = String(reason ?? '').trim().slice(0, 400) || inGuild(guild)`No reason given`;
   if (action === 'timeout' && !(Number.isInteger(minutes) && minutes >= 1 && minutes <= MAX_MINUTES)) {
     throw new UserError('A timeout lasts from 1 minute to 28 days.', 'bad_minutes');
   }
@@ -43,7 +48,7 @@ export async function moderate(guild, { action, userId, minutes, reason, deleteH
   const user = member?.user ?? await guild.client.users.fetch(userId);
 
   const tell = () => (user.bot || !['warn', 'timeout', 'kick', 'ban'].includes(action) ? Promise.resolve(false)
-    : user.send({ content: `You were **${rule.past}** in **${guild.name}**${action === 'timeout' ? ` for ${minutes} minutes` : ''}.\nReason: ${why}`, allowedMentions: nobody }).then(() => true, () => false));
+    : user.send({ content: notice(inGuild(guild), action, guild.name, minutes, why), allowedMentions: nobody }).then(() => true, () => false));
   const audit = `${by.name}: ${why}`.slice(0, 500);
   // After a kick or ban the bot can no longer write to the person, so it tells them first.
   let told = ['kick', 'ban'].includes(action) && member ? await tell() : false;
@@ -59,7 +64,8 @@ export async function moderate(guild, { action, userId, minutes, reason, deleteH
   // Each server keeps its latest cases.
   if (cases.data.filter((c) => c.guildId === guild.id).length > MAX_CASES) cases.data.splice(cases.data.findIndex((c) => c.guildId === guild.id), 1);
   cases.save();
-  await log(guild, settings, `**Case ${entry.id}** · ${user.username} (<@${userId}>) was ${rule.past}${entry.minutes ? ` for ${entry.minutes} minutes` : ''} by ${by.name}.\nReason: ${why}`);
+  const t = inGuild(guild); const who = `${user.username} (<@${userId}>)`; const was = translate(`was ${rule.past}`, langOfGuild(guild));
+  await log(guild, settings, entry.minutes ? t`**Case ${entry.id}** · ${who} ${was} for ${entry.minutes} minutes by ${by.name}.\nReason: ${why}` : t`**Case ${entry.id}** · ${who} ${was} by ${by.name}.\nReason: ${why}`);
   return { entry, told, past: rule.past };
 }
 
@@ -74,7 +80,7 @@ export async function clearMessages(guild, channel, { amount, userId }, by, { se
   const picked = [...recent.values()].filter((m) => !m.pinned && (!userId || m.author.id === userId)).slice(0, amount);
   // Discord only allows bulk deletion of messages from the last 14 days.
   const deleted = picked.length ? (await channel.bulkDelete(picked, true)).size : 0;
-  if (deleted) await log(guild, settings, `${by.name} cleared ${deleted} messages in <#${channel.id}>${userId ? ` from <@${userId}>` : ''}.`);
+  if (deleted) await log(guild, settings, userId ? inGuild(guild)`${by.name} cleared ${deleted} messages in <#${channel.id}> from <@${userId}>.` : inGuild(guild)`${by.name} cleared ${deleted} messages in <#${channel.id}>.`);
   return deleted;
 }
 
@@ -88,7 +94,7 @@ export const AUTOMOD = {
   mentions: { name: 'Havi: mass mentions', triggerType: Trigger.MentionSpam, single: true, metadata: () => ({ mentionTotalLimit: 8 }) },
 };
 
-const isOurs = (guild, rule, feature) => rule.creatorId === guild.client.user.id && rule.name === feature.name;
+const isOurs = (guild, rule, feature) => rule.creatorId === guild.client.user.id && [feature.name, FR[feature.name]].includes(rule.name);
 
 export async function getAutomod(guild) {
   const rules = [...(await guild.autoModerationRules.fetch()).values()];
@@ -123,10 +129,10 @@ export async function setAutomod(guild, { feature: key, on, words }, by, { setti
     if (list.length > 1000 || list.some((w) => w.length > 60)) throw new UserError('Up to 1000 words, 60 characters each.', 'long_text');
     if (on && !list.length) throw new UserError('Add at least one word first.', 'no_words');
   }
-  const reason = `AutoMod changed by ${by.name}`;
+  const reason = inGuild(guild)`AutoMod changed by ${by.name}`;
   const actions = ruleActions(guild, settings);
   if (own) await own.edit({ enabled: on, actions, ...(list?.length ? { triggerMetadata: feature.metadata(list) } : {}), reason });
-  else if (on) await guild.autoModerationRules.create({ name: feature.name, eventType: AutoModerationRuleEventType.MessageSend, triggerType: feature.triggerType, triggerMetadata: feature.metadata(list), actions, enabled: true, reason });
+  else if (on) await guild.autoModerationRules.create({ name: translate(feature.name, langOfGuild(guild)), eventType: AutoModerationRuleEventType.MessageSend, triggerType: feature.triggerType, triggerMetadata: feature.metadata(list), actions, enabled: true, reason });
 }
 
 export async function setLogChannel(guild, channelId, { settings }) {

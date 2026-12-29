@@ -2,6 +2,7 @@
 import { ChannelType, OverwriteType, PermissionFlagsBits as P, PermissionsBitField } from 'discord.js';
 import { planPerms } from './groups.js';
 import { createChannel, layout, TYPES } from './handlers.js';
+import { inGuild } from './lang.js';
 import { parseName, placeOf, UserError, withNew } from './names.js';
 import { CHANNEL_PERMS, pick, PRESETS, ROLE_PERMS, TEMPLATES } from './templates.js';
 
@@ -58,7 +59,7 @@ export async function setAccess(guild, { channelId, mode, roleIds = [] }, by) {
   if (!['open', 'readonly', 'private'].includes(mode)) throw new UserError('Unknown choice.');
   const channel = findAny(guild, channelId);
   const roles = findRoles(guild, roleIds);
-  await withFollowers(channel, () => channel.permissionOverwrites.set(planAccess(channel, mode, roles), `Access changed by ${by.name}`));
+  await withFollowers(channel, () => channel.permissionOverwrites.set(planAccess(channel, mode, roles), inGuild(channel.guild)`Access changed by ${by.name}`));
 }
 
 // For one role, or for all roles of a group at once.
@@ -71,7 +72,7 @@ export async function setChannelPerms(guild, { channelId, roleIds, changes }, by
     if (!CHANNEL_PERMS.includes(name) || ![true, false, null].includes(value)) throw new UserError('Unknown permission.');
     options[name] = value;
   }
-  if (Object.keys(options).length) await withFollowers(channel, () => channel.permissionOverwrites.set(planPerms(channel, roleIds.map(String), options), `Permissions changed by ${by.name}`));
+  if (Object.keys(options).length) await withFollowers(channel, () => channel.permissionOverwrites.set(planPerms(channel, roleIds.map(String), options), inGuild(channel.guild)`Permissions changed by ${by.name}`));
 }
 
 export const readPerms = (channel) => Object.fromEntries([...channel.permissionOverwrites.cache.values()].filter((o) => o.type === OverwriteType.Role)
@@ -82,12 +83,12 @@ export async function editCategory(guild, { channelId, name }, by) {
   const clean = String(name ?? '').trim();
   if (category.type !== ChannelType.GuildCategory) throw new UserError('That is not a category.');
   if (!clean || clean.length > 100) throw new UserError('Please give the category a name.', 'empty_name');
-  await category.edit({ name: clean, reason: `Renamed by ${by.name}` });
+  await category.edit({ name: clean, reason: inGuild(guild)`Renamed by ${by.name}` });
 }
 export async function deleteCategory(guild, { channelId }, by) {
   const category = findAny(guild, channelId);
   if (category.type !== ChannelType.GuildCategory) throw new UserError('That is not a category.');
-  await category.delete(`Deleted by ${by.name}`); // its channels stay
+  await category.delete(inGuild(guild)`Deleted by ${by.name}`); // its channels stay
 }
 
 export const describeRoles = (guild, by) => [...guild.roles.cache.values()].sort((a, b) => b.position - a.position).map((r) => ({
@@ -115,7 +116,7 @@ export async function saveRole(guild, body, by) {
   // Permissions the dashboard doesn't show stay as they are.
   const shown = new PermissionsBitField(ROLE_PERMS).bitfield;
   const permissions = ((role?.permissions.bitfield ?? 0n) & ~shown) | new PermissionsBitField(list).bitfield;
-  const reason = `Changed by ${by.name}`;
+  const reason = inGuild(guild)`Changed by ${by.name}`;
   if (role?.id === guild.id) {
     if (list.includes('Administrator')) throw new UserError('Giving everyone Administrator would let anyone destroy the server.', 'everyone_admin');
     await role.setPermissions(permissions, reason);
@@ -130,13 +131,13 @@ export async function saveRole(guild, body, by) {
 export async function deleteRole(guild, { roleId }, by) {
   const role = checkRole(guild, roleId, by);
   if (role.id === guild.id) throw new UserError('Everyone has that role, so it cannot be deleted.');
-  await role.delete(`Deleted by ${by.name}`);
+  await role.delete(inGuild(guild)`Deleted by ${by.name}`);
 }
 export async function giveRole(guild, { roleId, userId, on }, by) {
   const role = checkRole(guild, roleId, by);
   if (role.id === guild.id || !/^\d{15,22}$/.test(String(userId))) throw new UserError('Pick a member and a role.');
   const member = await guild.members.fetch(String(userId));
-  await member.roles[on ? 'add' : 'remove'](role, `Changed by ${by.name}`);
+  await member.roles[on ? 'add' : 'remove'](role, inGuild(guild)`Changed by ${by.name}`);
 }
 
 // Adds what is missing from a ready-made setup. It never changes or deletes what is already there.
@@ -147,7 +148,7 @@ export async function applyTemplate(guild, { template, lang }, by, style) {
   if (building.has(guild.id)) throw new UserError('I am already setting up this server.', 'busy');
   building.add(guild.id);
   const made = { roles: 0, categories: 0, channels: 0 };
-  const reason = `Server setup by ${by.name}`;
+  const reason = inGuild(guild)`Server setup by ${by.name}`;
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
   try {
     const staff = [];
