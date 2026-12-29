@@ -1,0 +1,88 @@
+// The Support page, and the page of the person who runs Havi.
+export function supportPages({ h, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw, isDialogOpen }) {
+  let data = null; let all = false;
+  const refresh = async () => {
+    try { const res = await fetch('/api/support'); if (res.ok) data = await res.json(); } catch { /* load() reports a stopped bot */ }
+  };
+  const send = async (what, body) => { const r = await post(`/api/support/${what}`, body); await refresh(); redraw(); return r; };
+  const quick = async (el, what, body) => { el.disabled = true; try { await send(what, body); toast(t('done')); } catch (e) { toast(e.message); } finally { el.disabled = false; } };
+  const kinds = () => ['question', 'problem', 'request'].map((k) => [k, t(`s_${k}`)]);
+
+  function newTicket() {
+    const kind = select('f-kind', kinds(), 'question');
+    const text = h('textarea', { id: 'f-text', rows: 7, maxLength: 2000, required: true, placeholder: t('s_placeholder') });
+    let sent;
+    openForm(t('s_new'), [field(t('s_kind'), kind), field(t('message'), text), h('p', { className: 'soft' }, t('s_privacy'))], t('s_send'),
+      async () => { sent = await send('open', { kind: kind.value, text: text.value, guildId: guild()?.id, lang: document.documentElement.lang }); }, false, () => t(sent.told ? 'sent' : 'sentQuiet').replace('{n}', sent.id));
+  }
+
+  function openTicket(x) {
+    if (x.fresh) post('/api/support/see', { id: x.id }).then(refresh).then(() => { if (!isDialogOpen()) redraw(); }).catch(() => {});
+    const text = h('textarea', { id: 'f-text', rows: 4, maxLength: 2000, required: true });
+    const talk = h('div', { className: 'talk' }, x.messages.map((m) => h('div', { className: m.dev ? 'said dev' : 'said' }, h('b', {}, m.by), h('small', {}, when(m.at)), h('p', {}, m.text))));
+    const dev = Boolean(data.servers) && !x.mine;
+    let told;
+    openForm(`${t('s_ticket')} ${x.id}: ${t(`s_${x.kind}`)}`, [
+      dev ? h('p', { className: 'soft' }, [x.userName, x.guildName].filter(Boolean).join(' · ')) : null, talk, field(t('s_answer'), text),
+      x.status === 'fixed' ? h('p', { className: 'soft' }, t('s_reopens')) : button(t(dev ? 's_fix' : 's_close'), async (e) => { const el = e.currentTarget; el.disabled = true; try { await send('status', { id: x.id, fixed: true }); document.getElementById('dialog').close(); toast(t('done')); } catch (err) { toast(err.message); el.disabled = false; } }),
+      dev && x.guildId ? button(t('s_server'), () => { document.getElementById('dialog').close(); go('dev'); }) : null,
+    ].filter(Boolean), t('s_send'), async () => { told = (await send('reply', { id: x.id, text: text.value })).told; }, false, () => t(told ? 's_answered' : 's_answeredQuiet'));
+    talk.scrollTop = talk.scrollHeight;
+  }
+
+  const row = (x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, `${x.id}. ${t(`s_${x.kind}`)}`), h('span', { className: x.status === 'open' ? 'tag time' : 'tag good' }, t(`s_${x.status}`)), x.fresh && h('span', { className: 'tag shut' }, t('s_fresh')),
+    h('small', {}, [data.servers && !x.mine ? [x.userName, x.guildName].filter(Boolean).join(', ') : null, when(x.updated)].filter(Boolean).join(' · ')), h('small', {}, x.messages.at(-1).text)),
+  h('div', { className: 'acts' }, button(t('open'), () => openTicket(x))));
+
+  // Allowing access, with a backup as the first choice.
+  function allowDialog() {
+    const days = select('f-days', [['1', t('s_day1')], ['3', t('s_day3')], ['7', t('s_day7')]], '1');
+    const backup = h('input', { id: 'f-backup', type: 'checkbox', checked: true });
+    const warn = h('p', { className: 'notice bad', hidden: true }, t('s_noBackupWarn'));
+    backup.onchange = () => { warn.hidden = backup.checked; };
+    openForm(t('s_allowTitle'), [h('p', {}, t('s_allowText')), h('p', { className: 'notice' }, t('s_stay')), h('label', { className: 'check' }, backup, t('s_backupFirst')), warn, h('p', { className: 'soft' }, t('s_limits')), field(t('s_howLong'), days)], t('s_allow'),
+      () => call('allow', { days: Number(days.value), backup: backup.checked }));
+  }
+  const accessCard = (s) => {
+    if (!s) return null;
+    const act = (el, action) => { el.disabled = true; call(action, {}).then(() => toast(t('done')), (e) => toast(e.message)).finally(() => { el.disabled = false; }); };
+    return h('section', { className: 'card stack' }, h('h2', {}, t('s_accessTitle')),
+      h('p', { className: 'soft' }, t(`s_is_${s.status}`).replace('{d}', s.until ? when(s.until) : '').replace('{b}', s.by ?? '')),
+      ['asked', 'on'].includes(s.status) ? h('p', { className: 'result' }, h('b', {}, `${t('s_reason')} `), s.reason) : null,
+      h('div', { className: 'acts' }, s.status === 'asked' && button(t('s_allowOpen'), allowDialog, 'main'), s.status === 'asked' && button(t('s_refuse'), (e) => act(e.currentTarget, 'refuse')), s.status === 'on' && button(t('s_end'), (e) => act(e.currentTarget, 'endsupport'), 'danger')),
+      s.log.length ? h('details', {}, h('summary', {}, `${t('s_log')} (${s.log.length})`), s.log.map((l) => h('div', { className: 'line' }, `${when(l.at)} · ${t(`did_${l.action}`)}${l.what ? `: ${l.what}` : ''}`))) : null);
+  };
+
+  function askDialog(server) {
+    const reason = h('textarea', { id: 'f-reason', rows: 4, maxLength: 500, required: true });
+    let sent;
+    openForm(`${t('s_ask')}: ${server.name}`, [h('p', {}, t('s_askText')), field(t('s_reason'), reason)], t('s_askSend'), async () => { sent = await send('ask', { guildId: server.id, reason: reason.value }); }, false, () => t(sent.told ? 's_asked' : 's_askedQuiet'));
+  }
+  const backupText = (b) => (b.own ? t('s_ownBackup').replace('{d}', when(b.own)) : b.last ? t('s_autoBackup').replace('{d}', when(b.last)) : t('s_noBackup'));
+
+  return {
+    refresh, data: () => data,
+    // Shown at the top of every page while it matters.
+    notice(g) {
+      const s = g?.support;
+      if (g?.guest) return h('div', { className: s.backup.own ? 'notice' : 'notice bad' }, h('p', {}, `${t('s_guest').replace('{g}', g.name).replace('{d}', when(s.until))} ${backupText(s.backup)}`), button(t('s_leave'), (e) => quick(e.currentTarget, 'leave', { guildId: g.id }), 'btn'));
+      if (!s || !['asked', 'on'].includes(s.status)) return null;
+      return h('div', { className: 'notice' }, h('p', {}, t(`s_is_${s.status}`).replace('{d}', s.until ? when(s.until) : '').replace('{b}', s.by ?? '')), button(t('s_look'), () => go('support'), 'btn'));
+    },
+    support(g) {
+      const mine = data?.tickets.filter((x) => x.mine);
+      return [heading(t('support'), button(t('s_new'), newTicket, 'main')), h('p', { className: 'soft' }, t('s_help')), h('br'), g && !g.guest ? accessCard(g.support) : null,
+        h('section', { className: 'card' }, h('h2', {}, t('s_mine')), !data ? h('p', {}, t('loading')) : mine.length ? mine.map(row) : h('p', { className: 'soft' }, t('s_none')))];
+    },
+    dev() {
+      if (!data?.servers) return [heading('Havi Dev'), h('p', {}, t('loading'))];
+      const open = data.tickets.filter((x) => x.status === 'open'); const list = all ? data.tickets : open;
+      return [heading('Havi Dev'),
+        h('section', { className: 'card' }, h('div', { className: 'cat flat' }, h('h2', {}, t('s_tickets'), h('small', {}, count(open.length, 's_nOpen'))), data.tickets.length > open.length || all ? button(t(all ? 's_onlyOpen' : 's_all'), () => { all = !all; redraw(); }) : null), list.length ? list.map(row) : h('p', { className: 'soft' }, t('s_noneOpen'))),
+        h('section', { className: 'card' }, h('h2', {}, t('s_servers')), h('p', { className: 'soft' }, t('s_serversHelp')),
+          data.servers.map((s) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, s.name), s.mine ? h('span', { className: 'tag' }, t('s_yours')) : s.status ? h('span', { className: s.status === 'on' ? 'tag good' : s.status === 'refused' ? 'tag shut' : 'tag' }, t(`s_st_${s.status}`)) : null,
+            h('small', {}, `${s.members} ${t('members')}${s.status === 'on' && !s.mine ? ` · ${t('until')} ${when(s.until)}` : ''}`), h('small', {}, backupText(s.backup))),
+          h('div', { className: 'acts' }, s.mine || s.status === 'on' ? button(t('open'), () => choose(s.id), 'main') : s.status === 'asked' ? null : button(t('s_ask'), () => askDialog(s))))))];
+    },
+  };
+}

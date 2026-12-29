@@ -16,6 +16,7 @@ import { makeServes, place, setEnvLine } from './online.js';
 import { onJoin } from './protect.js';
 import { Sessions } from './sessions.js';
 import { TempStore } from './store.js';
+import { Support } from './support.js';
 import { Updater } from './updater.js';
 import { lastMessages, newsMessage } from './whats-new.js';
 
@@ -66,6 +67,7 @@ const client = new Client({
 
 ctx.serves = makeServes(client, ctx.settings);
 ctx.managers = new Managers(client, ctx);
+if (online) ctx.support = new Support(new JsonFile(path.join(dataDir, 'support.json'), {}), client, ctx);
 const register = (guild) => guild.commands.set(commands)
   .then(() => console.log(`Commands are ready in ${guild.name}.`))
   .catch((e) => console.error(`Could not add commands in ${guild.name}:`, e.message));
@@ -78,6 +80,7 @@ function forgetRemoved() {
   ctx.settings.save();
   ctx.cases.data = ctx.cases.data.filter((c) => here(c.guildId));
   ctx.cases.save();
+  ctx.support?.forget(here);
   for (const id of ctx.backups.saved()) if (!here(id)) ctx.backups.forget(id);
 }
 

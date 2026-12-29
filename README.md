@@ -19,9 +19,10 @@
 - **Moderation:** warn, time out, kick, ban and clear messages, with a history of every case and an optional log channel.
 - **AutoMod:** turn on filters for spam, invite links, bad language, mass mentions and your own blocked words.
 - **Direct messages:** tell Havi what you need in normal sentences, in English or French. It asks for what is missing.
+- **Support:** people who use Havi open tickets in the dashboard. You get them by DM and answer in your own **Havi Dev** page.
 - **AI helper (optional):** with your own Anthropic API key, ask Havi for changes or advice in normal words.
 
-The dashboard is in English and French, works on phones, and has a dark and a light theme.
+The dashboard is in English and French, works on phones, and has a dark and a light theme in a liquid glass look. It uses Apple's own font on Apple devices and [Inter](https://rsms.me/inter/) on others.
 
 ![Channels in the dashboard](docs/channels.png)
 
@@ -74,6 +75,12 @@ Install the LTS version of [Node.js](https://nodejs.org) and download this repos
 
 Use `/dashboard` in your server, or write `dashboard` to Havi in a direct message. You get a private link that works once, for 10 minutes. Only the owner and admins of a server get one. You stay signed in for 30 days, and **Settings** has a button to sign out everywhere.
 
+### Support
+
+Anyone who can open the dashboard can press **Support**, then **New ticket**, for a question, a problem or a request. The person who runs Havi gets a DM, answers on the **Havi Dev** page and marks the ticket as fixed. The author gets a DM for each answer.
+
+The **Havi Dev** page also lists every server with Havi. To open one, the person who runs Havi has to ask, and the server's owner or an admin has to allow it for 1, 3 or 7 days. The approval page offers a backup first, and the Havi Dev page shows whether one was made. Changes made by support stay. The server's owner and admins see a list of them, and can end the access at any time. Support can't restore a backup, delete everything or touch admin roles.
+
 ### Direct messages
 
 Write what you want, such as `I want a channel for my birthday that lasts 24h`. If you don't say how long, Havi asks whether the channel is temporary or permanent. The short commands below work too.
@@ -84,6 +91,7 @@ Havi writes to the server owner first, so it shows up in their messages. It obey
 | --- | --- |
 | `help` | List everything you can write |
 | `news` | Shows what's new in this version |
+| `support` | Tells you how to open a ticket |
 | `servers`, `server 2` | List your servers, and switch to the second one |
 | `channels` | List your channels |
 | `create 🎬 movie night` | Create a channel |
@@ -118,6 +126,7 @@ The person who runs Havi can add an Anthropic API key in the dashboard, under **
 ## Good to know
 
 - Channel names look like `🎬・movie-night`. Each server can choose another style, or write its own format, under **Ready-made setups**. In connected styles, the symbol follows the channel's place in its category: `╭・📜・rules`, `├・💬・general`, `╰・🎵・music`. Havi suggests an emoji from the name, and shows you the new names before it renames a channel you already have. The first server of the person who runs Havi starts with `├・🎬・movie-night`.
+- Havi keeps support tickets with their author's name, server and messages. Fixed tickets are deleted after 90 days. The person who runs Havi can read all tickets, and can see the name, member count and backup dates of every server that uses it.
 - For each server, Havi keeps its settings, channel timers, backups and moderation history. It deletes the settings, backups and history when it is removed from the server.
 - Temporary channels lock by default, which keeps their messages. Voice channels can only be deleted. If Havi is off when the time comes, it closes them when it next starts.
 - Announcement, forum and stage channels need Community, in your server settings.

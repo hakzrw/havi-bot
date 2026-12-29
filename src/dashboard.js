@@ -14,6 +14,7 @@ import { styleOf } from './handlers.js';
 import { getAutomod } from './moderation.js';
 import { parseName, UserError } from './names.js';
 import { readGuard } from './protect.js';
+import { NOT_SUPPORT } from './support.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const FILES = {
@@ -22,6 +23,7 @@ const FILES = {
   '/style.css': ['../web/style.css', 'text/css'],
   '/fonts.css': ['../web/fonts.css', 'text/css'],
   '/radar.js': ['../web/radar.js', 'text/javascript'],
+  '/support.js': ['../web/support.js', 'text/javascript'],
   '/icon.svg': ['../web/icon.svg', 'image/svg+xml'],
   '/login': ['../web/login.html', 'text/html'],
   '/login.js': ['../web/login.js', 'text/javascript'],
@@ -73,7 +75,7 @@ function describe(channel, store, style) {
 const PUBLIC_FILES = new Set(['/login', '/login.js', '/style.css', '/fonts.css', '/icon.svg']);
 
 // Full details of one server only; the others are just names to switch to.
-function describeGuild(guild, by, { store, settings, backups }, invite, ownerIs) {
+function describeGuild(guild, by, { store, settings, backups, support }, invite, ownerIs) {
   const all = [...guild.channels.cache.values()].filter((c) => c.type === ChannelType.GuildCategory || TYPE_NAMES[c.type]);
   const voice = (c) => (VOICE.has(c.type) ? 1 : 0);
   all.sort((a, b) => voice(a) - voice(b) || a.rawPosition - b.rawPosition || (BigInt(a.id) < BigInt(b.id) ? -1 : 1));
@@ -83,6 +85,7 @@ function describeGuild(guild, by, { store, settings, backups }, invite, ownerIs)
     logChannelId: settings.data[guild.id]?.logChannelId ?? null,
     owner: by.name, isOwner: by.id === guild.ownerId, ownerName: ownerIs, groups: readGroups(guild, settings, ownerIs),
     backups: backups?.list(guild.id) ?? [], job: backups?.job(guild.id) ?? null,
+    support: support?.forGuild(guild) ?? null, guest: by.support === true,
     needed: NEEDED.length,
     community: guild.features.includes('COMMUNITY'),
     missing: NEEDED.filter((name) => !guild.members.me.permissions.has(P[name])),
@@ -128,7 +131,8 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
   const { sessions, settings, serves, managers } = ctx;
   // On the owner's own computer there is no sign-in, so the page shows only the servers of the person who runs Havi.
   const local = (guild) => serves(guild) && managers.isOperator(guild.ownerId);
-  const manager = (guild, userId) => (online ? managers.get(guild, userId) : guild && local(guild) ? managers.get(guild, guild.ownerId) : null);
+  // Support is a guest: it only gets in while the server allows it, and the server's own people always come first.
+  const manager = async (guild, userId) => (online ? await managers.get(guild, userId) ?? ctx.support?.guest(guild, userId) ?? null : guild && local(guild) ? managers.get(guild, guild.ownerId) : null);
   const operator = (userId) => !online || managers.isOperator(userId);
   let bound;
   const server = http.createServer(async (req, res) => {
@@ -191,13 +195,15 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         return send(200, fs.readFileSync(path.join(here, file)), { 'Content-Type': `${type}; charset=utf-8` });
       }
       if (req.method === 'GET' && url.pathname === '/api/state') {
-        const list = online ? await managers.guilds(userId) : [...client.guilds.cache.values()].filter(local);
+        const own = online ? await managers.guilds(userId) : null;
+        const list = online ? [...own, ...(ctx.support?.guests(userId) ?? []).filter((g) => !own.includes(g))] : [...client.guilds.cache.values()].filter(local);
         const chosen = list.find((g) => g.id === url.searchParams.get('guild')) ?? list[0];
         const by = chosen && await manager(chosen, userId);
         const ownerIs = by ? await ownerName(chosen) : null;
         return json(200, {
           assistant: ctx.assistant.ready, operator: operator(userId), joins: ctx.seesJoins === true,
           bot: { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 64, extension: 'png' }) },
+          help: ctx.support ? { unread: ctx.support.unread(userId) } : null,
           invite: invite(), ping: client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
           guilds: list.map((g) => ({ id: g.id, name: g.name, icon: g.iconURL({ size: 64, extension: 'png' }), ...(by && g === chosen ? describeGuild(g, by, ctx, invite, ownerIs) : {}) })),
           selected: by ? chosen.id : null, version: updates.version, updates: updates.on, online, keepsData, zone: settings.data._zones?.[userId ?? 'local'] ?? null,
@@ -247,13 +253,36 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
           throw new UserError('Could not check for updates.', 'update');
         }
       }
+      if (ctx.support && url.pathname.startsWith('/api/support')) {
+        const { support } = ctx;
+        const own = await managers.guilds(userId);
+        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), servers: support.isDev(userId) ? support.servers(new Set(own.map((g) => g.id))) : null });
+        const what = url.pathname.slice('/api/support/'.length);
+        if (req.method === 'POST' && ['open', 'reply', 'status', 'see', 'ask', 'leave'].includes(what)) {
+          if (!ours) return send(403, 'Forbidden');
+          const body = await readBody(req);
+          const at = own.find((g) => g.id === body.guildId) ?? own[0] ?? null;
+          const user = { id: userId, name: (at && (await managers.get(at, userId))?.name) || await client.users.fetch(userId).then((u) => u.username, () => 'Unknown') };
+          if (what === 'leave') {
+            const guild = client.guilds.cache.get(String(body.guildId)); const by = support.guest(guild, userId);
+            if (by) await support.end(guild, by);
+            return json(200, { ok: true });
+          }
+          return json(200, { ok: true, ...(what === 'open' ? await support.open(user, own.find((g) => g.id === body.guildId) ?? null, body) : await support[what](user, body)) });
+        }
+        return send(404, 'Not found');
+      }
       const match = url.pathname.match(/^\/api\/guilds\/(\d+)\/([a-z]+)$/);
       if (req.method === 'POST' && match && Object.hasOwn(actions, match[2])) {
         if (!ours) return send(403, 'Forbidden');
         const guild = client.guilds.cache.get(match[1]);
         const by = guild && await manager(guild, userId);
         if (!by) return json(404, { code: 'gone' });
-        const result = await actions[match[2]](guild, await readBody(req, match[2] === 'backupadd' ? 3_000_000 : undefined), { ...ctx, by });
+        if (by.support && NOT_SUPPORT.has(match[2])) throw new UserError('Only the people of that server can do that.', 'support_no');
+        const body = await readBody(req, match[2] === 'backupadd' ? 3_000_000 : undefined);
+        const target = by.support && (guild.channels.cache.get(body.channelId) ?? guild.roles.cache.get(body.roleId))?.name;
+        const result = await actions[match[2]](guild, body, { ...ctx, by });
+        if (by.support) ctx.support.note(guild, match[2], result?.userName ?? result?.name ?? target ?? body.name);
         ctx.backups?.touch(guild);
         return json(200, { ok: true, ...result });
       }

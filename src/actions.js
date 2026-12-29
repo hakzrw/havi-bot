@@ -166,6 +166,10 @@ export const actions = {
     if (!sent && ctx.keepsData === false) throw new UserError("I couldn't send you the backup by direct message, so I didn't delete anything.", 'no_copy');
     ctx.backups.start(guild, 'rebuild', (job) => rebuild(guild, body, ctx, ctx.by, job));
   },
+  // The answer to a request from Havi support. The dashboard never lets support call these.
+  allow: (guild, body, { support, by }) => support.allow(guild, body, by),
+  refuse: (guild, body, { support, by }) => support.refuse(guild, by),
+  endsupport: (guild, body, { support, by }) => support.end(guild, by),
   async guard(guild, body, ctx) { setGuard(guild, body, ctx); },
   level: (guild, body, { by }) => setLevel(guild, body, by),
   pause: (guild, body) => setPause(guild, body),

@@ -8,11 +8,11 @@ export class Managers {
   constructor(client, ctx) { this.client = client; this.ctx = ctx; this.cache = new Map(); }
 
   // The person who created the bot. Only they can use the AI key and see updates.
-  isOperator(userId) {
+  operatorId() {
     const owner = this.client.application?.owner;
-    const id = owner?.ownerId ?? owner?.id;
-    return Boolean(userId) && (id ? id === userId : this.client.guilds.cache.get(this.ctx.settings.data._home)?.ownerId === userId);
+    return owner?.ownerId ?? owner?.id ?? this.client.guilds.cache.get(this.ctx.settings.data._home)?.ownerId ?? null;
   }
+  isOperator(userId) { return Boolean(userId) && this.operatorId() === userId; }
 
   // Returns { id, name, member } or null.
   async get(guild, userId) {

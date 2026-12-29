@@ -1,6 +1,7 @@
 import { suggestEmojis } from '/emojis.js';
 import { formatName, isJoined, placeOf, planNames, STYLES, UserError, usesEmoji, withNew } from '/names.js';
 import { radar } from '/radar.js';
+import { supportPages } from '/support.js';
 import { CHANNEL_PERMS, GROUPS, pick as word, PRESETS, ROLE_PERMS, TEMPLATES } from '/templates.js';
 import { EN as EN2, FR as FR2 } from '/text.js';
 
@@ -76,6 +77,7 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 const ICONS = {
+  support: 'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5', dev: 'M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14',
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', channels: 'M5 9h15M4 15h15M10 4L8 20M16 4l-2 16', temp: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', announce: 'M4 10v4h3l9 5V5l-9 5zM19 9a4 4 0 010 6',
   search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5', plus: 'M12 5v14M5 12h14', setups: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', roles: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.500a3 3 0 010 5M18 14a6 6 0 013 5', guard: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4', moderation: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z', backups: 'M4 12a8 8 0 108-8 8 8 0 00-6 2.700M4 4v4h4M12 8v4l3 2', automod: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9l3 3-3 3-3-3z', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', dark: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z', light: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',
 };
@@ -86,7 +88,7 @@ function icon(name) {
   path.setAttribute('d', ICONS[name]); svg.append(path);
   return svg;
 }
-const go = (v) => { view = v; sift = ''; render(); window.scrollTo(0, 0); if (SAFETY.has(v)) loadSafety().then(render); };
+const go = (v) => { view = v; sift = ''; render(); window.scrollTo(0, 0); if (SAFETY.has(v)) loadSafety().then(render); if (HELP.has(v)) help.refresh().then(render); };
 const button = (label, onclick, cls = '') => h('button', { type: 'button', className: cls, onclick }, label);
 const field = (label, input) => h('label', {}, label, input);
 const select = (id, options, value) => h('select', { id }, options.map(([v, label]) => h('option', { value: v, selected: v === value }, label)));
@@ -126,6 +128,9 @@ async function post(url, body) {
   if (!/\/(members|backupplan)$/.test(url)) await load();
   return data;
 }
+
+// Tickets are also only read on their own pages.
+const HELP = new Set(['support', 'dev']);
 
 // Cases and AutoMod rules are only read when a page needs them.
 const SAFETY = new Set(['moderation', 'automod']);
@@ -745,7 +750,7 @@ Object.assign(views, {
       h('section', { className: 'card' }, list.length ? list.map((b) => h('div', { className: 'row' },
         h('div', { className: 'what' }, h('b', {}, when(b.at)), h('span', { className: b.kind === 'auto' ? 'tag' : 'tag good' }, t(`k_${b.kind}`)), h('small', {}, `${count(b.channels, 'nChannels')}, ${count(b.roles, 'nRoles')}`), changeText(b) && h('small', {}, changeText(b))),
         h('div', { className: 'acts' }, g.isOwner && button(t('restore'), () => restoreDialog(b)), h('a', { className: 'btn', href: `/api/guilds/${g.id}/backups/${b.id}`, download: '' }, t('download')),
-          b.kind !== 'auto' && button(t('del'), (e) => run(e.currentTarget, 'backupdelete', { id: b.id }), 'danger')))) : h('p', { className: 'soft' }, t('backupsNone')),
+          b.kind !== 'auto' && !g.guest && button(t('del'), (e) => run(e.currentTarget, 'backupdelete', { id: b.id }), 'danger')))) : h('p', { className: 'soft' }, t('backupsNone')),
       g.backups.length > list.length ? button(t('showAll').replace('{n}', g.backups.length), () => { allBackups = true; render(); }) : null),
       h('section', { className: 'card risk' }, h('h2', {}, t('rebuild')), h('p', { className: 'soft' }, t(g.isOwner ? 'rebuildText' : 'e_only_owner')), g.isOwner && h('br'), g.isOwner && button(t('rebuildOpen'), rebuildDialog, 'danger'))];
   },
@@ -769,6 +774,15 @@ const markdown = (text) => text.split('\n').map((line) => {
   return h('div', { className: 'line' }, inline(line.replace(/^[-*] /, '• ')));
 });
 
+// Switches to another server.
+function choose(id) {
+  guildId = localStorage.guild = id; safety = null; members = null; memberQuery = ''; delete localStorage.announceChannel;
+  if (HELP.has(view)) view = 'home';
+  return load().then(() => { if (SAFETY.has(view)) loadSafety().then(render); });
+}
+const help = supportPages({ h, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw: () => render(), isDialogOpen: () => $('dialog').open });
+views.support = help.support; views.dev = help.dev;
+
 function render() {
   document.documentElement.lang = lang;
   const dark = localStorage.theme !== 'light';
@@ -784,22 +798,23 @@ function render() {
   const pic = g?.icon ?? state.bot.avatar;
   $('server').replaceChildren(g && !g.icon ? h('span', { className: 'pic' }, g.name[0]) : h('img', { className: 'pic', src: pic, alt: '' }),
     h('div', {}, state.guilds.length > 1
-      ? h('select', { id: 'guild', 'aria-label': 'Server', onchange: (e) => { guildId = localStorage.guild = e.target.value; safety = null; members = null; memberQuery = ''; delete localStorage.announceChannel; load().then(() => { if (SAFETY.has(view)) loadSafety().then(render); }); } }, state.guilds.map((x) => h('option', { value: x.id, selected: x.id === g.id }, x.name)))
+      ? h('select', { id: 'guild', 'aria-label': 'Server', onchange: (e) => choose(e.target.value) }, state.guilds.map((x) => h('option', { value: x.id, selected: x.id === g.id }, x.name)))
       : h('b', {}, g?.name ?? state.bot.name), g && h('small', {}, `${g.members} ${t('members')}`)));
-  const link = (v, label) => h('button', { type: 'button', 'aria-current': v === view ? 'page' : 'false', onclick: () => go(v) }, icon(v), label);
-  $('nav').replaceChildren(...(g ? [link('home', t('home')),
+  const link = (v, label, n = 0) => h('button', { type: 'button', 'aria-current': v === view ? 'page' : 'false', onclick: () => go(v) }, icon(v), label, n > 0 && h('span', { className: 'badge', 'aria-label': `${n} ${t('s_fresh')}` }, String(n)));
+  const helpLinks = state.help ? [link('support', t('support'), state.operator ? 0 : state.help.unread), state.operator && link('dev', 'Havi Dev', state.help.unread)].filter(Boolean) : [];
+  $('nav').replaceChildren(...(g ? [link('home', t('home')), ...helpLinks,
     h('h2', {}, t('g_channels')), link('channels', t('allChannels')), link('temp', t('temp')),
     h('h2', {}, t('g_build')), link('setups', t('setups')), link('roles', t('roles')),
     h('h2', {}, t('g_talk')), link('announce', t('announce')),
-    h('h2', {}, t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('backups', t('backups')), link('settings', t('settings'))] : []));
+    h('h2', {}, t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('backups', t('backups')), link('settings', t('settings'))] : helpLinks));
   $('foot').replaceChildren(h('span', { className: 'live' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); }));
   $('where').textContent = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format();
   $('find').hidden = !g;
   $('main').replaceChildren(...[
-    g && jobNotice(g.job),
+    view !== 'support' && help.notice(g), g && jobNotice(g.job),
     state.keepsData === false && state.operator && view !== 'backups' && h('div', { className: 'notice' }, t('noVolume')),
-    g?.missing.length ? h('div', { className: 'notice' }, h('p', {}, t('accessText')), h('a', { className: 'btn', href: g.access, target: '_blank', rel: 'noreferrer' }, t('giveAccess'))) : null,
-    ...(g ? views[view](g).flat() : [h('div', { className: 'empty' }, h('h1', {}, t('notIn')), h('p', {}, t('notInText')), h('a', { className: 'btn main', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('add')))]),
+    g?.missing.length && !HELP.has(view) ? h('div', { className: 'notice' }, h('p', {}, t('accessText')), h('a', { className: 'btn', href: g.access, target: '_blank', rel: 'noreferrer' }, t('giveAccess'))) : null,
+    ...(g || HELP.has(view) ? views[view](g).flat() : [h('div', { className: 'empty' }, h('h1', {}, t('notIn')), h('p', {}, t('notInText')), h('a', { className: 'btn main', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('add')))]),
   ].filter(Boolean));
 }
 
@@ -812,7 +827,8 @@ async function load() {
   // The ping changes all the time, so it is updated in place.
   ping = state?.ping ?? null; if (state) delete state.ping;
   if ($('ping')) $('ping').textContent = pingText();
-  const now = JSON.stringify([state, problem]);
+  if (HELP.has(view) && !problem) await help.refresh();
+  const now = JSON.stringify([state, problem, HELP.has(view) && help.data()]);
   if (now === shown) return;
   // Redrawing would interrupt typing, so the composer keeps its cursor.
   if (['s-key', 'm-find', 'c-filter'].includes(document.activeElement?.id)) return; // drawn again on the next change
@@ -830,7 +846,7 @@ function showSearch() {
   if (!state || problem || !guild()) return;
   const q = plain($('search').value.trim());
   found = [
-    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['setups', 'setups'], ['roles', 'roles'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings']].map(([v, k]) => [icon(v), t(k), () => go(v)]),
+    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['setups', 'setups'], ['roles', 'roles'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : [])].map(([v, k]) => [icon(v), t(k), () => go(v)]),
     ...quickActions().map(([i, label, act]) => [icon(i), label, act]),
     ...(q ? guild().channels.map((c) => [icon('channels'), c.fullName, () => { go('channels'); editDialog(c); }]) : []),
   ].filter(([, label]) => plain(label).includes(q)).slice(0, 12);
@@ -849,8 +865,11 @@ $('search').onkeydown = (e) => {
 };
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !$('dialog').open) { e.preventDefault(); $('search').focus(); } });
 $('theme').onclick = () => { localStorage.theme = localStorage.theme === 'light' ? 'dark' : 'light'; render(); };
+// Links in Havi's messages open the support page.
+if (new URLSearchParams(location.search).get('page') === 'support') { view = 'support'; history.replaceState(null, '', '/'); }
 render();
 await load();
+if (view === 'support' && state?.operator && state.help) go('dev');
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 if (state && zone && state.zone !== zone) post('/api/zone', { zone }).catch(() => {});
 setInterval(() => { if (!document.hidden && !$('dialog').open) load(); }, 5000);

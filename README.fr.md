@@ -19,9 +19,10 @@
 - **Modération :** avertir, exclure temporairement, expulser, bannir et effacer des messages, avec un historique de chaque cas et un salon de journal facultatif.
 - **AutoMod :** activer des filtres contre le spam, les liens d'invitation, les insultes, les mentions en masse et les mots que tu choisis.
 - **Messages privés :** dire à Havi ce qu'il te faut avec des phrases normales, en français ou en anglais. Il demande ce qui manque.
+- **Assistance :** les personnes qui utilisent Havi ouvrent des tickets dans le tableau de bord. Tu les reçois en message privé et tu réponds dans ta page **Havi Dev**.
 - **Assistant IA (facultatif) :** avec ta propre clé API Anthropic, demander à Havi des changements ou des conseils avec des mots simples.
 
-Le tableau de bord existe en français et en anglais, fonctionne sur téléphone et a un thème sombre et un thème clair.
+Le tableau de bord existe en français et en anglais, fonctionne sur téléphone et a un thème sombre et un thème clair dans un style verre liquide. Il utilise la police d'Apple sur les appareils Apple et [Inter](https://rsms.me/inter/) sur les autres.
 
 ![Les salons dans le tableau de bord](docs/channels-fr.png)
 
@@ -74,6 +75,12 @@ Installe la version LTS de [Node.js](https://nodejs.org) et télécharge ce dép
 
 Utilise `/dashboard` dans ton serveur, ou écris `dashboard` à Havi en message privé. Tu reçois un lien privé qui fonctionne une seule fois, pendant 10 minutes. Seuls le propriétaire et les admins d'un serveur en reçoivent un. Tu restes connecté pendant 30 jours, et les **Réglages** ont un bouton pour te déconnecter partout.
 
+### Assistance
+
+Toute personne qui peut ouvrir le tableau de bord peut choisir **Assistance**, puis **Nouveau ticket**, pour une question, un problème ou une demande. La personne qui gère Havi reçoit un message privé, répond dans la page **Havi Dev** et marque le ticket comme réglé. L'auteur reçoit un message privé à chaque réponse.
+
+La page **Havi Dev** montre aussi tous les serveurs qui ont Havi. Pour en ouvrir un, la personne qui gère Havi doit le demander, et le propriétaire ou un admin du serveur doit l'autoriser pour 1, 3 ou 7 jours. La page d'autorisation propose d'abord une sauvegarde, et la page Havi Dev montre si elle a été faite. Les changements faits par l'assistance restent. Le propriétaire et les admins du serveur en voient la liste et peuvent arrêter l'accès à tout moment. L'assistance ne peut pas restaurer une sauvegarde, tout supprimer ni toucher aux rôles admin.
+
 ### Messages privés
 
 Écris ce que tu veux, par exemple `Je veux un salon pour mon anniversaire qui dure 24h`. Si tu ne dis pas combien de temps, Havi demande si le salon est temporaire ou permanent. Les commandes courtes ci-dessous marchent aussi.
@@ -84,6 +91,7 @@ Havi écrit en premier au propriétaire du serveur, pour apparaître dans ses me
 | --- | --- |
 | `aide` | Montrer tout ce que tu peux écrire |
 | `news` | Montre les nouveautés de cette version |
+| `assistance` | T'explique comment ouvrir un ticket |
 | `servers`, `server 2` | Lister tes serveurs, et passer au deuxième |
 | `salons` | Lister tes salons |
 | `créer 🎬 soirée film` | Créer un salon |
@@ -118,6 +126,7 @@ La personne qui fait tourner Havi peut ajouter une clé API Anthropic dans le ta
 ## Bon à savoir
 
 - Les noms de salons ressemblent à `🎬・soirée-film`. Chaque serveur peut choisir un autre style, ou écrire son propre format, sous **Modèles prêts**. Dans les styles reliés, le symbole suit la place du salon dans sa catégorie : `╭・📜・règles`, `├・💬・général`, `╰・🎵・musique`. Havi propose un emoji d'après le nom, et te montre les nouveaux noms avant de renommer un salon existant. Le premier serveur de la personne qui fait tourner Havi commence avec `├・🎬・soirée-film`.
+- Havi garde les tickets d'assistance avec le nom de leur auteur, son serveur et ses messages. Les tickets réglés sont supprimés après 90 jours. La personne qui gère Havi peut lire tous les tickets, et voit le nom, le nombre de membres et les dates de sauvegarde de chaque serveur qui l'utilise.
 - Pour chaque serveur, Havi garde ses réglages, les minuteurs des salons, les sauvegardes et l'historique de modération. Il efface les réglages, les sauvegardes et l'historique quand on le retire du serveur.
 - Les salons temporaires se verrouillent par défaut, ce qui garde leurs messages. Les salons vocaux ne peuvent être que supprimés. Si Havi est éteint au moment prévu, il les ferme à son prochain démarrage.
 - Les salons d'annonces, de forum et de conférence demandent le mode Communauté, dans les paramètres du serveur.

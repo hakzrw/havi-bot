@@ -2,14 +2,14 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.5.0',
-  title: 'Just tell Havi what you need',
-  intro: 'Write to Havi the way you would write to a friend. The dashboard also has a new glass look.',
+  version: '3.6.0',
+  title: 'Contact support',
+  intro: 'Everyone who uses the Havi dashboard can now ask for help, and nobody gets into a server without a yes.',
   items: [
-    ['💬 Normal sentences', 'Write "I want a channel for my birthday that lasts 24h" here. No command needed, in English or French.'],
-    ['❓ Havi asks', 'If something is missing, such as the name or whether the channel is temporary or permanent, Havi asks you.'],
-    ['✨ Liquid glass', 'Clear, rounded panels over soft colors, in dark and light. The radar stays.'],
-    ['🔤 New letters', "Apple's own font on iPhone, iPad and Mac, and a very close one on other devices."],
+    ['🎫 Tickets', 'Open **Support** in the dashboard to ask a question, report a problem or request something. Answers arrive here by DM.'],
+    ['🛠️ Havi Dev', 'The person who runs Havi answers tickets on their own page, and sees every server that uses Havi.'],
+    ['🔑 Access with a yes', "Support can open a server only after its owner or an admin allows it, for a few days. They can end it at any time and see what changed."],
+    ['💾 Backup first', 'Changes made by support stay, so the approval page offers a backup first. Support sees whether one was made.'],
   ],
 };
 // Everything Havi does, for /new.
@@ -21,6 +21,7 @@ const FEATURES = [
   ['🔨 Moderation', 'Warn, time out, kick, ban and clear, with a history'],
   ['💾 Backups', 'Automatic after every change, and ready to restore'],
   ['📢 Announcements', 'Write, preview and post, with or without a ping'],
+  ['🎫 Support', 'Tickets to the person who runs Havi, answered by DM and in the dashboard'],
   ['💬 Direct messages', 'Tell Havi what you need in normal sentences'],
 ];
 const PICTURE = 'https://raw.githubusercontent.com/hakzrw/havi-bot/main/docs/home.png';

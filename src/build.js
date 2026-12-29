@@ -111,6 +111,7 @@ export async function saveRole(guild, body, by) {
   const role = body.roleId ? checkRole(guild, body.roleId, by) : null;
   const list = body.permissions;
   if (!Array.isArray(list) || !list.every((p) => ROLE_PERMS.includes(p))) throw new UserError('Unknown permission.');
+  if (by.support && list.includes('Administrator')) throw new UserError('Support cannot create or change admin roles.', 'support_no');
   // Permissions the dashboard doesn't show stay as they are.
   const shown = new PermissionsBitField(ROLE_PERMS).bitfield;
   const permissions = ((role?.permissions.bitfield ?? 0n) & ~shown) | new PermissionsBitField(list).bitfield;

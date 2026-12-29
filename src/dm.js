@@ -31,6 +31,7 @@ const HELP = `**Just tell me what you need**
 \`announce general > Hello everyone!\` posts a message
 \`warn name reason\` · \`timeout name 10m reason\` · \`kick name reason\` · \`ban name reason\`
 \`news\` shows what's new in this version
+\`support\` tells you how to contact the person who runs me
 I ask you to confirm before I delete, post or punish.`;
 
 // The server this person is talking about: the one they picked, or their first.
@@ -238,6 +239,7 @@ async function answer(message, client, ctx) {
       }
       return;
     }
+    if (['support', 'assistance'].includes(word) && ctx.support) { await say('To ask a question, report a problem or request something, write `dashboard` to me, then open **Support** and press **New ticket**.'); return; }
     if (['channels', 'salons'].includes(word)) { await say(listChannels(guild)); return; }
     if (!ai && !isCommand(text) && await converse(talkIo(guild, author, channel, ctx, (m) => channel.send(m)), text)) return;
     if (!ai || text.startsWith('!')) {
