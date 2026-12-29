@@ -230,7 +230,7 @@ header{position:sticky;top:0;z-index:4;flex-wrap:wrap;gap:8px;padding:8px 12px;b
 #menu{display:flex;flex:1;gap:10px;padding:0 12px 0 10px;border-color:transparent;background:none;font-size:16px;font-weight:650;justify-content:flex-start}#menu span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #look{display:inline-flex;width:44px;padding:0;justify-content:center;flex:none}
 #find{display:none;order:9;flex:1 0 100%}#find input{padding-right:12px}.search #find{display:block}
-aside{position:fixed;z-index:7;inset:0 auto 0 0;width:min(320px,86vw);min-height:0;margin:0;overflow-y:auto;scrollbar-width:none;border-radius:0 28px 28px 0;background:var(--solid);transform:translateX(-102%);visibility:hidden;transition:transform .22s ease-out,visibility .22s}
+aside{position:fixed;z-index:7;inset:0 auto 0 0;width:min(320px,86vw);align-self:stretch;min-height:0;height:100dvh;margin:0;overflow-y:auto;scrollbar-width:none;border-radius:0 28px 28px 0;background:var(--solid);transform:translateX(-102%);visibility:hidden;transition:transform .22s ease-out,visibility .22s}
 .menu aside{transform:none;visibility:visible}.menu #shade{display:block;position:fixed;inset:0;z-index:6;background:#05030fa6}.menu{overflow:hidden}
 nav button{min-height:46px;font-size:16px}
 main{padding:20px 16px 48px}h1{font-size:32px}.hero{gap:24px}.hero h1{font-size:38px}.hero .storm{max-width:320px}

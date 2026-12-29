@@ -7,7 +7,7 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.27.1',
+  version: '3.27.2',
   // The version these public lines came with. News channels that had them don't get them twice.
   since: '3.25.0',
   title: 'Everyone in their place 🪑',
