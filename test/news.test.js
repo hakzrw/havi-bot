@@ -8,7 +8,9 @@ test('the news belongs to this version and fits in a Discord message', () => {
   assert.equal(NEWS.version, JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url))).version);
   const { embeds, components } = newsMessage({ url: 'https://havi.example' });
   const embed = embeds[0].toJSON(); // discord.js checks Discord's limits here
-  assert.equal(embed.fields.length, NEWS.items.length);
+  for (const item of NEWS.items) assert.ok(embed.description.includes(item));
+  assert.ok(embed.description.length < 500); // short
+  assert.ok(!/github|railway|token|node|json/i.test(JSON.stringify([NEWS, featuresMessage().embeds])));
   assert.equal(components[0].toJSON().components[0].url, 'https://havi.example');
   assert.deepEqual(newsMessage().components, []);
 });

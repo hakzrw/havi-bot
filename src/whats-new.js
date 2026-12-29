@@ -1,48 +1,47 @@
-// What this version brings, in plain words. Change it with every release: Havi sends it to the owner after the update.
+// What this version brings, short and fun. Other people can read it, so it never says how Havi works inside.
+// Change it with every release: Havi sends it to the owner after the update.
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.8.0',
-  title: 'Accounts and two-factor sign-in',
-  intro: 'Your dashboard is now safer, and people can create an account with their Discord.',
-  items: [
-    ['🔐 Two-factor sign-in', 'Turn it on under **Settings** with an authenticator app. The dashboard then asks for a code after you sign in.'],
-    ['🧾 Recovery codes', 'You get ten codes for when you lose your phone. Without them, write `lost phone` here.'],
-    ['👤 Accounts with Discord', 'The sign-in page can show **Continue with Discord**. No password, and Havi never sees your email.'],
-    ['🖥️ Your portal', 'It needs two-factor sign-in, because it reaches other servers.'],
-  ],
+  version: '3.9.0',
+  title: 'Short and sweet ⚓',
+  intro: 'Havi learned to say more with fewer words. Starting with this message.',
+  items: ['🔐 Extra lock for your dashboard, under **Settings**', '👤 Accounts with Discord, no password to forget', '⛈️ A lighthouse in a storm. Because why not.'],
 };
-// Everything Havi does, for /new.
+// What Havi does, for /new. One fun line each.
 const FEATURES = [
-  ['🏗️ Build', 'Ready-made setups, channels, categories, name styles and suggested emojis'],
-  ['👥 Roles and access', 'Roles, role groups and permissions for each channel'],
-  ['⏳ Temporary channels', 'Channels that lock or delete themselves at the time you choose'],
-  ['🛡️ Protection', 'Stops raids, new accounts and unwanted bots, and filters bad messages'],
-  ['🔨 Moderation', 'Warn, time out, kick, ban and clear, with a history'],
-  ['💾 Backups', 'Automatic after every change, and ready to restore'],
-  ['📢 Announcements', 'Write, preview and post, with or without a ping'],
-  ['🎫 Support', 'Tickets to the person who runs Havi, answered by DM and in the dashboard'],
-  ['💬 Direct messages', 'Tell Havi what you need in normal sentences'],
+  '🏗️ Builds your server while you get a snack',
+  '💬 Does what you ask, in normal sentences',
+  '⏳ Cleans up channels when the party is over',
+  '👥 Knows who may enter which room',
+  '🛡️ Guards the door, day and night',
+  '💾 Remembers everything, in case of oops',
+  '📢 Gets your news out',
+  '🎫 Has a real person behind it, under **Support**',
 ];
-const PICTURE = 'https://raw.githubusercontent.com/hakzrw/havi-bot/main/docs/home.png';
+const PICTURE = new URL('../docs/home.png', import.meta.url);
 const heading = () => `What's new in Havi ${NEWS.version.replace(/\.0$/, '')}`;
 
 // The same news without Discord's layout, for the update file.
-export const newsText = () => [NEWS.title, NEWS.intro, ...NEWS.items.map(([name, text]) => `${name}: ${text}`)].join('\n');
+export const newsText = () => [NEWS.title, NEWS.intro, ...NEWS.items].join('\n');
 
-export function newsMessage({ avatar = null, url = null } = {}) {
+export function newsMessage({ avatar = null, url = null, picture = true } = {}) {
   const embed = new EmbedBuilder().setColor(0xffd27a).setAuthor({ name: heading(), ...(avatar?.startsWith('https:') ? { iconURL: avatar } : {}) })
-    .setTitle(NEWS.title).setDescription(NEWS.intro).addFields(NEWS.items.map(([name, value]) => ({ name, value })))
-    .setImage(PICTURE).setFooter({ text: `Version ${NEWS.version} · Installed automatically` });
+    .setTitle(NEWS.title).setDescription([NEWS.intro, '', ...NEWS.items].join('\n')).setFooter({ text: `Version ${NEWS.version}` });
+  // The picture travels with the message, so it needs no public address.
+  const files = picture && fs.existsSync(PICTURE) ? [{ attachment: fileURLToPath(PICTURE), name: 'havi.png' }] : [];
+  if (files.length) embed.setImage('attachment://havi.png');
   const row = url && new ActionRowBuilder().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Open the dashboard').setURL(url));
-  return { embeds: [embed], components: row ? [row] : [] };
+  return { embeds: [embed], components: row ? [row] : [], files };
 }
 
 // The answer to /new: the latest changes first, then everything Havi can do.
 export function featuresMessage({ avatar = null, url = null } = {}) {
-  const { embeds: [news], components } = newsMessage({ avatar, url });
-  news.setImage(null).setFooter(null);
-  const all = new EmbedBuilder().setColor(0x7c4dff).setTitle('Everything Havi can do').addFields(FEATURES.map(([name, value]) => ({ name, value, inline: true }))).setFooter({ text: `Version ${NEWS.version}` });
+  const { embeds: [news], components } = newsMessage({ avatar, url, picture: false });
+  news.setFooter(null);
+  const all = new EmbedBuilder().setColor(0x7c4dff).setTitle('Meet Havi').setDescription(FEATURES.join('\n')).setFooter({ text: `Version ${NEWS.version}` });
   return { embeds: [news, all], components };
 }
 
