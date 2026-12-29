@@ -7,7 +7,7 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.27.0',
+  version: '3.27.1',
   // The version these public lines came with. News channels that had them don't get them twice.
   since: '3.25.0',
   title: 'Everyone in their place 🪑',
@@ -15,9 +15,9 @@ export const NEWS = {
   items: ['🏠 Bring your own server: Haki learns it, just as it is', '🧑‍🤝‍🧑 See all your members in one place', '🔝 Roles in the right order, with one tap'],
   // The same in French.
   fr: { title: 'Chacun à sa place 🪑', intro: 'Tu as déjà un serveur ? Haki s\'installe sans toucher aux meubles.', items: ['🏠 Garde ton serveur : Haki l\'apprend, tel qu\'il est', '🧑‍🤝‍🧑 Tous tes membres au même endroit', '🔝 Les rôles dans le bon ordre, en un geste'],
-    owner: ['👋 Ton équipe a des noms : le prénom et une lettre, comme « Sam T. »', '📍 Ton nom, ton rôle et ton identifiant sont en haut à gauche du portail'] },
+    owner: ['🖱️ Le menu défile avec la page, sur ton serveur et dans le portail'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['👋 Your team has names: the first name and one letter, like "Sam T."', '📍 Your name, role and login are at the top left of the portal'],
+  owner: ['🖱️ The menu scrolls with the page, on your server and in the portal'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };
