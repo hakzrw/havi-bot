@@ -57,7 +57,7 @@ const post = (who, what, body = {}) => ask(who, 'POST', `/api/support/${what}`, 
 const see = async (who) => (await ask(who, 'GET', '/api/support')).json;
 const team = async (who) => (await ask(who, 'GET', '/api/state')).json.team;
 
-test('only the person who runs Haki adds devs, and a new dev sees nothing before two-factor', async () => {
+test('only the person who runs Haki adds devs, and a new dev gets in without two-factor', async () => {
   await post(OWNER, 'open', { kind: 'problem', text: 'help', guildId: '10' });
   for (const who of [OWNER, HELPER, OTHER]) assert.equal((await post(who, 'devadd', { who: who, can: { servers: true } })).status, 403);
   assert.equal(await team(HELPER), null);
@@ -67,16 +67,14 @@ test('only the person who runs Haki adds devs, and a new dev sees nothing before
   assert.deepEqual([added.name, added.told, sent.at(-1)[0]], ['alex', true, HELPER]);
   assert.equal((await post(BOSS, 'devadd', { who: HELPER })).json.code, 'is_dev');
   cookies[HELPER] = `__Host-havi=${ctx.sessions.create(HELPER)}`;
-  const early = await see(HELPER);
-  assert.deepEqual([early.locked, early.dev, early.tickets, early.servers, early.health, early.devs], [true, false, [], null, null, null]);
-  assert.equal((await post(HELPER, 'reply', { id: 1, text: 'x' })).json.code, 'gone');
+  assert.equal((await see(HELPER)).dev, true);
   cookies[HELPER] = `__Host-havi=${ctx.sessions.create(HELPER)}`;
   lock(HELPER);
 });
 
 test('a dev answers tickets and gets nothing else', async () => {
   const mine = await see(HELPER);
-  assert.deepEqual([mine.locked, mine.dev, mine.tickets.length, mine.servers, mine.health, mine.devs], [false, true, 1, null, null, null]);
+  assert.deepEqual([mine.dev, mine.tickets.length, mine.servers, mine.health, mine.devs], [true, 1, null, null, null]);
   const { login, ...rights } = await team(HELPER);
   assert.equal(login, 'alex@haki.team');
   assert.deepEqual(rights, { boss: false, servers: false, status: false, ai: false, lead: false, level: 'basic', unread: 0 });
@@ -136,7 +134,7 @@ test('a dev who may open servers still needs that server to say yes, and loses i
   assert.equal((await ask(HELPER, 'GET', '/api/state')).status, 401); // signed out
   cookies[HELPER] = `__Host-havi=${ctx.sessions.create(HELPER)}`;
   const gone = await see(HELPER);
-  assert.deepEqual([gone.dev, gone.locked, gone.tickets], [false, false, []]);
+  assert.deepEqual([gone.dev, gone.tickets], [false, []]);
   assert.equal(await team(HELPER), null);
 });
 
@@ -167,6 +165,30 @@ test('the team has its own sign-in page and link', async () => {
   assert.equal(await link(HELPER), undefined); // removed
 });
 
+test('an authenticator app is a way in by itself, and closes after wrong guesses', async () => {
+  const { codeAt } = await import('../src/two-factor.js'); const KIM = '500000000000000046'; fakeMember(home, KIM, 'kim'); const told = []; ctx.twoFactor.tell = async (id, key) => { told.push([id, key]); };
+  await post(BOSS, 'devadd', { who: 'kim' }); const step = Math.floor(Date.now() / 30_000); const good = (n = 0) => codeAt('A'.repeat(32), step + n);
+  const door = async (login, code, more = {}) => { const r = await ask('none', 'POST', '/api/devapp', { login, code }, more); return { ...r, code: r.json?.code }; };
+  assert.equal((await door('kim', good())).code, 'wrong_app'); // no app yet
+  lock(KIM); lock(OWNER);
+  for (const [login, code] of [['who', good()], ['hakz', good()], ['kim', '000000'], ['kim', ''], ['', '']]) { const r = await door(login, code); assert.deepEqual([r.status, r.code, r.headers['set-cookie']], [400, 'wrong_app', undefined]); }
+  assert.equal((await door('kim', good(), { origin: 'https://evil.example' })).status, 403);
+  const r = await door('KIM', good()); assert.deepEqual(r.json, { ok: true });
+  cookies.kim = r.headers['set-cookie'][0].split(';')[0]; assert.equal((await see('kim')).dev, true);
+  assert.equal((await door('kim', good())).code, 'wrong_app'); // once
+
+  const app = ctx.twoFactor.get(KIM); app.last = 0; assert.equal(app.missed, 1);
+  for (let n = 0; n < 9; n += 1) await door('kim', '000000');
+  assert.deepEqual([app.shut, told], [true, [[KIM, 'shut']]]); assert.equal((await door('kim', good())).code, 'wrong_app');
+  // Guessing never locks anyone out: the Discord code still works, and opens the app's way again.
+  const started = (await ask('none', 'POST', '/api/devcode', { login: 'kim' })).json.ask; await new Promise((x) => { setTimeout(x, 20); });
+  assert.equal((await ask('none', 'POST', '/api/devlogin', { ask: started, code: sent.at(-1)[2].match(/# (\d{4} \d{4})/)[1] })).status, 200);
+  assert.equal((await door('kim', good())).status, 200);
+  // A reset by the person who runs Haki removes the app and ends the sessions.
+  assert.equal((await post(BOSS, 'devreset', { id: KIM })).status, 200); assert.equal(ctx.twoFactor.on(KIM), false); assert.equal((await ask('kim', 'GET', '/api/state')).status, 401); assert.deepEqual(told.at(-1), [KIM, 'off']);
+  await post(BOSS, 'devremove', { id: KIM }); ctx.twoFactor.remove(OWNER); ctx.twoFactor.tell = async () => {};
+});
+
 test('the team signs in with a code that works once', async () => {
   const LEE = '500000000000000044'; fakeMember(home, LEE, 'lee');
   const jar = {};
@@ -193,16 +215,14 @@ test('the team signs in with a code that works once', async () => {
   assert.equal((await from('two', '/api/devlogin', { ask: first, code })).json.code, 'code_over'); // once
   assert.deepEqual((await see(BOSS)).devs.codes, []);
 
-  // Five wrong ones end it, even for the right code. The authenticator app still comes second.
+  // Five wrong ones end it, even for the right code. The code is enough, also for someone with an authenticator app.
   const { codeAt } = await import('../src/two-factor.js'); lock(LEE);
   const second = await askFor('lee'); const good = await read(); const answers = [];
   for (let n = 0; n < 5; n += 1) answers.push((await from('two', '/api/devlogin', { ask: second, code: '1' })).json.code);
   assert.deepEqual(answers, ['wrong_otp', 'wrong_otp', 'wrong_otp', 'wrong_otp', 'code_over']);
   assert.equal((await from('two', '/api/devlogin', { ask: second, code: good })).json.code, 'code_over');
   const third = await askFor('lee');
-  assert.equal((await from('two', '/api/devlogin', { ask: third, code: await read() })).json.second, true);
-  assert.equal((await state('two')).status, 401);
-  assert.equal((await from('two', '/api/second', { code: codeAt('A'.repeat(32), Math.floor(Date.now() / 30_000)) })).status, 200);
+  assert.equal((await from('two', '/api/devlogin', { ask: third, code: await read() })).json.second, false);
   assert.equal((await state('two')).status, 200);
 
   // The list of sessions: only their own, and each can be ended.

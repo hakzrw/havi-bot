@@ -72,8 +72,7 @@ export class Support {
   }
   // The person who runs Haki, and the devs they added.
   onTeam(userId) { return this.ctx.managers.isOperator(userId) || (this.ctx.devs?.has(userId) ?? false); }
-  // The portal stays closed until two-factor sign-in is on.
-  isDev(userId) { return this.onTeam(userId) && this.ctx.twoFactor?.opensPortal(userId) !== false; }
+  isDev(userId) { return this.onTeam(userId); }
   isBoss(userId) { return this.ctx.managers.isOperator(userId) && this.isDev(userId); }
   can(userId, right) { return this.isDev(userId) && (this.ctx.managers.isOperator(userId) || this.ctx.devs.can(userId, right)); }
   // Whoever approves requests and gives out tickets: the person who runs Haki and the admins they trust.
@@ -109,7 +108,7 @@ export class Support {
   // How someone on the team signs in. No code is in here: that one comes when they ask for it.
   async sendLogin(userId, username, { lang = langOfUser(userId), welcome = false } = {}) {
     const login = this.ctx.logins.ensure(userId, username); const t = teller(lang);
-    return this.tell(userId, welcome ? t`Welcome to the Haki Dev team` : t`Your Haki Dev login`, `${welcome ? `${t`You can now answer support tickets.`}\n\n` : ''}${t`**Login:** \`${login}\``}\n\n${t`Type it on the sign-in page, and I send you a code here. Each code works once, for 10 minutes. There is no password.`}\n\n${t`The login is not a real email address, so nobody can write to it.`}`, lang, '/dev');
+    return this.tell(userId, welcome ? t`Welcome to the Haki Dev team` : t`Your Haki Dev login`, `${welcome ? `${t`You can now answer support tickets.`}\n\n` : ''}${t`**Login:** \`${login}\``}\n\n${t`Type it on the sign-in page, and I send you a code here. Each code works once, for 10 minutes. There is no password. If you set up an authenticator app under Your account, its code works too.`}\n\n${t`The login is not a real email address, so nobody can write to it.`}`, lang, '/dev');
   }
   // Without this message, the person who runs Haki can still read the code in their portal.
   async sendCode(userId, code) {

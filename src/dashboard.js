@@ -186,7 +186,9 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
   const { logins } = ctx;
   const cookieFor = (name, session, pending) => `${name}=${session}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${pending ? 600 : 5_184_000}`;
   const enter = (userId, name, req) => {
-    const second = twoFactor?.on(userId) ?? false;
+    // Users who turned on two-factor type a second code. The team chooses one way in, and that is enough.
+    const team = ctx.support?.onTeam(userId) ?? false; const second = !team && (twoFactor?.on(userId) ?? false);
+    if (team) twoFactor?.reopen(userId);
     return { second, cookie: cookieFor(name, sessions.create(userId, second, req.headers['user-agent']), second) };
   };
   // Discord lets only the bot's creator add it while "Public Bot" is off.
@@ -260,6 +262,13 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         if (!ctx.support.onTeam(id)) throw new UserError('That code is over. Ask for a new one.', 'code_over');
         const { second, cookie: started } = enter(id, cookieName, req);
         return send(200, JSON.stringify({ ok: true, second }), { 'Content-Type': 'application/json', 'Set-Cookie': started });
+      }
+      // Or the login name with a code from their authenticator app. Every refusal looks the same.
+      if (online && logins && twoFactor && req.method === 'POST' && url.pathname === '/api/devapp') {
+        if (!ours) return send(403, 'Forbidden');
+        const body = await readBody(req); const id = logins.find(body.login);
+        if (!id || !ctx.support.onTeam(id) || !twoFactor.opens(id, body.code)) throw new UserError('That login and code don\'t go together.', 'wrong_app');
+        return send(200, '{"ok":true}', { 'Content-Type': 'application/json', 'Set-Cookie': enter(id, cookieName, req).cookie });
       }
       if (!online && req.method === 'GET' && url.pathname === '/' && sameKey(url.searchParams.get('key'), key)) {
         return send(303, '', { Location: '/', 'Set-Cookie': `${cookieName}=${key}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000` });
@@ -386,7 +395,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       if (ctx.support && url.pathname.startsWith('/api/support')) {
         const { support } = ctx;
         const own = await managers.guilds(userId);
-        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), dev: support.isDev(userId), ai: ctx.assistant.ready, ...(support.isDev(userId) ? { chat: ctx.team.chat(userId, url.searchParams.get('room') ?? 'team'), people: ctx.team.people(userId), roomFresh: ctx.team.fresh(userId, 'team'), auto: ctx.team.data.auto, calls: ctx.team.calls.list(userId) } : { chat: null }), reviews: support.can(userId, 'servers') || support.isLead(userId) ? support.reviews(userId) : null, lessons: support.isDev(userId) ? support.lessons() : null, me: support.isBoss(userId) ? support.profile({ id: userId, name: own[0] ? (await managers.get(own[0], userId))?.name : await client.users.fetch(userId).then((u) => u.username, () => '') }) : null, servers: support.can(userId, 'servers') ? support.servers(new Set(own.map((g) => g.id))) : null, locked: support.onTeam(userId) && !support.isDev(userId), devs: support.isBoss(userId) && ctx.devs ? { codes: (logins?.waiting() ?? []).filter((x) => x.userId !== userId).map(({ userId: id, ...x }) => ({ ...x, name: support.profile({ id }).name })), list: ctx.devs.list(), log: ctx.devs.log(), possible: ctx.devs.keepsData, jobs: JOBS } : null, health: support.can(userId, 'status') ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
+        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), dev: support.isDev(userId), ai: ctx.assistant.ready, ...(support.isDev(userId) ? { chat: ctx.team.chat(userId, url.searchParams.get('room') ?? 'team'), people: ctx.team.people(userId), roomFresh: ctx.team.fresh(userId, 'team'), auto: ctx.team.data.auto, calls: ctx.team.calls.list(userId) } : { chat: null }), reviews: support.can(userId, 'servers') || support.isLead(userId) ? support.reviews(userId) : null, lessons: support.isDev(userId) ? support.lessons() : null, me: support.isBoss(userId) ? support.profile({ id: userId, name: own[0] ? (await managers.get(own[0], userId))?.name : await client.users.fetch(userId).then((u) => u.username, () => '') }) : null, servers: support.can(userId, 'servers') ? support.servers(new Set(own.map((g) => g.id))) : null, devs: support.isBoss(userId) && ctx.devs ? { codes: (logins?.waiting() ?? []).filter((x) => x.userId !== userId).map(({ userId: id, ...x }) => ({ ...x, name: support.profile({ id }).name })), list: ctx.devs.list(), log: ctx.devs.log(), possible: ctx.devs.keepsData, jobs: JOBS } : null, health: support.can(userId, 'status') ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
         const what = url.pathname.slice('/api/support/'.length);
         if (req.method === 'GET' && /^file\/[0-9a-f]{32}$/.test(what)) return sendFile(req, res, ctx.team.open(userId, what.slice(5)), () => json(404, { code: 'no_file' }));
         if (req.method === 'POST' && what === 'upload') {
@@ -424,7 +433,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
           if (what === 'devreset') {
             const dev = ctx.devs.get(body.id);
             if (!dev) throw new UserError('That person is no longer a dev.', 'gone');
-            ctx.devs.note(body.id, 'reset'); sessions.signOut(String(body.id)); logins.forget(String(body.id));
+            ctx.devs.note(body.id, 'reset'); sessions.signOut(String(body.id)); logins.forget(String(body.id)); if (twoFactor?.on(String(body.id))) twoFactor.drop(String(body.id)); // the app opens the portal by itself, so it goes too
             return json(200, { ok: true, name: dev.name, told: await support.sendLogin(String(body.id), dev.name, { lang: body.lang }) });
           }
           ctx.devs[what === 'devchange' ? 'change' : 'remove'](body);

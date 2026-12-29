@@ -21,6 +21,7 @@
     <input id="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" required>
     <p id="doorWrong" class="error" role="alert" hidden></p>
     <button type="submit" class="main" id="doorGo"></button>
+    <button type="button" id="appGo"></button>
   </form>
   <form id="once" class="stack" hidden>
     <label for="otp" id="askOtp"></label>
@@ -35,6 +36,7 @@
     <input id="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="20" required>
     <p id="wrong" class="error" role="alert" hidden></p>
     <button type="submit" class="main" id="enter"></button>
+    <div class="acts"><button type="button" id="swap" hidden></button><button type="button" id="back" hidden></button></div>
   </form>
   <p id="more" class="soft"></p>
   <section id="fresh" hidden><h2 id="freshTitle"></h2><p id="freshText"></p><ol id="freshSteps" class="steps3"></ol><a class="btn main" href="/invite" id="add"></a></section>

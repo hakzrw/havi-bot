@@ -25,9 +25,11 @@ $('enter').textContent = say('Confirm', 'Confirmer');
 
 $('askLogin').textContent = say('Your login', 'Ton identifiant'); $('login').placeholder = say('name@haki.team', 'nom@haki.team'); $('doorGo').textContent = say('Send me a code', 'M\'envoyer un code');
 $('askOtp').textContent = say('The code from your Discord DM', 'Le code reçu en message privé sur Discord'); $('onceGo').textContent = say('Sign in', 'Se connecter');
-$('other').textContent = say('Other login', 'Autre identifiant');
+for (const id of ['other', 'back']) $(id).textContent = say('Other login', 'Autre identifiant');
+$('appGo').textContent = say('Use my authenticator app', 'Utiliser mon application d\'authentification'); $('swap').textContent = say('Get a Discord code instead', 'Recevoir plutôt un code Discord');
 const PROBLEMS = {
   wrong_otp: say('That code isn\'t right.', 'Ce code n\'est pas bon.'),
+  wrong_app: say('That login and code don\'t go together. Each code works only once. After several wrong ones, or without an app, use a Discord code.', 'Cet identifiant et ce code ne vont pas ensemble. Chaque code ne marche qu\'une fois. Après plusieurs erreurs, ou sans application, utilise un code Discord.'),
   code_over: say('That code no longer works. Ask for a new one.', 'Ce code ne marche plus. Demandes-en un nouveau.'),
 };
 // Sends a form of this page. Returns the answer, or null after showing what is wrong.
@@ -43,28 +45,40 @@ async function submit(button, wrong, url, body) {
   return null;
 }
 // The team: the login name first, then a code that works once.
-let ask = null; let wait = null;
+let ask = null; let wait = null; let app = false;
 function pause() {
   let left = 30; clearInterval(wait); const label = say('New code', 'Nouveau code');
   const show = () => { $('again').disabled = left > 0; $('again').textContent = left > 0 ? `${label} (${left})` : label; if (left <= 0) clearInterval(wait); left -= 1; };
   show(); wait = setInterval(show, 1000);
 }
 async function sendCode() {
-  const answer = await submit($('once').hidden ? 'doorGo' : 'onceGo', $('once').hidden ? 'doorWrong' : 'onceWrong', '/api/devcode', { login: $('login').value });
+  const [button, wrong] = app ? ['swap', 'wrong'] : $('once').hidden ? ['doorGo', 'doorWrong'] : ['onceGo', 'onceWrong'];
+  const answer = await submit(button, wrong, '/api/devcode', { login: $('login').value });
   if (!answer) return;
-  ask = answer.ask; localStorage.devLogin = $('login').value.trim();
-  $('door').hidden = true; $('discord').hidden = true; $('once').hidden = false; $('onceWrong').hidden = true; $('otp').value = ''; $('otp').focus(); pause();
+  ask = answer.ask; localStorage.devLogin = $('login').value.trim(); app = false;
+  $('door').hidden = true; $('second').hidden = true; $('discord').hidden = true; $('once').hidden = false; $('onceWrong').hidden = true; $('otp').value = ''; $('otp').focus(); pause();
   $('text').textContent = say('Haki sent a code to your Discord DMs. It works once, for 10 minutes.', 'Haki a envoyé un code dans tes messages privés Discord. Il marche une seule fois, pendant 10 minutes.');
   $('more').textContent = say('No code? Check your login, or ask the owner of the team: they can see it in their portal.', 'Pas de code ? Vérifie ton identifiant, ou demande au propriétaire de l\'équipe : le code s\'affiche dans son portail.');
 }
 $('door').onsubmit = (e) => { e.preventDefault(); sendCode(); };
 $('again').onclick = sendCode;
-$('other').onclick = () => { location.replace('/dev'); };
+$('other').onclick = $('back').onclick = () => { location.replace('/dev'); };
+// Or a code from their authenticator app, which is enough by itself.
+$('appGo').onclick = () => {
+  if (!$('door').reportValidity()) return;
+  app = true; localStorage.devLogin = $('login').value.trim();
+  for (const id of ['door', 'discord']) $(id).hidden = true;
+  for (const id of ['second', 'swap', 'back']) $(id).hidden = false;
+  $('text').textContent = say('Open your authenticator app and type the 6 numbers for Haki.', 'Ouvre ton application d\'authentification et tape les 6 chiffres pour Haki.');
+  $('more').textContent = say('No app yet? Sign in with a Discord code, then add one under Your account.', 'Pas encore d\'application ? Connecte-toi avec un code Discord, puis ajoute-la sous Ton compte.');
+  $('code').focus();
+};
+$('swap').onclick = sendCode;
 $('once').onsubmit = async (e) => {
   e.preventDefault();
   const answer = await submit('onceGo', 'onceWrong', '/api/devlogin', { ask, code: $('otp').value });
   if (!answer) { $('otp').select(); return; }
-  if (answer.second) askCode(); else location.replace(home);
+  location.replace(home);
 };
 function askCode() {
   for (const id of ['go', 'discord', 'door', 'once', 'fresh', 'staff']) $(id).hidden = true;
@@ -73,7 +87,9 @@ function askCode() {
   $('second').hidden = false; $('code').focus();
 }
 $('second').onsubmit = async (e) => {
-  e.preventDefault(); $('enter').disabled = true; $('wrong').hidden = true;
+  e.preventDefault();
+  if (app) { if (await submit('enter', 'wrong', '/api/devapp', { login: $('login').value, code: $('code').value })) location.replace(home); else $('code').select(); return; }
+  $('enter').disabled = true; $('wrong').hidden = true;
   try {
     const res = await post('/api/second', { code: $('code').value });
     if (res.ok) { location.replace(home); return; }
@@ -108,7 +124,7 @@ else if (token) { $('text').textContent = team ? say('Open the dev portal?', 'Ou
 else {
   $('text').textContent = team ? say('Sign in to the team portal.', 'Connecte-toi au portail de l\'équipe.') : only;
   if (team) {
-    $('steps').replaceChildren(...[say('Type your login', 'Tape ton identifiant'), say('Haki sends you a code on Discord', 'Haki t\'envoie un code sur Discord'), say('Type the code, and you\'re in', 'Tape le code, et c\'est bon')].map((x) => Object.assign(document.createElement('li'), { textContent: x })));
+    $('steps').replaceChildren(...[say('Type your login', 'Tape ton identifiant'), say('Choose: a code from Discord, or from your authenticator app', 'Choisis : un code reçu sur Discord, ou celui de ton application d\'authentification'), say('Type the code, and you\'re in', 'Tape le code, et c\'est bon')].map((x) => Object.assign(document.createElement('li'), { textContent: x })));
     $('door').hidden = false; $('login').value = localStorage.devLogin ?? ''; $('login').focus();
     $('more').textContent = say('Don\'t know your login? Write "login" to Haki in a Discord DM.', 'Tu ne connais pas ton identifiant ? Écris « identifiant » à Haki en message privé sur Discord.');
   } else { $('staff').textContent = say('Haki team sign-in', 'Connexion de l\'équipe Haki'); $('staff').hidden = false;

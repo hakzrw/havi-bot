@@ -5,7 +5,7 @@ export function accountPages({ h, t, button, field, when, toast, post, openForm,
     const text = `Haki: ${t('two_codes')}\n\n${codes.join('\n')}\n`;
     const saved = h('input', { id: 'f-saved', type: 'checkbox', required: true });
     const file = h('a', { className: 'btn', download: 'haki-recovery-codes.txt', href: URL.createObjectURL(new Blob([text], { type: 'text/plain' })) }, t('download'));
-    openForm(t('two_codes'), [h('p', {}, t('two_codesText')), h('pre', { className: 'result codes' }, codes.join('\n')),
+    openForm(t('two_codes'), [h('p', {}, t(state().team ? 'app_codesText' : 'two_codesText')), h('pre', { className: 'result codes' }, codes.join('\n')),
       h('div', { className: 'acts' }, button(t('two_copy'), () => navigator.clipboard.writeText(text).then(() => toast(t('two_copied')), () => toast(t('two_copyNo')))), file), h('label', { className: 'check' }, saved, t('two_saved'))], t('two_done'), async () => {});
   }
   async function turnOn(e) {
@@ -16,7 +16,7 @@ export function accountPages({ h, t, button, field, when, toast, post, openForm,
     const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', `-4 -4 ${size + 8} ${size + 8}`); svg.setAttribute('class', 'qr'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', t('two_qr'));
     const dots = document.createElementNS(ns, 'path'); dots.setAttribute('d', path); svg.append(dots);
     const input = code(); let codes;
-    openForm(t('two_title'), [h('p', {}, t('two_scan')), svg, h('p', { className: 'soft' }, t('two_typed'), h('br'), h('code', { className: 'key' }, setup.secret.match(/.{1,4}/g).join(' '))), field(t('two_code'), input)], t('turnOn'),
+    openForm(t(state().team ? 'app_title' : 'two_title'), [h('p', {}, t('two_scan')), svg, h('p', { className: 'soft' }, t('two_typed'), h('br'), h('code', { className: 'key' }, setup.secret.match(/.{1,4}/g).join(' '))), field(t('two_code'), input)], t('turnOn'),
       async () => { ({ codes } = await post('/api/two/finish', { code: input.value })); });
     document.getElementById('dialog').addEventListener('close', () => { if (codes) showCodes(codes); }, { once: true });
   }
@@ -45,10 +45,10 @@ export function accountPages({ h, t, button, field, when, toast, post, openForm,
     card() {
       const two = state()?.two;
       if (!two) return null;
-      return h('section', { className: 'card stack' }, h('h2', {}, t('two_title'), h('span', { className: two.on ? 'tag good' : 'tag' }, t(two.on ? 'on' : 'off'))), h('p', { className: 'soft' }, t('two_text')),
-        two.on ? h('p', { className: 'soft' }, t('two_left').replace('{n}', two.codes)) : null,
+      return h('section', { className: 'card stack' }, h('h2', {}, t(state().team ? 'app_title' : 'two_title'), h('span', { className: two.on ? 'tag good' : 'tag' }, t(two.on ? 'on' : 'off'))), h('p', { className: 'soft' }, t(state().team ? 'app_text' : 'two_text')),
+        two.on && !state().team ? h('p', { className: 'soft' }, t('two_left').replace('{n}', two.codes)) : null,
         !two.possible ? h('p', { className: 'notice' }, t(state().operator ? 'two_storageDev' : 'e_no_storage'))
-          : h('div', { className: 'acts' }, two.on ? [button(t('two_new'), () => withCode(t('two_new'), t('two_newText'), t('two_new'), 'codes', (r) => showCodes(r.codes))), button(t('turnOff'), () => withCode(t('two_off'), t('two_offText'), t('turnOff'), 'off'), 'danger')] : button(t('turnOn'), turnOn, 'main')));
+          : h('div', { className: 'acts' }, two.on ? [button(t('two_new'), () => withCode(t('two_new'), t('two_newText'), t('two_new'), 'codes', (r) => showCodes(r.codes))), button(t('turnOff'), () => withCode(t(state().team ? 'app_off' : 'two_off'), t('two_offText'), t('turnOff'), 'off'), 'danger')] : button(t('turnOn'), turnOn, 'main')));
     },
     // Someone wrote "lost phone" to Haki.
     notice() {

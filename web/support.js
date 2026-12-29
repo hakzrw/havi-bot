@@ -195,8 +195,6 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
   // Only talks about a visit when there is one.
   const backupText = (b, status = 'on') => (b.own ? t('s_ownBackup').replace('{d}', when(b.own)) : b.last ? t(['on', 'asked'].includes(status) ? 's_autoBackup' : 's_lastBackup').replace('{d}', when(b.last)) : t('s_noBackup'));
 
-  // Two-factor sign-in comes first, because the portal reaches other people's servers.
-  const locked = () => [heading(t('myPortal')), h('div', { className: 'notice' }, t('two_portal')), account().card()];
 
   const chat = teamChat({ h, t, icon, button, field, select, toast, post, openForm, redraw, isDialogOpen, state, lang: () => (document.documentElement.lang === 'fr' ? 'fr' : 'en'), data: () => data, send, refresh, position, statusName, chip, openTicket, escalate: () => escalateDialog(), assign: () => assignDialog() });
   return {
@@ -204,7 +202,6 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     openById(id) { const x = data?.tickets.find((y) => y.id === id); if (x) openTicket(x); },
     // The team's own chat.
     chat() {
-      if (data?.locked) return locked();
       if (!data?.chat) return [heading(t('chat')), h('p', {}, t('loading'))];
       return chat.page();
     },
@@ -225,7 +222,6 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     // The portal: an overview, the tickets, the servers and the errors.
     dev() {
       const x = data?.health;
-      if (data?.locked) return locked();
       if (!data?.dev) return [heading(t('myPortal')), h('p', {}, t('loading'))];
       const open = data.tickets.filter((y) => !over(y));
       const stat = (label, value) => h('div', {}, h('b', {}, String(value)), label);
@@ -247,7 +243,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
           check(x.joins, t('portal_joins'), t(x.joins ? 'portal_joinsOn' : 'portal_joinsOff'), x.joins ? null : portal),
           check(x.open, t('portal_open'), x.open ? `${t('portal_openOn')} ${state().address}/invite` : t('portal_openOff'), x.open ? null : portal),
           check(x.signIn || null, t('portal_signIn'), x.signIn ? t('portal_signInOn') : t('portal_signInOff').replace('{a}', `${state().address}/auth/callback`), x.signIn ? null : portal),
-          check(state().two?.on || false, t('two_title'), t(state().two?.on ? 'portal_signInOn' : state().two?.possible ? 'two_offNow' : 'two_storageDev')),
+          check(state().two?.on || null, t('app_title'), t(state().two?.on ? 'portal_signInOn' : state().two?.possible ? 'app_offNow' : 'two_storageDev')),
           check(x.ai || null, t('portal_ai'), t(x.ai ? 'portal_aiOn' : 'portal_aiOff')))),
         x && h('details', { className: 'card' }, h('summary', {}, t('portal_tech')), h('dl', { className: 'facts' }, [
           [t('portal_started'), when(x.started)], [t('portal_updated'), x.updated ? when(x.updated) : t('portal_unknown')], [t('portal_memory'), `${x.memory} ${t('mb')}`], [t('portal_cpu'), `${x.cpu}${t('mb') === 'Mo' ? ' ' : ''}%`],
@@ -255,7 +251,6 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
         ].map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, String(v))))), boss && h('div', { className: 'acts' }, h('a', { className: 'btn', href: railway[1], target: '_blank', rel: 'noreferrer' }, railway[0]), h('a', { className: 'btn', href: portal[1], target: '_blank', rel: 'noreferrer' }, portal[0])))];
     },
     tickets() {
-      if (data?.locked) return locked();
       if (!data?.dev) return [heading(t('s_tickets')), h('p', {}, t('loading'))];
       const box = h('div', {});
       // Searches tickets, and the closing notes of tickets that are gone.
@@ -271,7 +266,6 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
       return [heading(t('s_tickets')), pick(data.tickets, tab, (x) => { tab = x; query = ''; }), search, h('br'), h('br'), box];
     },
     servers() {
-      if (data?.locked) return locked();
       if (!data?.servers) return [heading(t('s_servers')), h('p', {}, t('loading'))];
       return [heading(t('s_servers')), h('p', { className: 'soft' }, t('s_serversHelp')), h('br'), reviewCard(), h('section', { className: 'card' }, data.servers.map((s) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, s.name), s.mine ? h('span', { className: 'tag' }, t('s_yours')) : s.status ? h('span', { className: s.status === 'on' ? 'tag good' : s.status === 'refused' ? 'tag shut' : 'tag' }, t(`s_st_${s.status}`)) : null, s.waiting && h('span', { className: 'tag time' }, t('rv_st_open')), s.status === 'on' && s.level && !s.mine ? h('span', { className: 'tag' }, t(`lvl_${s.level}`)) : null,
         h('small', {}, `${s.members} ${t('members')}${s.status === 'on' && !s.mine ? ` · ${t('until')} ${when(s.until)}` : ''}`), h('small', {}, s.mine && s.backup.last ? t('s_lastBackup').replace('{d}', when(s.backup.last)) : backupText(s.backup, s.status))),
@@ -279,12 +273,11 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     },
     // The devs, and what they did. Only for the person who runs Haki.
     devs() {
-      if (data?.locked) return locked();
       if (!data?.devs) return [heading(t('devs')), h('p', {}, t('loading'))];
       const { list, log, possible } = data.devs;
       return [heading(t('devs'), possible && button(t('devs_add'), () => devDialog(), 'main')), h('p', { className: 'soft' }, t('devs_help')), h('br'),
         !possible && h('div', { className: 'notice' }, t('two_storageDev')),
-        h('section', { className: 'card' }, h('h2', {}, t('devs_team')), list.length ? list.map((x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, x.name), h('span', { className: 'tag' }, t('s_tickets')), h('span', { className: 'tag' }, x.job ? t(`job_${x.job}`) : position(x.title ?? 'Dev')), x.can.servers && h('span', { className: 'tag time' }, t(`lvl_${x.level}`)), RIGHTS.filter((r) => x.can[r]).map((r) => h('span', { className: 'tag time' }, t(`devs_tag_${r}`))), !x.two && h('span', { className: 'tag shut' }, t('devs_noTwo')),
+        h('section', { className: 'card' }, h('h2', {}, t('devs_team')), list.length ? list.map((x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, x.name), h('span', { className: 'tag' }, t('s_tickets')), h('span', { className: 'tag' }, x.job ? t(`job_${x.job}`) : position(x.title ?? 'Dev')), x.can.servers && h('span', { className: 'tag time' }, t(`lvl_${x.level}`)), RIGHTS.filter((r) => x.can[r]).map((r) => h('span', { className: 'tag time' }, t(`devs_tag_${r}`))), x.two && h('span', { className: 'tag' }, t('app_tag')),
           h('small', {}, x.last ? t('devs_last').replace('{d}', when(x.last)) : t('devs_never'))), h('div', { className: 'acts' }, button(t('edit'), () => devDialog(x))))) : h('p', { className: 'soft' }, t('devs_none'))),
         possible && codesCard(),
         h('section', { className: 'card' }, h('label', { className: 'check' }, h('input', { type: 'checkbox', id: 'd-auto', checked: data.auto, onchange: (e) => quick(e.currentTarget, 'auto', { on: e.currentTarget.checked }) }), t('sh_auto')), h('p', { className: 'soft' }, t('sh_autoText'))),
@@ -292,7 +285,6 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     },
     // Every version of Haki. Only for the person who runs it.
     updates() {
-      if (data?.locked) return locked();
       if (!past) fetch('/api/support/updates').then((r) => (r.ok ? r.json() : null)).then((r) => { if (r) { past = r; if (!isDialogOpen()) redraw(); } }).catch(() => {});
       if (!past) return [heading(t('up_title')), h('p', {}, t('loading'))];
       const lang = document.documentElement.lang === 'fr' ? 'fr' : 'en';
@@ -303,7 +295,6 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
       return [heading(t('me')), positionCard(), loginCard(), account().devices(), account().card()];
     },
     errors() {
-      if (data?.locked) return locked();
       const list = data?.health?.errors;
       return [heading(t('portal_errors'), list?.length && state().team?.boss ? button(t('portal_clear'), (e) => quick(e.currentTarget, 'clearerrors', {})) : null), h('p', { className: 'soft' }, t('portal_errorsHelp')), h('br'),
         h('section', { className: 'card' }, !list ? h('p', {}, t('loading')) : list.length ? list.map((x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, when(x.at)), x.crash && h('span', { className: 'tag shut' }, t('portal_crash')), x.n > 1 && h('span', { className: 'tag' }, `×${x.n}`), h('pre', {}, x.text)))) : h('p', { className: 'soft' }, t('portal_errorsNone')))];

@@ -1,4 +1,5 @@
-// Two-factor sign-in with an authenticator app (TOTP, RFC 6238), and recovery codes that each work once.
+// Codes from an authenticator app (TOTP, RFC 6238), and recovery codes that each work once.
+// For users it is a second step that they choose. For the team it is a way in by itself, next to the code by Discord DM.
 import crypto from 'node:crypto';
 import qrcode from 'qrcode-generator';
 import { UserError } from './names.js';
@@ -8,6 +9,7 @@ const WAIT = 3 * 86_400_000; // before a lost phone is removed
 const SETUP_TIME = 15 * 60_000;
 const TRIES = 8; // wrong codes of one person in TRY_TIME
 const TRY_TIME = 15 * 60_000;
+const MISSES = 10; // wrong app codes on the team's sign-in page before only a Discord code works
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const hash = (value) => crypto.createHash('sha256').update(value).digest('hex');
 const same = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -39,8 +41,6 @@ export class TwoFactor {
     return found;
   }
   on(userId) { return Boolean(this.get(userId)); }
-  // The portal reaches other people's servers, so it needs two-factor. Without storage nobody can turn it on.
-  opensPortal(userId) { return !this.keepsData || this.on(userId); }
   status(userId) { const x = this.get(userId); return { on: Boolean(x), codes: x?.codes.length ?? 0, resetAt: x?.resetAt ?? null, possible: this.keepsData }; }
   remove(userId) { delete this.file.data[userId]; this.file.save(); }
 
@@ -97,8 +97,25 @@ export class TwoFactor {
     this.wrong.delete(userId);
     this.file.save();
   }
+  // The app as the only step, for the team. Here the login name is all that a stranger needs to start guessing,
+  // so after a few wrong codes this way closes until the person signs in through Discord. Recovery codes don't work here.
+  opens(userId, code) {
+    const own = this.get(userId); const text = String(code ?? '').replace(/[\s-]/g, '');
+    if (!own || own.shut || !/^\d{6}$/.test(text)) return false;
+    const step = this.match(own.secret, text, own.last);
+    if (step === null) {
+      own.missed = (own.missed ?? 0) + 1;
+      if (own.missed >= MISSES) { own.shut = true; this.file.save(); this.tell(userId, 'shut'); } else this.file.soon();
+      return false;
+    }
+    own.last = step; delete own.missed; delete own.resetAt; this.file.save();
+    return true;
+  }
+  // After a sign-in through Discord, the app works again.
+  reopen(userId) { const own = this.get(userId); if (!own?.shut && !own?.missed) return; delete own.shut; delete own.missed; this.file.save(); }
   // Whoever still has the phone stops a request to remove it.
   keep(userId) { const own = this.get(userId); if (!own?.resetAt) return false; delete own.resetAt; this.file.save(); return true; }
+  drop(userId) { this.remove(userId); this.tell(userId, 'off'); }
   off(userId, code) { this.check(userId, code); this.remove(userId); this.tell(userId, 'off'); }
   renew(userId, code) {
     if (!this.on(userId)) throw new UserError('Turn on two-factor sign-in first.');

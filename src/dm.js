@@ -256,6 +256,7 @@ async function answer(message, client, ctx) {
   if (['lost phone', 'lost my phone', 'téléphone perdu', 'telephone perdu', 'keep phone', 'garder téléphone', 'garder telephone'].includes(first) && ctx.twoFactor) {
     if (/^(?:keep|garder)/.test(first)) { await tell(ctx.twoFactor.keep(message.author.id) ? t`Stopped. Two-factor sign-in stays on.` : t`There is nothing to stop.`); return; }
     const at = ctx.twoFactor.lose(message.author.id);
+    if (at && ctx.support?.onTeam(message.author.id)) { await tell(t`No problem: sign in with a Discord code instead. Your authenticator app stops working ${`<t:${Math.floor(at / 1000)}:R>`}. I wait three days in case someone else wrote this. To stop it, write \`keep phone\`.`); return; }
     await tell(at ? t`Do you still have a recovery code? Use it instead of the app's code, and you're in right away.\n\nWithout one, two-factor sign-in goes off ${`<t:${Math.floor(at / 1000)}:R>`}. I wait three days in case someone else wrote this. To stop it, write \`keep phone\` or sign in with a code.` : t`Two-factor sign-in is not on for you.`);
     return;
   }

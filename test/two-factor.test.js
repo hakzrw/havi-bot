@@ -118,16 +118,12 @@ test('a lost phone takes three days, and can be stopped', async () => {
   assert.equal((await link(OWNER)).json.second, false);
 });
 
-test('the portal opens only with two-factor, unless Haki has no storage', async () => {
-  const { cookie } = await link(DEVELOPER);
-  const closed = (await ask('GET', '/api/support', { cookie })).json;
-  assert.deepEqual([closed.locked, closed.servers, closed.health], [true, null, null]);
-  assert.equal((await ask('POST', '/api/support/ask', { cookie, body: { guildId: guild.id, reason: 'x' } })).json.code, 'gone');
+test('the team gets in without two-factor, and never types a second code', async () => {
+  const { cookie, json } = await link(DEVELOPER); assert.equal(json.second, false);
+  const open = (await ask('GET', '/api/support', { cookie })).json; assert.deepEqual([open.dev, open.servers.length], [true, 1]);
   const s = (await ask('POST', '/api/two/start', { cookie, body: {} })).json.secret;
-  const done = await ask('POST', '/api/two/finish', { cookie, body: { code: codeAt(s, now()) } });
-  const open = (await ask('GET', '/api/support', { cookie: done.cookie })).json;
-  assert.equal(open.locked, false); assert.equal(open.servers.length, 1);
+  assert.equal((await ask('POST', '/api/two/finish', { cookie, body: { code: codeAt(s, now()) } })).status, 200);
+  assert.equal((await link(DEVELOPER)).json.second, false);
   const none = new TwoFactor(new JsonFile(path.join(dir, 'none.json'), {}), { keepsData: false });
-  assert.equal(none.opensPortal(DEVELOPER), true);
   assert.throws(() => none.start(DEVELOPER, 'x'), { code: 'no_storage' });
 });

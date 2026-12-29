@@ -16,6 +16,8 @@ async function post(guild, channel, ctx) {
   await channel.send({ ...message, allowedMentions: { parse: [] } });
   save(ctx.settings, guild, { on: true, channelId: channel.id, told: NEWS.version });
 }
+const number = (v) => String(v).split('.').reduce((n, x) => n * 1000 + Number(x), 0);
+const had = (told) => Boolean(told) && (told === NEWS.version || number(told) >= number(NEWS.since));
 const marked = async (guild, channel) => [...((await channel.messages?.fetch({ limit: 50 }).catch(() => null))?.values() ?? [])].filter((m) => m.author?.id === guild.client.user.id && MARKS.some((x) => m.embeds?.[0]?.footer?.text?.endsWith(x))); // newest first
 
 export async function setNews(guild, { on, channelId }, ctx) {
@@ -40,7 +42,7 @@ export async function tellNews(client, ctx) {
           on = true; channelId = c.id; told = found.embeds[0].footer.text.match(/\d+\.\d+\.\d+/)?.[0] ?? null; save(ctx.settings, guild, { on, channelId, told }); break;
         }
       }
-      const channel = guild.channels.cache.get(channelId); if (on && channel && told !== NEWS.version) await post(guild, channel, ctx);
+      const channel = guild.channels.cache.get(channelId); if (on && channel && !had(told)) await post(guild, channel, ctx);
     } catch (e) { console.error(`Could not post the news in ${guild.name}:`, e.message); }
   }
 }

@@ -7,15 +7,17 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.25.0',
+  version: '3.26.0',
+  // The version these public lines came with. News channels that had them don't get them twice.
+  since: '3.25.0',
   title: 'Everyone in their place 🪑',
   intro: 'Already have a server? Haki moves in without touching the furniture.',
   items: ['🏠 Bring your own server: Haki learns it, just as it is', '🧑‍🤝‍🧑 See all your members in one place', '🔝 Roles in the right order, with one tap'],
   // The same in French.
   fr: { title: 'Chacun à sa place 🪑', intro: 'Tu as déjà un serveur ? Haki s\'installe sans toucher aux meubles.', items: ['🏠 Garde ton serveur : Haki l\'apprend, tel qu\'il est', '🧑‍🤝‍🧑 Tous tes membres au même endroit', '🔝 Les rôles dans le bon ordre, en un geste'],
-    owner: ['🔎 Pour voir tous les membres, il reste un bouton à activer chez Discord. La page Membres te montre lequel'] },
+    owner: ['🔑 Ton équipe choisit : un code reçu sur Discord, ou celui de son application. Un seul suffit', '📱 L\'application d\'authentification devient facultative'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🔎 To see all members, turn on "Server Members Intent" in the Developer Portal. The Members page shows you where'],
+  owner: ['🔑 Your team chooses: a code from Discord, or from their authenticator app. One is enough', '📱 The authenticator app is now optional'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

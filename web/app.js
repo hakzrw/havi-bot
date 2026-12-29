@@ -963,7 +963,7 @@ async function load() {
   if (HELP.has(view) && !problem) await help.refresh();
   const now = JSON.stringify([state, problem, HELP.has(view) && help.data()]);
   if (view === 'chat' && !problem) help.hear();
-  if (state?.team && state.two?.on && !problem) help.listen();
+  if (state?.team && !problem) help.listen();
   if (now === shown) return;
   // Redrawing would stop a sound or a film.
   if ([...$('main').querySelectorAll('audio,video')].some((x) => !x.paused && !x.ended)) return;

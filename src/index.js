@@ -86,6 +86,7 @@ useSettings(ctx.settings, client);
 const SAFETY_NEWS = {
   on: (t) => t`Two-factor sign-in is now **on** for your Haki dashboard. Not you? Someone has access to your Discord account: change your Discord password.`,
   off: (t) => t`Two-factor sign-in is now **off** for your Haki dashboard. Not you? Change your Discord password, then turn it on again under **Settings**.`,
+  shut: (t) => t`Someone typed several wrong authenticator codes for your Haki team login, so I stopped accepting them. Sign in once with a **Discord code**, and the app works again.`,
   recovery: (t) => t`Someone signed in to your Haki dashboard, or changed two-factor sign-in, with one of your **recovery codes**. Not you? Change your Discord password.`,
 };
 if (online) ctx.twoFactor = new TwoFactor(new JsonFile(path.join(dataDir, 'two-factor.json'), {}), { keepsData, tell: (id, key) => client.users.send(id, SAFETY_NEWS[key](teller(langOfUser(id)))).catch((e) => console.error('Could not send a security message:', e.message)) });
