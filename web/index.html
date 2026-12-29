@@ -9,19 +9,22 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<aside>
+<aside id="side">
   <div id="server"></div>
   <nav id="nav"></nav>
   <div id="foot"></div>
 </aside>
+<div id="shade"></div>
 <div id="page">
   <header>
+    <button id="menu" type="button" aria-expanded="false" aria-controls="side"></button>
     <b id="where"></b>
     <div id="find" role="search">
       <input id="search" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="results">
       <kbd>Ctrl K</kbd>
       <div id="results" role="listbox" hidden></div>
     </div>
+    <button id="look" type="button" aria-expanded="false" aria-controls="find"></button>
     <div id="alerts"><button id="bell" type="button" aria-expanded="false" aria-controls="notices" hidden></button><div id="notices" hidden></div></div>
     <button id="theme" type="button"></button>
   </header>

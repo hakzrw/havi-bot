@@ -15,7 +15,7 @@ Running a server should feel like hosting a party, not filling in a tax form. Ha
 - 🔔 **Taps you on the shoulder** when something happens, and announces your new TikToks.
 - 🌊 **Looks good** doing it. Yes, that's a lighthouse in a storm.
 
-It speaks English and French, on your computer and your phone.
+It speaks English and French, and it fits in your pocket: the phone version is made for thumbs. 👍
 
 ## Want Havi in your server?
 

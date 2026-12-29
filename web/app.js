@@ -79,6 +79,7 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 const ICONS = {
+  menu: 'M4 7h16M4 12h16M4 17h16', dots: 'M5 12h.01M12 12h.01M19 12h.01',
   support: 'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5', dev: 'M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14',
   tickets: 'M4 7h16v3.500a1.500 1.500 0 000 3V17H4v-3.500a1.500 1.500 0 000-3zM14 7v10', servers: 'M4 5h16v6H4zM4 13h16v6H4zM8 8v.010M8 16v.010', devs: 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M18 8v6M15 11h6', chat: 'M4 5h12v9H9l-3 3v-3H4zM18 9h2v9h-2v3l-3-3h-4v-2', bell: 'M6 16v-5a6 6 0 0112 0v5l1.500 2h-15zM10 20.500h4', updates: 'M12 7v5l3.500 2M4.500 9A8 8 0 1112 20a8 8 0 01-7.500-5M4 4v5h5', me: 'M12 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM5 20c.5-4 3.500-6 7-6s6.500 2 7 6', errors: 'M12 4l9 16H3zM12 10v4M12 17v.010',
   close: 'M6 6l12 12M18 6L6 18',
@@ -92,7 +93,16 @@ function icon(name) {
   path.setAttribute('d', ICONS[name]); svg.append(path);
   return svg;
 }
-const go = (v) => { view = v; sift = ''; render(); window.scrollTo(0, 0); if (SAFETY.has(v)) loadSafety().then(render); if (HELP.has(v)) help.refresh().then(render); };
+// On a phone the menu slides in, and closes after a choice.
+function showMenu(on) {
+  document.body.classList.toggle('menu', on); $('menu').setAttribute('aria-expanded', String(on)); $('page').inert = on;
+  if (on) $('nav').querySelector('[aria-current=page]')?.focus(); else if (document.activeElement?.closest?.('aside')) document.activeElement.blur();
+}
+function showFind(on) { document.body.classList.toggle('search', on); $('look').setAttribute('aria-expanded', String(on)); if (on) $('search').focus(); }
+// Shows the buttons of a row on a phone. Wider screens always show them.
+const openRows = new Set();
+const more = (id, name) => h('button', { type: 'button', className: 'more', 'aria-expanded': String(openRows.has(id)), 'aria-label': `${t('more')}: ${name}`, onclick: (e) => { const on = !openRows.has(id); if (on) openRows.add(id); else openRows.delete(id); e.currentTarget.setAttribute('aria-expanded', String(on)); } }, icon('dots'));
+const go = (v) => { view = v; showMenu(false); showFind(false); sift = ''; render(); window.scrollTo(0, 0); if (SAFETY.has(v)) loadSafety().then(render); if (HELP.has(v)) help.refresh().then(render); };
 const button = (label, onclick, cls = '') => h('button', { type: 'button', className: cls, onclick }, label);
 const field = (label, input) => h('label', {}, label, input);
 const select = (id, options, value) => h('select', { id }, options.map(([v, label]) => h('option', { value: v, selected: v === value }, label)));
@@ -406,6 +416,7 @@ function channelRow(c) {
       c.type !== 'text' && h('span', { className: 'tag' }, t(c.type)), c.private && h('span', { className: 'tag' }, t('private')), c.locked && h('span', { className: 'tag shut' }, t('locked')), c.hidden && h('span', { className: 'tag' }, t('hidden')),
       c.expiresAt && h('span', { className: 'tag time' }, when(c.expiresAt)),
       c.topic && h('small', {}, c.topic)),
+    more(c.id, c.name),
     h('div', { className: 'acts' }, button(t('edit'), () => editDialog(c)),
       button(t('access'), () => accessDialog(c)),
       !isVoice(c.type) && button(t(c.locked ? 'unlock' : 'lock'), (e) => run(e.currentTarget, c.locked ? 'unlock' : 'lock', { channelId: c.id })),
@@ -502,7 +513,7 @@ const views = {
       const list = q && !plain(title).includes(q) ? all.filter((c) => plain(c.fullName).includes(q)) : all;
       if ((!id || q) && !list.length) return null;
       const cat = g.categories.find((c) => c.id === id);
-      return h('section', { className: 'card group' }, h('div', { className: 'cat' }, h('h2', {}, title, h('small', {}, count(list.length, 'nChannels'))), cat && h('div', { className: 'acts' }, button(t('rename'), () => renameCategory(cat)), button(t('access'), () => accessDialog(cat, true)), button(t('del'), () => openForm(t('deleteCat'), [h('p', { className: 'result' }, h('b', {}, cat.name)), h('p', {}, t('deleteCatText'))], t('del'), () => call('catdelete', { channelId: cat.id }), true), 'danger'))), list.length ? list.map(channelRow) : h('p', { className: 'soft' }, t('emptyCategory')));
+      return h('section', { className: 'card group' }, h('div', { className: 'cat' }, h('h2', {}, title, h('small', {}, count(list.length, 'nChannels'))), cat && more(cat.id, cat.name), cat && h('div', { className: 'acts' }, button(t('rename'), () => renameCategory(cat)), button(t('access'), () => accessDialog(cat, true)), button(t('del'), () => openForm(t('deleteCat'), [h('p', { className: 'result' }, h('b', {}, cat.name)), h('p', {}, t('deleteCatText'))], t('del'), () => call('catdelete', { channelId: cat.id }), true), 'danger'))), list.length ? list.map(channelRow) : h('p', { className: 'soft' }, t('emptyCategory')));
     };
     const box = h('div');
     const filter = h('input', { id: 'c-filter', type: 'search', className: 'sift', autocomplete: 'off', value: sift, placeholder: t('sift'), 'aria-label': t('sift') });
@@ -827,6 +838,7 @@ const markdown = (text) => text.split('\n').map((line) => {
 
 // Switches to another server.
 function choose(id) {
+  showMenu(false);
   guildId = localStorage.guild = id; safety = null; members = null; memberQuery = ''; delete localStorage.announceChannel;
   if (HELP.has(view)) { view = 'home'; shown = ''; }
   return load().then(() => { if (SAFETY.has(view)) loadSafety().then(render); });
@@ -864,6 +876,8 @@ function render() {
   const g = guild();
   const pic = g?.icon ?? state.bot.avatar;
   const portal = PORTAL.has(view);
+  $('menu').replaceChildren(icon('menu'), h('span', {}, portal ? 'Havi Dev' : g?.name ?? state.bot.name)); $('menu').setAttribute('aria-label', t('menu'));
+  $('look').replaceChildren(icon('search')); $('look').setAttribute('aria-label', t('search')); $('look').hidden = !g || portal;
   if (portal) $('server').replaceChildren(h('img', { className: 'pic', src: '/icon.svg', alt: '' }), h('div', {}, h('b', {}, 'Havi Dev'), h('small', {}, t('myPortal'))));
   else $('server').replaceChildren(g && !g.icon ? h('span', { className: 'pic' }, g.name[0]) : h('img', { className: 'pic', src: pic, alt: '' }),
     h('div', {}, state.guilds.length > 1
@@ -888,7 +902,7 @@ function render() {
     !HELP.has(view) && help.notice(g), g && !portal && jobNotice(g.job),
     state.keepsData === false && state.operator && !portal && view !== 'backups' && h('div', { className: 'notice' }, t('noVolume')),
     g?.missing.length && !HELP.has(view) ? h('div', { className: 'notice' }, h('p', {}, t('accessText')), h('a', { className: 'btn', href: g.access, target: '_blank', rel: 'noreferrer' }, t('giveAccess'))) : null,
-    ...(g || HELP.has(view) ? views[view](g).flat() : [h('div', { className: 'empty' }, h('h1', {}, t('notIn')), h('p', {}, t('notInText')), h('a', { className: 'btn main', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('add'))), account.card()]),
+    ...(g || HELP.has(view) ? views[view](g).flat() : [state.online ? h('div', { className: 'empty' }, h('h1', {}, t('new_title')), h('p', {}, t('new_text')), h('ol', { className: 'steps3' }, ['new_1', 'new_2', 'new_3'].map((k) => h('li', {}, t(k)))), h('a', { className: 'btn main', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('add')), h('p', { className: 'soft' }, t('new_admin'))) : h('div', { className: 'empty' }, h('h1', {}, t('notIn')), h('p', {}, t('notInText')), h('a', { className: 'btn main', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('add'))), account.card()]),
   ].filter(Boolean));
 }
 
@@ -941,6 +955,9 @@ $('find').prepend(icon('search'));
 $('search').oninput = () => { picked = 0; showSearch(); };
 $('search').onfocus = () => { picked = 0; showSearch(); };
 $('search').onblur = closeSearch;
+$('menu').onclick = () => showMenu(true); $('shade').onclick = () => showMenu(false); $('look').onclick = () => showFind(!document.body.classList.contains('search'));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('menu')) { showMenu(false); $('menu').focus(); } });
+matchMedia('(max-width:760px)').addEventListener('change', () => showMenu(false));
 $('search').onkeydown = (e) => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); picked = (picked + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % (found.length || 1); showSearch(); }
   else if (e.key === 'Enter') { e.preventDefault(); pick(picked); } else if (e.key === 'Escape') $('search').blur();

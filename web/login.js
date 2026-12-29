@@ -50,7 +50,7 @@ async function submit(e, button, wrong, url, body) {
 let made = null;
 function goOn() { if (made) askPassword(true); else location.replace(home); }
 function askPassword(optional = false) {
-  for (const id of ['go', 'discord', 'door', 'second']) $(id).hidden = true;
+  for (const id of ['go', 'discord', 'door', 'second', 'fresh']) $(id).hidden = true;
   if (!optional) made = null;
   $('later').hidden = !optional; $('later').textContent = say('Not now', 'Plus tard'); $('later').onclick = () => location.replace(home);
   $('text').textContent = optional ? say('You\'re in! Havi made your password. Want to choose your own?', 'C\'est bon ! Havi a créé ton mot de passe. Tu veux choisir le tien ?') : say('Your password is a month old. Choose a new one to go on.', 'Ton mot de passe a un mois. Choisis-en un nouveau pour continuer.');
@@ -68,7 +68,7 @@ $('renew').onsubmit = async (e) => {
   if (await submit(e, 'renewGo', 'renewWrong', '/api/password', { next: $('next').value, ...(made ? { password: made } : {}) })) location.replace(home);
 };
 function askCode() {
-  for (const id of ['go', 'discord', 'door']) $(id).hidden = true;
+  for (const id of ['go', 'discord', 'door', 'fresh']) $(id).hidden = true;
   $('text').textContent = say('One more step: two-factor sign-in.', 'Encore une étape : la double authentification.');
   $('more').textContent = say('No phone? Type one of your recovery codes instead. If you have none, write "lost phone" to Havi in a Discord DM.', 'Pas de téléphone ? Tape un de tes codes de secours. Si tu n\'en as pas, écris « téléphone perdu » à Havi en message privé sur Discord.');
   $('second').hidden = false; $('code').focus();
@@ -93,6 +93,17 @@ $('go').onclick = async () => {
     $('go').hidden = true;
   } catch { $('text').textContent = away; $('go').disabled = false; }
 };
+// The way in for someone who has never used Havi. Without the Discord button, the account comes with their server.
+function newcomer(discord) {
+  $('freshTitle').textContent = say('New here?', 'Nouveau ici ?');
+  $('freshText').textContent = discord ? say('The Discord button creates your account. Then add Havi to your server:', 'Le bouton Discord crée ton compte. Ajoute ensuite Havi à ton serveur :') : say('There is no form to fill in. Your account comes with your server:', 'Aucun formulaire à remplir. Ton compte arrive avec ton serveur :');
+  $('freshSteps').replaceChildren(...(discord ? [say('Press "Add Havi to Discord" and choose your server.', 'Appuie sur « Ajouter Havi à Discord » et choisis ton serveur.'), say('Come back here and press "Continue with Discord".', 'Reviens ici et appuie sur « Continuer avec Discord ».')]
+    : [say('Press the button and choose your server. You need to be its owner or an admin.', 'Appuie sur le bouton et choisis ton serveur. Il faut en être propriétaire ou admin.'), say('Write /dashboard in your server.', 'Écris /dashboard sur ton serveur.'), say('Open the private link Havi gives you. You\'re in!', 'Ouvre le lien privé que Havi te donne. C\'est bon !')])
+    .map((x) => Object.assign(document.createElement('li'), { textContent: x })));
+  $('add').textContent = say('Add Havi to Discord', 'Ajouter Havi à Discord'); if (discord) $('add').classList.remove('main');
+  if (!discord) $('text').textContent = say('Already have Havi? Use /dashboard in your server, or write "dashboard" to Havi in a Discord DM. You get a private link that signs you in.', 'Tu as déjà Havi ? Utilise /dashboard sur ton serveur, ou écris « dashboard » à Havi en message privé sur Discord. Tu reçois un lien privé qui te connecte.');
+  $('fresh').hidden = false;
+}
 if (asked.has('second')) askCode();
 else if (token) { $('text').textContent = team ? say('Open the dev portal?', 'Ouvrir le portail dev ?') : say('Open the dashboard of your server?', 'Ouvrir le tableau de bord de ton serveur ?'); $('go').hidden = false; }
 else {
@@ -103,6 +114,7 @@ else {
   }
   // The Discord button shows only when the person who runs Havi has set it up.
   fetch('/api/signin').then((r) => r.json()).then((r) => {
+    if (!team && r.open) newcomer(r.discord);
     if (!r.discord) return;
     $('discord').hidden = false; if (team) $('discord').classList.remove('main');
     $('text').textContent = asked.has('failed') ? say('Discord sign-in didn\'t work. Try again.', 'La connexion avec Discord n\'a pas marché. Réessaie.') : team ? say('For the Havi team.', 'Pour l\'équipe de Havi.') : say('Sign in or create your account with Discord. No password needed.', 'Connecte-toi ou crée ton compte avec Discord. Sans mot de passe.');

@@ -5,14 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.15.0',
-  title: 'Ding! 🔔',
-  intro: 'Havi taps you on the shoulder when something happens.',
-  items: ['🔔 A bell with your notifications, and little pop-ups', '🎬 Announce your TikTok videos: just send Havi the link'],
+  version: '3.16.0',
+  title: 'Pocket size 📱',
+  intro: 'Havi now feels at home on your phone.',
+  items: ['📱 A real phone layout, with a menu that slides in', '🌊 The lighthouse sails smoothly on phones too', '👋 A clear way in for newcomers'],
   // The same for the dashboard in French.
-  fr: { title: 'Ding ! 🔔', intro: 'Havi te fait signe quand il se passe quelque chose.', items: ['🔔 Une cloche avec tes notifications, et de petites bulles', '🎬 Annonce tes vidéos TikTok : envoie simplement le lien à Havi'] },
+  fr: { title: 'Format poche 📱', intro: 'Havi se sent enfin chez lui sur ton téléphone.', items: ['📱 Une vraie version téléphone, avec un menu qui glisse', '🌊 Le phare bouge en douceur, même sur téléphone', '👋 Une entrée claire pour les nouveaux'] },
   // Only for the person who runs Havi. Never shown by /new.
-  owner: ['💬 A chat for your team, in the portal'],
+  owner: ['🧰 Your Dev portal got the same phone layout'],
 };
 // What Havi does, for /new. One fun line each.
 const FEATURES = [
