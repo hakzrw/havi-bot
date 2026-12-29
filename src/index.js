@@ -10,6 +10,8 @@ import { openInBrowser, startDashboard } from './dashboard.js';
 import { closeExpired, handle } from './handlers.js';
 import { makeSignIn, seesJoins } from './discord-sign-in.js';
 import { Health } from './health.js';
+import { handleDesk, handleMenu, isTicket } from './desk.js';
+import { handleGiveaway, invited, memberCommand, rememberInvites, tickLife, uninvited } from './life.js';
 import { goOn, handleDoor, joined, sayGoodbye } from './door.js';
 import { greetOwner, handleButton, handleDirectMessage } from './dm.js';
 import { JsonFile } from './json-file.js';
@@ -49,6 +51,7 @@ const store = new TempStore(path.join(dataDir, 'temp-channels.json'));
 const ctx = {
   store,
   cases: new JsonFile(path.join(dataDir, 'cases.json'), []),
+  life: new JsonFile(path.join(dataDir, 'life.json'), {}),
   settings: new JsonFile(path.join(dataDir, 'settings.json'), {}),
   assistant: new Assistant(process.env.ANTHROPIC_API_KEY),
   sessions: new Sessions(new JsonFile(path.join(dataDir, 'sessions.json'), {})),
@@ -68,7 +71,7 @@ async function checkForUpdate() {
   return version;
 }
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.DirectMessages, ...(ctx.seesJoins ? [GatewayIntentBits.GuildMembers] : [])],
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.DirectMessages, GatewayIntentBits.GuildInvites, ...(ctx.seesJoins ? [GatewayIntentBits.GuildMembers] : [])],
   partials: [Partials.Channel, Partials.GuildMember], // needed to receive direct messages
   // Say so instead of hanging when a channel was renamed too often.
   rest: { rejectOnRateLimit: (r) => r.method === 'PATCH' && r.route === '/channels/:id' },
@@ -96,6 +99,8 @@ function forgetRemoved() {
   const here = (id) => client.guilds.cache.has(id);
   const { data } = ctx.settings;
   for (const id of Object.keys(data)) if (/^\d+$/.test(id) && !here(id)) delete data[id];
+  for (const id of Object.keys(ctx.life.data)) if (!here(id)) delete ctx.life.data[id];
+  ctx.life.save();
   ctx.settings.save();
   ctx.cases.data = ctx.cases.data.filter((c) => here(c.guildId));
   ctx.cases.save();
@@ -128,7 +133,7 @@ client.once(Events.ClientReady, async () => {
   const tick = async () => {
     if (busy) return;
     busy = true;
-    try { await closeExpired(client, store); } catch (e) { console.error(e); } finally { busy = false; }
+    try { await closeExpired(client, store); await tickLife(client, ctx); } catch (e) { console.error(e); } finally { busy = false; }
   };
   await tick();
   setInterval(tick, 30_000);
@@ -161,17 +166,21 @@ client.once(Events.ClientReady, async () => {
     } catch (e) { console.error('Could not send the dev login:', e.message); }
   }
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) goOn(guild, ctx)?.catch((e) => console.error('Could not finish the entrance:', e.message));
+  const invites = (guild) => rememberInvites(guild).catch((e) => console.error('Could not read the invites:', e.message));
+  for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) invites(guild);
+  // Not when one is deleted: a used-up invite disappears just before the newcomer arrives.
+  client.on(Events.InviteCreate, (x) => { if (x.guild?.invites && ctx.serves(x.guild)) invites(x.guild); });
   // Backs up each server now if it changed while Havi was away, and then after every change.
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) ctx.backups.touch(guild);
   const look = () => checkForUpdate().catch((e) => console.error('Could not check for updates:', e.message));
   if (updater.source) { setTimeout(look, 15_000); setInterval(look, 5 * 60_000); }
 });
-const changed = (thing) => { const guild = thing.guild ?? thing; if (guild?.roles && ctx.serves(guild)) ctx.backups.touch(guild); };
+const changed = (thing) => { const guild = thing.guild ?? thing; if (guild?.roles && ctx.serves(guild) && !isTicket(thing)) ctx.backups.touch(guild); };
 for (const event of [Events.ChannelCreate, Events.ChannelDelete, Events.GuildRoleCreate, Events.GuildRoleDelete]) client.on(event, changed);
 for (const event of [Events.ChannelUpdate, Events.GuildRoleUpdate, Events.GuildUpdate]) client.on(event, (_, now) => changed(now));
 client.on(Events.GuildDelete, forgetRemoved);
-client.on(Events.GuildMemberAdd, (member) => { if (ctx.serves(member.guild)) onJoin(member, ctx).catch((e) => console.error('Could not check a new member:', e.message)).then(() => joined(member, ctx)); });
-client.on(Events.GuildMemberRemove, (member) => { if (ctx.serves(member.guild)) sayGoodbye(member, ctx); });
+client.on(Events.GuildMemberAdd, (member) => { if (ctx.serves(member.guild)) onJoin(member, ctx).catch((e) => console.error('Could not check a new member:', e.message)).then(() => Promise.all([joined(member, ctx), invited(member, ctx)])); });
+client.on(Events.GuildMemberRemove, (member) => { if (ctx.serves(member.guild)) { sayGoodbye(member, ctx); uninvited(member, ctx); } });
 client.on(Events.GuildCreate, async (guild) => {
   ctx.managers.forget(guild.id);
   if (!ctx.serves(guild)) return;
@@ -186,7 +195,9 @@ client.on(Events.ChannelDelete, (channel) => store.remove(channel.id));
 client.on(Events.InteractionCreate, (i) => {
   if (i.guild && !ctx.serves(i.guild)) return;
   if (i.isChatInputCommand()) ctx.health.commands += 1;
-  const work = i.isButton() && /^(?:dm|talk):/.test(i.customId) ? handleButton(i, client, ctx) : i.isButton() && i.guild && i.customId.startsWith('door:') ? handleDoor(i, ctx) : handle(i, store, ctx);
+  const kind = i.isButton() || i.isModalSubmit() ? i.customId.split(':')[0] : i.isChatInputCommand() ? `/${i.commandName}` : null;
+  const inside = i.inCachedGuild() ? { door: handleDoor, tkt: handleDesk, '/ticket': handleDesk, rm: handleMenu, gw: handleGiveaway, '/birthday': memberCommand, '/invites': memberCommand }[kind] : null;
+  const work = i.isButton() && /^(?:dm|talk)$/.test(kind) ? handleButton(i, client, ctx) : inside ? inside(i, ctx) : handle(i, store, ctx);
   work.catch((e) => console.error('Could not finish a request:', e.message));
 });
 

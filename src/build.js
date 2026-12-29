@@ -100,7 +100,7 @@ export const describeRoles = (guild, by) => [...guild.roles.cache.values()].sort
   permissions: ROLE_PERMS.filter((p) => r.permissions.has(P[p], false)),
 }));
 
-function checkRole(guild, id, by) {
+export function checkRole(guild, id, by) {
   const role = guild.roles.cache.get(String(id));
   if (!role) throw new UserError('That role no longer exists.', 'gone');
   if (role.managed) throw new UserError('That role belongs to a bot or to Discord, so it can only be changed in Discord.', 'role_managed');

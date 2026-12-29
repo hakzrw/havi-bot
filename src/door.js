@@ -10,7 +10,7 @@ import { goodbyeFor, NICHES, rulesFor, welcomeFor } from './niches.js';
 import { GROUPS, pick } from './templates.js';
 
 const GOLD = 0xffd27a;
-const DANGER = P.Administrator | P.ManageGuild | P.ManageRoles | P.ManageChannels | P.BanMembers | P.KickMembers | P.ModerateMembers | P.ManageMessages | P.MentionEveryone | P.ManageWebhooks;
+export const DANGER = P.Administrator | P.ManageGuild | P.ManageRoles | P.ManageChannels | P.BanMembers | P.KickMembers | P.ModerateMembers | P.ManageMessages | P.MentionEveryone | P.ManageWebhooks;
 const set = (settings, guild, change) => { settings.data[guild.id] = { ...settings.data[guild.id], ...change }; settings.save(); };
 
 export function readDoor(settings, guild) {

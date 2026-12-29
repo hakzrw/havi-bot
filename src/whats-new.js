@@ -6,12 +6,12 @@ import { teller } from './lang.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.18.0',
-  title: 'Knock knock, who\'s there? 🚪',
-  intro: 'Your server now has a real front door.',
-  items: ['🤖 No robots: newcomers pass a tiny picture test', '📜 House rules that fit your server, ready to sign', '👋 A warm welcome, in your own words', '👑 Founder, Owner and Admin crowns for whoever sets it up'],
+  version: '3.19.0',
+  title: 'Party time! 🎉',
+  intro: 'Havi now has something for every member of your server.',
+  items: ['🎫 Private tickets, one button away', '🎨 Pick-your-own roles', '🎂 Birthdays nobody forgets any more', '🎁 Giveaways with a fair draw', '📨 Who invited whom? Havi knows', '⏰ Write it now, post it later'],
   // The same in French.
-  fr: { title: 'Toc toc, qui est là ? 🚪', intro: 'Ton serveur a maintenant une vraie porte d\'entrée.', items: ['🤖 Pas de robots : les nouveaux passent un mini test en images', '📜 Des règles adaptées à ton serveur, prêtes à accepter', '👋 Un accueil chaleureux, avec tes mots', '👑 Des couronnes Fondateur, Propriétaire et Admin pour qui installe le serveur'],
+  fr: { title: 'C\'est la fête ! 🎉', intro: 'Havi a maintenant quelque chose pour chaque membre de ton serveur.', items: ['🎫 Des tickets privés, en un bouton', '🎨 Des rôles à choisir soi-même', '🎂 Des anniversaires que personne n\'oublie plus', '🎁 Des concours avec un tirage équitable', '📨 Qui a invité qui ? Havi le sait', '⏰ Écris maintenant, publie plus tard'],
     owner: [] },
   // Only for the person who runs Havi. Never shown by /new.
   owner: [],
@@ -26,6 +26,7 @@ const FEATURES = {
     '⏳ Cleans up channels when the party is over',
     '👥 Knows who may enter which room',
     '🛡️ Guards the door, day and night',
+    '🎉 Throws birthdays and giveaways',
     '💾 Remembers everything, in case of oops',
     '📢 Gets your news out',
     '🎫 Has a real person behind it, under **Support**',
@@ -36,6 +37,7 @@ const FEATURES = {
     '⏳ Range les salons quand la fête est finie',
     '👥 Sait qui peut entrer dans quelle pièce',
     '🛡️ Garde la porte, jour et nuit',
+    '🎉 Organise les anniversaires et les concours',
     '💾 Se souvient de tout, en cas de gaffe',
     '📢 Fait passer tes nouvelles',
     '🎫 Cache une vraie personne, sous **Assistance**',

@@ -18,6 +18,8 @@ import { ownerName, readGroups } from './groups.js';
 import { styleOf } from './handlers.js';
 import { getAutomod } from './moderation.js';
 import { parseName, UserError } from './names.js';
+import { readDesk, readMenus } from './desk.js';
+import { describeLife } from './life.js';
 import { readGuard } from './protect.js';
 import { NOT_SUPPORT } from './support.js';
 
@@ -43,6 +45,7 @@ const FILES = {
   '/login.js': ['../web/login.js', 'text/javascript'],
   '/templates.js': ['templates.js', 'text/javascript'],
   '/door.js': ['../web/door.js', 'text/javascript'],
+  '/life.js': ['../web/life.js', 'text/javascript'],
   '/niches.js': ['niches.js', 'text/javascript'],
   '/text.js': ['../web/text.js', 'text/javascript'],
   '/emojis.js': ['emojis.js', 'text/javascript'],
@@ -91,13 +94,15 @@ function describe(channel, store, style) {
 const PUBLIC_FILES = new Set(['/welcome', '/welcome.js', '/scene.js', '/login', '/dev', '/tickets', '/faq', '/faq.js', '/faq-text.js', '/login.js', '/style.css', '/fonts.css', '/icon.svg']);
 
 // Full details of one server only; the others are just names to switch to.
-function describeGuild(guild, by, { store, settings, backups, support }, invite, ownerIs) {
+function describeGuild(guild, by, ctx, invite, ownerIs) {
+  const { store, settings, backups, support } = ctx;
   const all = [...guild.channels.cache.values()].filter((c) => c.type === ChannelType.GuildCategory || TYPE_NAMES[c.type]);
   const voice = (c) => (VOICE.has(c.type) ? 1 : 0);
   all.sort((a, b) => voice(a) - voice(b) || a.rawPosition - b.rawPosition || (BigInt(a.id) < BigInt(b.id) ? -1 : 1));
   return {
     members: guild.memberCount,
     access: invite(guild.id),
+    desk: readDesk(settings, guild), menus: readMenus(settings, guild), ...describeLife(guild, ctx),
     tiktok: readTiktok(settings, guild), door: readDoor(settings, guild), welcome: readWelcome(settings, guild), lang: settings.data[guild.id]?.lang ?? 'auto', speaks: langOfGuild(guild),
     logChannelId: settings.data[guild.id]?.logChannelId ?? null,
     owner: by.name, isOwner: by.id === guild.ownerId, ownerName: ownerIs, groups: readGroups(guild, settings, ownerIs),

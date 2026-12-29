@@ -47,6 +47,7 @@ export function fakeClient() {
       permissionsFor: () => new PermissionsBitField(Object.values(P)),
       permissionOverwrites: {
         cache: fill(permissionOverwrites ?? copy()),
+        delete: async (who) => { channel.permissionOverwrites.cache.delete(who); },
         set: async (list) => { channel.permissionOverwrites.cache = fill(list); },
         edit: async (who, changes) => {
           const item = channel.permissionOverwrites.cache.get(who) ?? entry({ id: who });

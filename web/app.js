@@ -2,6 +2,7 @@ import { accountPages } from '/account.js';
 import { doorPages } from '/door.js';
 import { suggestEmojis } from '/emojis.js';
 import { formatName, isJoined, placeOf, planNames, STYLES, UserError, usesEmoji, withNew } from '/names.js';
+import { lifePages } from '/life.js';
 import { topicsFor } from '/niches.js';
 import { noticeArea } from '/notices.js';
 import { scene } from '/scene.js';
@@ -88,6 +89,7 @@ const ICONS = {
   close: 'M6 6l12 12M18 6L6 18',
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', channels: 'M5 9h15M4 15h15M10 4L8 20M16 4l-2 16', temp: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', announce: 'M4 10v4h3l9 5V5l-9 5zM19 9a4 4 0 010 6',
   social: 'M6 14a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM17 8a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM17 21a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM8.300 10.500l6.500-3.800M8.300 12.700l6.500 4.600',
+  desk: 'M4 7h16v3.500a1.500 1.500 0 000 3V17H4v-3.500a1.500 1.500 0 000-3zM14 7v10', menus: 'M4 6h9M4 12h9M4 18h9M17 5l1.500 1.500L21 4M17 11l1.500 1.500L21 10M17 17l1.500 1.500L21 16', birthdays: 'M4 20h16v-7H4zM7 13v-3h10v3M12 10V7M12 4v.010M4 16.500c2 1.500 3.500-1.500 5.500 0s3 1.500 5 0 3.500 1.500 5.500 0', giveaways: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-4 0-5-4-2.500-4S12 7 12 7s0-4 2.500-4S16 7 12 7', invites: 'M4 6h16v12H4zM4 7l8 6 8-6', schedule: 'M12 7v5l3 2M12 20a8 8 0 100-16 8 8 0 000 16z',
   verify: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5', rules: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4', welcome: 'M4 20V6l8-3v18zM12 6h7v14h-7M9 12v.010',
   search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5', plus: 'M12 5v14M5 12h14', setups: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', roles: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.500a3 3 0 010 5M18 14a6 6 0 013 5', guard: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4', moderation: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z', backups: 'M4 12a8 8 0 108-8 8 8 0 00-6 2.700M4 4v4h4M12 8v4l3 2', automod: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9l3 3-3 3-3-3z', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', dark: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z', light: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',
 };
@@ -144,7 +146,7 @@ async function post(url, body) {
     throw new Error(data.code === 'rejected' && lang === 'en' ? `${base} ${data.message}` : base);
   }
   if (SAFETY.has(view)) await loadSafety();
-  if (!/\/(members|backupplan)$/.test(url)) await load();
+  if (!/\/(members|backupplan|invitelist)$/.test(url)) await load();
   return data;
 }
 
@@ -873,6 +875,7 @@ const help = supportPages({ h, t, button, field, select, heading, when, count, t
 for (const v of HELP) views[v] = help[v];
 const niche = () => guild().door.niche;
 Object.assign(views, doorPages({ h, t, button, field, select, heading, call, run, toast, openForm, guild, state: () => state, lang: () => lang, niche, markdown }));
+Object.assign(views, lifePages({ h, t, button, field, select, heading, call, run, toast, openForm, guild, state: () => state, lang: () => lang, when, localTime, redraw: () => render() }));
 const account = accountPages({ h, t, button, field, when, toast, post, openForm, state: () => state });
 
 // A notification opens the page it is about.
@@ -920,7 +923,8 @@ function render() {
     h('h2', {}, t('g_channels')), link('channels', t('allChannels')), link('temp', t('temp')),
     h('h2', {}, t('g_build')), link('setups', t('setups')), link('roles', t('roles')),
     h('h2', {}, t('g_door')), link('verify', t('verify')), link('rules', t('rules')), link('welcome', t('welcome')),
-    h('h2', {}, t('g_talk')), link('announce', t('announce')), link('social', t('social')),
+    h('h2', {}, t('g_life')), link('desk', t('desk')), link('menus', t('menus')), link('birthdays', t('birthdays')), link('giveaways', t('giveaways')), link('invites', t('invites')),
+    h('h2', {}, t('g_talk')), link('announce', t('announce')), link('schedule', t('schedule')), link('social', t('social')),
     h('h2', {}, t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('backups', t('backups')), link('settings', t('settings'))] : helpLinks));
   $('foot').replaceChildren(h('span', { className: 'live' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); tellLang(); }));
   $('where').textContent = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format();
@@ -971,7 +975,7 @@ function showSearch() {
   if (!state || problem || !guild()) return;
   const q = plain($('search').value.trim());
   found = [
-    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['social', 'social'], ['setups', 'setups'], ['roles', 'roles'], ['verify', 'verify'], ['rules', 'rules'], ['welcome', 'welcome'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : []), ...(state.help && state.team ? [['dev', 'myPortal'], ['tickets', 's_tickets'], ['chat', 'chat'], ...(state.team.servers ? [['servers', 's_servers']] : []), ...(state.team.status ? [['errors', 'portal_errors']] : []), ...(state.team.boss ? [['devs', 'devs'], ['updates', 'up_title']] : [])] : [])].map(([v, k]) => [icon(v), t(k), () => go(v)]),
+    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['social', 'social'], ['setups', 'setups'], ['roles', 'roles'], ['verify', 'verify'], ['rules', 'rules'], ['welcome', 'welcome'], ['desk', 'desk'], ['menus', 'menus'], ['birthdays', 'birthdays'], ['giveaways', 'giveaways'], ['invites', 'invites'], ['schedule', 'schedule'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : []), ...(state.help && state.team ? [['dev', 'myPortal'], ['tickets', 's_tickets'], ['chat', 'chat'], ...(state.team.servers ? [['servers', 's_servers']] : []), ...(state.team.status ? [['errors', 'portal_errors']] : []), ...(state.team.boss ? [['devs', 'devs'], ['updates', 'up_title']] : [])] : [])].map(([v, k]) => [icon(v), t(k), () => go(v)]),
     ...quickActions().map(([i, label, act]) => [icon(i), label, act]),
     ...(q ? guild().channels.map((c) => [icon('channels'), c.fullName, () => { go('channels'); editDialog(c); }]) : []),
   ].filter(([, label]) => plain(label).includes(q)).slice(0, 12);

@@ -8,6 +8,8 @@ import { clearMessages, findMembers, moderate, setAutomod, setLogChannel } from 
 import { checkStyle, formatName, parseName, placeOf, UserError } from './names.js';
 import { postTiktok, saveTiktok } from './tiktok.js';
 import { setDoor, setRules, setWelcome } from './door.js';
+import { deleteMenu, saveMenu, setDesk } from './desk.js';
+import { addBirthday, deleteGiveaway, deleteInvite, deleteScheduled, endGiveaway, listInvites, makeInvite, redraw, removeBirthday, saveScheduled, setBirthday, setInvites, startGiveaway } from './life.js';
 import { inGuild, langOfGuild, langOfUser, teller } from './lang.js';
 import { TEMPLATES } from './templates.js';
 import { secure, setGuard, setLevel, setPause } from './protect.js';
@@ -161,6 +163,23 @@ export const actions = {
   door: (guild, body, ctx) => setDoor(guild, body, ctx),
   rules: (guild, body, ctx) => setRules(guild, body, ctx),
   welcome: (guild, body, ctx) => setWelcome(guild, body, ctx),
+  // For the members
+  desk: (guild, body, ctx) => setDesk(guild, body, ctx),
+  menusave: (guild, body, ctx) => saveMenu(guild, body, ctx),
+  menudelete: (guild, body, ctx) => deleteMenu(guild, body, ctx),
+  birthdays: (guild, body, ctx) => setBirthday(guild, body, ctx),
+  birthdayadd: (guild, body, ctx) => addBirthday(guild, body, ctx),
+  birthdayremove: (guild, body, ctx) => removeBirthday(guild, body, ctx),
+  giveaway: (guild, body, ctx) => startGiveaway(guild, body, ctx),
+  giveawayend: (guild, body, ctx) => endGiveaway(guild, body.id, ctx),
+  giveawayredraw: (guild, body, ctx) => redraw(guild, body.id, ctx),
+  giveawaydelete: (guild, body, ctx) => deleteGiveaway(guild, body.id, ctx),
+  schedule: (guild, body, ctx) => saveScheduled(guild, body, ctx),
+  scheduledelete: (guild, body, ctx) => deleteScheduled(guild, body.id, ctx),
+  invites: (guild, body, ctx) => setInvites(guild, body, ctx),
+  invitelist: (guild) => listInvites(guild),
+  invitemake: (guild, body, ctx) => makeInvite(guild, body, ctx),
+  invitedelete: (guild, body, ctx) => deleteInvite(guild, body, ctx),
   // The language of what Havi writes in the server. 'auto' follows Discord's own setting.
   async language(guild, { lang }, { settings }) {
     if (!['auto', 'en', 'fr'].includes(lang)) throw new UserError('Unknown language.');
