@@ -9,6 +9,7 @@ import { Backups } from '../src/backups.js';
 import { startDashboard } from '../src/dashboard.js';
 import { Devs } from '../src/devs.js';
 import { handleDirectMessage } from '../src/dm.js';
+import { Feed } from '../src/feed.js';
 import { Health } from '../src/health.js';
 import { JsonFile } from '../src/json-file.js';
 import { Logins } from '../src/logins.js';
@@ -33,6 +34,7 @@ const ctx = { store: new TempStore(path.join(dir, 't.json')), cases: file('c.jso
 ctx.managers = new Managers(client, ctx);
 ctx.twoFactor = new TwoFactor(file('two.json', {}), { keepsData: true });
 ctx.devs = new Devs(file('devs.json', {}), client, ctx, { keepsData: true });
+ctx.feed = new Feed(file('n.json', {}), '1.0.0');
 ctx.logins = new Logins(file('logins.json', {}));
 ctx.support = new Support(file('support.json', {}), client, ctx);
 ctx.health = new Health(file('e.json', []), ctx);
@@ -130,6 +132,22 @@ test('a dev who may open servers still needs that server to say yes, and loses i
   const gone = await see(HELPER);
   assert.deepEqual([gone.dev, gone.locked, gone.tickets], [false, false, []]);
   assert.equal(await team(HELPER), null);
+});
+
+test('the team chat is for the team, and reaches the others as a notification', async () => {
+  for (const who of [OWNER, HELPER]) { assert.equal((await post(who, 'say', { text: 'hi' })).json.code, 'gone'); assert.equal((await see(who)).chat, null); }
+  await post(OTHER, 'say', { text: 'Secret plan' }); await post(BOSS, 'say', { text: 'Noted' });
+  assert.deepEqual((await see(OTHER)).chat.map((x) => [x.text, x.mine]), [['Secret plan', true], ['Noted', false]]);
+  const notices = async (who) => (await ask(who, 'GET', '/api/state')).json.notices;
+  assert.ok((await notices(BOSS)).some((x) => x.kind === 'team_message' && !x.read));
+  assert.ok(!JSON.stringify(await notices(BOSS)).includes('Secret plan'));
+  assert.ok(!(await notices(OWNER)).some((x) => x.kind === 'team_message'));
+  await ask(BOSS, 'POST', '/api/notices/read', { kind: 'team_message' });
+  assert.ok((await notices(BOSS)).filter((x) => x.kind === 'team_message').every((x) => x.read));
+  const [a, b] = (await see(BOSS)).chat;
+  await post(OTHER, 'unsay', { id: b.id }); assert.equal((await see(BOSS)).chat.length, 2); // not theirs
+  await post(BOSS, 'unsay', { id: a.id }); assert.deepEqual((await see(BOSS)).chat.map((x) => x.text), ['Noted']);
+  assert.ok((await notices(OWNER)).some((x) => x.kind === 'ticket_reply') && (await notices(OWNER)).some((x) => x.kind === 'access_asked'));
 });
 
 test('the team has its own sign-in page and link', async () => {

@@ -1,4 +1,6 @@
 // The control page. It listens on this computer only, and every request needs the private key.
+import { readTiktok } from './tiktok.js';
+import { NEWS } from './whats-new.js';
 import { HISTORY } from './history.js';
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -24,6 +26,7 @@ const FILES = {
   '/style.css': ['../web/style.css', 'text/css'],
   '/fonts.css': ['../web/fonts.css', 'text/css'],
   '/scene.js': ['../web/scene.js', 'text/javascript'],
+  '/notices.js': ['../web/notices.js', 'text/javascript'],
   '/account.js': ['../web/account.js', 'text/javascript'],
   '/support.js': ['../web/support.js', 'text/javascript'],
   '/icon.svg': ['../web/icon.svg', 'image/svg+xml'],
@@ -91,6 +94,7 @@ function describeGuild(guild, by, { store, settings, backups, support }, invite,
   return {
     members: guild.memberCount,
     access: invite(guild.id),
+    tiktok: readTiktok(settings, guild),
     logChannelId: settings.data[guild.id]?.logChannelId ?? null,
     owner: by.name, isOwner: by.id === guild.ownerId, ownerName: ownerIs, groups: readGroups(guild, settings, ownerIs),
     backups: backups?.list(guild.id) ?? [], job: backups?.job(guild.id) ?? null,
@@ -267,6 +271,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
           assistant: ctx.assistant.ready, operator: operator(userId), joins: ctx.seesJoins === true,
           bot: { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 64, extension: 'png' }) },
           two: twoFactor && online ? twoFactor.status(userId) : null, address: ctx.support?.onTeam(userId) && online ? publicUrl : null, team: ctx.support?.onTeam(userId) && online ? { boss: operator(userId), servers: ctx.support.can(userId, 'servers'), status: ctx.support.can(userId, 'status'), ai: ctx.assistant.ready && ctx.support.can(userId, 'ai'), login: logins?.status(userId) ?? null } : null,
+          notices: ctx.feed && online ? ctx.feed.list(userId, ctx.support?.isDev(userId) ?? false) : null, news: online ? { version: NEWS.version, en: { title: NEWS.title, intro: NEWS.intro, items: NEWS.items }, fr: NEWS.fr } : null,
           help: ctx.support ? { unread: ctx.support.unread(userId) } : null,
           invite: invite(), ping: client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
           guilds: list.map((g) => ({ id: g.id, name: g.name, icon: g.iconURL({ size: 64, extension: 'png' }), mine: !own || own.includes(g), ...(by && g === chosen ? describeGuild(g, by, ctx, invite, ownerIs) : {}) })),
@@ -312,6 +317,12 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         settings.save();
         return json(200, { ok: true });
       }
+      if (ctx.feed && online && req.method === 'POST' && url.pathname === '/api/notices/read') {
+        if (!ours) return send(403, 'Forbidden');
+        const { id, kind } = await readBody(req);
+        ctx.feed.read(userId, { ...(id === undefined ? {} : { id }), ...(kind === undefined ? {} : { kind }) });
+        return json(200, { ok: true });
+      }
       if (online && req.method === 'POST' && url.pathname === '/api/signout') {
         if (!ours) return send(403, 'Forbidden');
         sessions.signOut(userId);
@@ -336,7 +347,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       if (ctx.support && url.pathname.startsWith('/api/support')) {
         const { support } = ctx;
         const own = await managers.guilds(userId);
-        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), dev: support.isDev(userId), ai: ctx.assistant.ready, lessons: support.isDev(userId) ? support.lessons() : null, me: support.isBoss(userId) ? support.profile({ id: userId, name: own[0] ? (await managers.get(own[0], userId))?.name : await client.users.fetch(userId).then((u) => u.username, () => '') }) : null, servers: support.can(userId, 'servers') ? support.servers(new Set(own.map((g) => g.id))) : null, locked: support.onTeam(userId) && !support.isDev(userId), devs: support.isBoss(userId) && ctx.devs ? { list: ctx.devs.list(), log: ctx.devs.log(), possible: ctx.devs.keepsData } : null, health: support.can(userId, 'status') ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
+        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), dev: support.isDev(userId), ai: ctx.assistant.ready, chat: support.isDev(userId) ? support.chat(userId) : null, lessons: support.isDev(userId) ? support.lessons() : null, me: support.isBoss(userId) ? support.profile({ id: userId, name: own[0] ? (await managers.get(own[0], userId))?.name : await client.users.fetch(userId).then((u) => u.username, () => '') }) : null, servers: support.can(userId, 'servers') ? support.servers(new Set(own.map((g) => g.id))) : null, locked: support.onTeam(userId) && !support.isDev(userId), devs: support.isBoss(userId) && ctx.devs ? { list: ctx.devs.list(), log: ctx.devs.log(), possible: ctx.devs.keepsData } : null, health: support.can(userId, 'status') ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
         const what = url.pathname.slice('/api/support/'.length);
         // The full history says how Havi was made, so devs don't get it either.
         if (req.method === 'GET' && what === 'updates') return support.isBoss(userId) ? json(200, { version: updates.version, list: HISTORY }) : send(403, 'Forbidden');
@@ -363,7 +374,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
           if (what === 'devremove') { logins.remove(String(body.id)); sessions.signOut(String(body.id)); }
           return json(200, { ok: true });
         }
-        if (req.method === 'POST' && ['open', 'reply', 'status', 'see', 'ask', 'leave', 'escalate', 'suggest', 'profile'].includes(what)) {
+        if (req.method === 'POST' && ['open', 'reply', 'status', 'see', 'ask', 'leave', 'escalate', 'suggest', 'profile', 'say', 'unsay'].includes(what)) {
           if (!ours) return send(403, 'Forbidden');
           const body = await readBody(req);
           const at = own.find((g) => g.id === body.guildId) ?? own[0] ?? null;

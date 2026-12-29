@@ -1,6 +1,7 @@
 import { accountPages } from '/account.js';
 import { suggestEmojis } from '/emojis.js';
 import { formatName, isJoined, placeOf, planNames, STYLES, UserError, usesEmoji, withNew } from '/names.js';
+import { noticeArea } from '/notices.js';
 import { scene } from '/scene.js';
 import { supportPages } from '/support.js';
 import { CHANNEL_PERMS, GROUPS, pick as word, PRESETS, ROLE_PERMS, TEMPLATES } from '/templates.js';
@@ -79,7 +80,7 @@ function h(tag, props = {}, ...children) {
 }
 const ICONS = {
   support: 'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5', dev: 'M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14',
-  tickets: 'M4 7h16v3.500a1.500 1.500 0 000 3V17H4v-3.500a1.500 1.500 0 000-3zM14 7v10', servers: 'M4 5h16v6H4zM4 13h16v6H4zM8 8v.010M8 16v.010', devs: 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M18 8v6M15 11h6', updates: 'M12 7v5l3.500 2M4.500 9A8 8 0 1112 20a8 8 0 01-7.500-5M4 4v5h5', me: 'M12 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM5 20c.5-4 3.500-6 7-6s6.500 2 7 6', errors: 'M12 4l9 16H3zM12 10v4M12 17v.010',
+  tickets: 'M4 7h16v3.500a1.500 1.500 0 000 3V17H4v-3.500a1.500 1.500 0 000-3zM14 7v10', servers: 'M4 5h16v6H4zM4 13h16v6H4zM8 8v.010M8 16v.010', devs: 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M18 8v6M15 11h6', chat: 'M4 5h12v9H9l-3 3v-3H4zM18 9h2v9h-2v3l-3-3h-4v-2', bell: 'M6 16v-5a6 6 0 0112 0v5l1.500 2h-15zM10 20.500h4', updates: 'M12 7v5l3.500 2M4.500 9A8 8 0 1112 20a8 8 0 01-7.500-5M4 4v5h5', me: 'M12 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM5 20c.5-4 3.500-6 7-6s6.500 2 7 6', errors: 'M12 4l9 16H3zM12 10v4M12 17v.010',
   close: 'M6 6l12 12M18 6L6 18',
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', channels: 'M5 9h15M4 15h15M10 4L8 20M16 4l-2 16', temp: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', announce: 'M4 10v4h3l9 5V5l-9 5zM19 9a4 4 0 010 6',
   search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5', plus: 'M12 5v14M5 12h14', setups: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', roles: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.500a3 3 0 010 5M18 14a6 6 0 013 5', guard: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4', moderation: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z', backups: 'M4 12a8 8 0 108-8 8 8 0 00-6 2.700M4 4v4h4M12 8v4l3 2', automod: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9l3 3-3 3-3-3z', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', dark: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z', light: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',
@@ -107,6 +108,7 @@ const pingText = () => (ping === null ? '' : ` ${t('ping')} ${ping} ms.`);
 let sift = ''; // the filter on the channels page
 let toastTimer;
 function toast(message) {
+  if (!message) return;
   $('toast').textContent = message;
   $('toast').classList.add('on');
   clearTimeout(toastTimer);
@@ -132,7 +134,7 @@ async function post(url, body) {
 }
 
 // Tickets are also only read on their own pages.
-const PORTAL = new Set(['dev', 'tickets', 'servers', 'errors', 'devs', 'updates', 'me']); // only for the person who runs Havi and their devs
+const PORTAL = new Set(['dev', 'tickets', 'servers', 'errors', 'chat', 'devs', 'updates', 'me']); // only for the person who runs Havi and their devs
 const HELP = new Set(['support', ...PORTAL]);
 
 // Cases and AutoMod rules are only read when a page needs them.
@@ -161,7 +163,7 @@ function openForm(title, fields, submitLabel, submit, danger = false, message = 
     try { await submit(); $('dialog').close(); toast(message()); } catch (err) { error.textContent = err.message; error.hidden = false; } finally { ok.disabled = false; }
   } }, fields, error, h('div', { className: 'end' }, button(t('cancel'), () => $('dialog').close()), ok));
   $('dialog').replaceChildren(h('h1', {}, title), form);
-  $('dialog').showModal();
+  if (!$('dialog').open) $('dialog').showModal();
   if (danger) form.querySelector('.end button').focus();
 }
 
@@ -552,9 +554,30 @@ const views = {
         area.value = ''; ping.value = 'none'; show(); toast(t('posted'));
       } catch (err) { error.textContent = err.message; error.hidden = false; } finally { post.disabled = false; }
     } }, h('div', { className: 'two' }, field(t('postIn'), channel), field(t('notify'), ping)), h('div', {}, count, field(t('message'), area)), quiet, error, h('div', { className: 'end' }, post));
-    return [heading(t('announce')), h('div', { className: 'card compose' }, form, h('div', {}, h('p', { className: 'label' }, t('preview')), h('br'), h('div', { className: 'preview' }, h('img', { src: state.bot.avatar, alt: '' }), body)))];
+    return [heading(t('announce')), tiktokCard(g, targets), h('div', { className: 'card compose' }, form, h('div', {}, h('p', { className: 'label' }, t('preview')), h('br'), h('div', { className: 'preview' }, h('img', { src: state.bot.avatar, alt: '' }), body)))];
   },
 };
+
+// Announces a TikTok video from its link.
+let videoText = { url: '', text: '' };
+function tiktokCard(g, targets) {
+  const { account, channelId, ping } = g.tiktok; const channel = targets.find((c) => c.id === channelId);
+  const url = h('input', { id: 'c-filter', type: 'url', required: true, maxLength: 300, placeholder: 'https://www.tiktok.com/...', value: videoText.url, autocomplete: 'off', oninput: (e) => { videoText.url = e.target.value; } });
+  const text = h('input', { id: 'm-find', maxLength: 300, value: videoText.text, placeholder: t('tk_textHint'), oninput: (e) => { videoText.text = e.target.value; } });
+  const setup = () => {
+    const name = h('input', { id: 'f-account', maxLength: 60, value: account, placeholder: '@name', autocomplete: 'off', spellcheck: false });
+    const where = select('f-channel', targets.map((c) => [c.id, c.fullName]), channelId); const who = select('f-ping', [['none', t('nobody')], ['everyone', t('everyone')], ['here', t('here')]], ping);
+    openForm('TikTok', [field(t('tk_account'), name), field(t('postIn'), where), field(t('notify'), who)], t('save'), () => call('tiktoksave', { account: name.value, channelId: where.value, ping: who.value }));
+  };
+  const go2 = h('button', { type: 'submit', className: 'main' }, ping === 'none' ? t('post') : `${t('postPing')} @${ping}`);
+  const error = h('p', { className: 'error', hidden: true, role: 'alert' });
+  const form = h('form', { onsubmit: async (e) => {
+    e.preventDefault(); go2.disabled = true; error.hidden = true;
+    try { await call('tiktok', { url: url.value, text: text.value, channelId, ping }); videoText = { url: '', text: '' }; url.value = ''; text.value = ''; toast(t('posted')); } catch (err) { error.textContent = err.message; error.hidden = false; } finally { go2.disabled = false; }
+  } }, h('div', { className: 'two' }, field(t('tk_link'), url), field(t('tk_text'), text)), error, h('div', { className: 'end' }, go2));
+  return h('section', { className: 'card stack' }, h('div', { className: 'head' }, h('h2', {}, `🎬 TikTok${account ? ` · @${account}` : ''}`), button(t('tk_setup'), setup)),
+    h('p', { className: 'soft' }, channel ? t('tk_help').replace('{c}', channel.fullName) : t('tk_noChannel')), channel && form);
+}
 
 Object.assign(views, {
   moderation() {
@@ -812,6 +835,21 @@ const help = supportPages({ h, t, button, field, select, heading, when, count, t
 for (const v of HELP) views[v] = help[v];
 const account = accountPages({ h, t, button, field, when, toast, post, openForm, state: () => state });
 
+// A notification opens the page it is about.
+const alerts = noticeArea({ h, t, $, icon, post, when, state: () => state, open: (x) => {
+  if (x.kind === 'update') { if (state.team?.boss) go('updates'); else showNews(); return; }
+  if (x.kind === 'team_message') { go('chat'); return; }
+  if (['access_yes', 'access_no'].includes(x.kind)) { go('servers'); return; }
+  if (x.kind === 'access_asked') { if (state.guilds.some((g) => g.id === x.guild)) guildId = localStorage.guild = x.guild; view = 'support'; load(); help.refresh().then(render); return; }
+  const mine = ['ticket_reply', 'ticket_status'].includes(x.kind);
+  go(mine ? 'support' : 'tickets');
+  help.refresh().then(() => { render(); help.openById(x.ticket); });
+} });
+function showNews() {
+  const n = state.news[lang === 'fr' ? 'fr' : 'en'];
+  openForm(`Havi ${state.news.version.replace(/\.0$/, '')}: ${n.title}`, [h('p', {}, n.intro), h('ul', { className: 'plain' }, n.items.map((x) => h('li', {}, inline(x))))], t('two_done'), async () => {}, false, () => '');
+}
+
 function render() {
   document.documentElement.lang = lang;
   const dark = localStorage.theme !== 'light';
@@ -834,7 +872,7 @@ function render() {
   const link = (v, label, n = 0) => h('button', { type: 'button', 'aria-current': v === view ? 'page' : 'false', onclick: () => go(v) }, icon(v), label, n > 0 && h('span', { className: 'badge', 'aria-label': `${n} ${t('s_fresh')}` }, String(n)));
   const helpLinks = state.help ? [link('support', t('support'), state.team ? 0 : state.help.unread), state.team && link('dev', t('myPortal'), state.help.unread)].filter(Boolean) : [];
   // The portal has its own menu, with a way back to the person's own servers.
-  if (portal) $('nav').replaceChildren(link('dev', t('portal_overview')), link('tickets', t('s_tickets'), state.help?.unread), ...[state.team?.servers && link('servers', t('s_servers')), state.team?.status && link('errors', t('portal_errors')), state.team?.boss && link('devs', t('devs')), state.team?.boss && link('updates', t('up_title')), link('me', t('me'))].filter(Boolean),
+  if (portal) $('nav').replaceChildren(link('dev', t('portal_overview')), link('tickets', t('s_tickets'), state.help?.unread), link('chat', t('chat'), state.notices?.find((x) => x.kind === 'team_message' && !x.read)?.count ?? (state.notices?.some((x) => x.kind === 'team_message' && !x.read) ? 1 : 0)), ...[state.team?.servers && link('servers', t('s_servers')), state.team?.status && link('errors', t('portal_errors')), state.team?.boss && link('devs', t('devs')), state.team?.boss && link('updates', t('up_title')), link('me', t('me'))].filter(Boolean),
     ...(state.guilds.some((x) => x.mine) ? [h('h2', {}, t('portal_mine')), ...state.guilds.filter((x) => x.mine).map((x) => h('button', { type: 'button', onclick: () => choose(x.id) }, icon('home'), x.name))] : []));
   else $('nav').replaceChildren(...(g ? [link('home', t('home')), ...helpLinks,
     h('h2', {}, t('g_channels')), link('channels', t('allChannels')), link('temp', t('temp')),
@@ -844,6 +882,7 @@ function render() {
   $('foot').replaceChildren(h('span', { className: 'live' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); }));
   $('where').textContent = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format();
   $('find').hidden = !g || portal;
+  alerts.draw();
   $('main').replaceChildren(...[
     account.notice(),
     !HELP.has(view) && help.notice(g), g && !portal && jobNotice(g.job),
@@ -870,14 +909,16 @@ async function load() {
   if ($('ping')) $('ping').textContent = pingText();
   if (HELP.has(view) && !problem) await help.refresh();
   const now = JSON.stringify([state, problem, HELP.has(view) && help.data()]);
+  if (view === 'chat' && state?.notices?.some((x) => x.kind === 'team_message' && !x.read) && !problem) alerts.mark({ kind: 'team_message' });
   if (now === shown) return;
   // Redrawing would interrupt typing, so the composer keeps its cursor.
   if (['s-key', 'm-find', 'c-filter', 't-find'].includes(document.activeElement?.id)) return; // drawn again on the next change
   if (guild()?.job?.finished === false) setTimeout(() => { if (!$('dialog').open) load(); }, 1500);
-  const typing = document.activeElement?.id === 'a-text' ? document.activeElement.selectionStart : null;
+  const box = ['a-text', 'team-text'].includes(document.activeElement?.id) ? document.activeElement : null; const typing = box?.selectionStart;
   shown = now;
   render();
-  if (typing !== null && $('a-text')) { $('a-text').focus(); $('a-text').setSelectionRange(typing, typing); }
+  if (box && $(box.id)) { $(box.id).focus(); $(box.id).setSelectionRange(typing, typing); }
+  alerts.pop();
 }
 // Search: pages, actions and channels.
 let found = []; let picked = 0;
@@ -887,7 +928,7 @@ function showSearch() {
   if (!state || problem || !guild()) return;
   const q = plain($('search').value.trim());
   found = [
-    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['setups', 'setups'], ['roles', 'roles'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : []), ...(state.help && state.team ? [['dev', 'myPortal'], ['tickets', 's_tickets'], ...(state.team.servers ? [['servers', 's_servers']] : []), ...(state.team.status ? [['errors', 'portal_errors']] : []), ...(state.team.boss ? [['devs', 'devs'], ['updates', 'up_title']] : [])] : [])].map(([v, k]) => [icon(v), t(k), () => go(v)]),
+    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['setups', 'setups'], ['roles', 'roles'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : []), ...(state.help && state.team ? [['dev', 'myPortal'], ['tickets', 's_tickets'], ['chat', 'chat'], ...(state.team.servers ? [['servers', 's_servers']] : []), ...(state.team.status ? [['errors', 'portal_errors']] : []), ...(state.team.boss ? [['devs', 'devs'], ['updates', 'up_title']] : [])] : [])].map(([v, k]) => [icon(v), t(k), () => go(v)]),
     ...quickActions().map(([i, label, act]) => [icon(i), label, act]),
     ...(q ? guild().channels.map((c) => [icon('channels'), c.fullName, () => { go('channels'); editDialog(c); }]) : []),
   ].filter(([, label]) => plain(label).includes(q)).slice(0, 12);

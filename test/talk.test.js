@@ -122,3 +122,15 @@ test('other everyday requests by message', async () => {
   assert.match(await say('what is the meaning of life'), /didn't understand/); assert.match(await say('bonjour'), /Salut/);
   assert.match(await say("don't delete main chat"), /didn't understand/);
 });
+
+test('a TikTok link sent by message is announced, after a yes', async () => {
+  const { guild, say, press } = chat();
+  const url = 'https://vm.tiktok.com/ZMabc123/';
+  assert.match(await say(url), /Choose the channel/);
+  await guild.channels.create({ name: '├・🎬・tiktok', type: 0 });
+  const before = guild.sent.length;
+  await say(`Part two is out ${url}`);
+  assert.equal(guild.sent.length, before); // nothing before the yes
+  await press('Yes, do it');
+  assert.equal(guild.sent.at(-1)[1].content, `🎬 **Part two is out**\n${url}`);
+});

@@ -17,6 +17,7 @@ import { makeServes, place, setEnvLine } from './online.js';
 import { onJoin } from './protect.js';
 import { Sessions } from './sessions.js';
 import { TempStore } from './store.js';
+import { Feed } from './feed.js';
 import { Devs } from './devs.js';
 import { Logins } from './logins.js';
 import { Support } from './support.js';
@@ -80,6 +81,7 @@ const SAFETY_NEWS = {
 };
 if (online) ctx.twoFactor = new TwoFactor(new JsonFile(path.join(dataDir, 'two-factor.json'), {}), { keepsData, tell: (id, key) => client.users.send(id, SAFETY_NEWS[key]).catch((e) => console.error('Could not send a security message:', e.message)) });
 if (online) ctx.devs = new Devs(new JsonFile(path.join(dataDir, 'devs.json'), {}), client, ctx, { keepsData });
+if (online) ctx.feed = new Feed(new JsonFile(path.join(dataDir, 'notices.json'), {}), updater.version);
 if (online) ctx.logins = new Logins(new JsonFile(path.join(dataDir, 'logins.json'), {}));
 if (online) ctx.support = new Support(new JsonFile(path.join(dataDir, 'support.json'), {}), client, ctx);
 const register = (guild) => guild.commands.set(commands)

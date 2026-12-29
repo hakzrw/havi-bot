@@ -12,6 +12,7 @@ Gérer un serveur devrait ressembler à une fête, pas à une déclaration d'imp
 - ⏳ **Il range** après la fête, tout seul.
 - 🛡️ **Il garde la porte** pendant que tu dors.
 - 💾 **Il se souvient** de ton serveur, au cas où quelqu'un appuie sur le mauvais bouton.
+- 🔔 **Il te fait signe** quand il se passe quelque chose, et annonce tes nouveaux TikTok.
 - 🌊 **Il a du style.** Oui, c'est bien un phare dans la tempête.
 
 Il parle français et anglais, sur ton ordinateur et ton téléphone.

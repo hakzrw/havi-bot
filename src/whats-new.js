@@ -5,12 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.14.0',
-  title: 'We\'re listening 💛',
-  intro: 'Asking for help just got a lot nicer.',
-  items: ['🎫 Follow your tickets, step by step, under **Support**', '🔔 A message here whenever something changes', '💡 Quick answers to common questions, on the FAQ page', '🛟 A **Support server** in the ready-made setups'],
+  version: '3.15.0',
+  title: 'Ding! 🔔',
+  intro: 'Havi taps you on the shoulder when something happens.',
+  items: ['🔔 A bell with your notifications, and little pop-ups', '🎬 Announce your TikTok videos: just send Havi the link'],
+  // The same for the dashboard in French.
+  fr: { title: 'Ding ! 🔔', intro: 'Havi te fait signe quand il se passe quelque chose.', items: ['🔔 Une cloche avec tes notifications, et de petites bulles', '🎬 Annonce tes vidéos TikTok : envoie simplement le lien à Havi'] },
   // Only for the person who runs Havi. Never shown by /new.
-  owner: ['🙋 Devs can escalate a ticket to you', '🏷️ Your name and position next to your answers. Change them under **Your account**', '📝 Closing notes that help with the next ticket'],
+  owner: ['💬 A chat for your team, in the portal'],
 };
 // What Havi does, for /new. One fun line each.
 const FEATURES = [

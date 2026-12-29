@@ -8,9 +8,10 @@ import { explain, styleOf, symbolNote } from './handlers.js';
 import { findMembers, getAutomod } from './moderation.js';
 import { suggestEmojis } from './emojis.js';
 import { parseName, UserError, usesEmoji } from './names.js';
+import { readTiktok, videoLink } from './tiktok.js';
 import { newsMessage } from './whats-new.js';
 
-const CONFIRM = new Set(['delete', 'moderate', 'clear', 'announce']);
+const CONFIRM = new Set(['delete', 'moderate', 'clear', 'announce', 'tiktok']);
 const CONFIRM_TIME = 10 * 60_000;
 const pending = new Map();
 const outcomes = new Map(); // what happened to confirmed actions, for the assistant
@@ -29,6 +30,7 @@ const HELP = `**Just tell me what you need**
 \`lock general\` · \`unlock general\` · \`delete general\`
 \`rename general > 💬 main chat\`
 \`announce general > Hello everyone!\` posts a message
+Send me a TikTok link to announce the video
 \`warn name reason\` · \`timeout name 10m reason\` · \`kick name reason\` · \`ban name reason\`
 \`news\` shows what's new in this version
 \`lost phone\` helps if you can't get your two-factor code
@@ -124,6 +126,7 @@ async function describe(guild, action, body) {
   if (action === 'timer') return `Delete **${name}** and all its messages, old ones too, <t:${Math.floor(body.expiresAt / 1000)}:F>? You can cancel the timer until then.`;
   if (action === 'clear') return `Delete the last ${body.amount} messages in **${name}**${body.userId ? ` from <@${body.userId}>` : ''}? This can't be undone.`;
   if (action === 'announce') return `Post this in **${name}**${['everyone', 'here'].includes(body.ping) ? ` and notify **@${body.ping}**` : ''}?\n\n${body.text}`;
+  if (action === 'tiktok') return `Announce this TikTok in **${name}**${body.ping === 'none' ? '' : ` and notify **@${body.ping}**`}?\n${body.text ? `\n${body.text}` : ''}\n<${body.url}>`;
   const user = await guild.client.users.fetch(String(body.userId)).catch(() => null);
   if (!user) throw new UserError("I can't find that person.");
   return `**${body.action}** ${user.username} (<@${user.id}>)${body.action === 'timeout' ? ` for ${body.minutes} minutes` : ''}?\nReason: ${body.reason || 'No reason given'}`;
@@ -132,7 +135,7 @@ async function describe(guild, action, body) {
 function done(action, result, body, note = '') {
   if (action === 'create') return `Created **${result.name}** <#${result.channelId}>.${note}`;
   if (action === 'timer') return `<#${body.channelId}> is now temporary. It will be ${body.ending === 'delete' ? 'deleted' : 'locked'} <t:${Math.floor(body.expiresAt / 1000)}:F>.`;
-  if (action === 'announce') return `Posted: ${result.url}`;
+  if (['announce', 'tiktok'].includes(action)) return `Posted: ${result.url}`;
   if (action === 'clear') return `Deleted ${result.deleted} messages.`;
   if (action === 'moderate') return `${result.userName} was ${result.past}. Case ${result.caseId}.${result.told || body.action.startsWith('un') ? '' : ' I could not send them a DM about it.'}`;
   return 'Done.';
@@ -263,6 +266,15 @@ async function answer(message, client, ctx) {
       return;
     }
     if (['support', 'assistance'].includes(word) && ctx.support) { await say('To ask a question, report a problem or request something, write `dashboard` to me, then open **Support** and press **New ticket**.'); return; }
+    // A TikTok link is enough: Havi asks, then announces it. Other words become the text.
+    const video = videoLink(text);
+    if (video && !/^!?announce\s/i.test(text)) {
+      const { channelId, ping } = readTiktok(ctx.settings, guild);
+      if (!channelId) { await say('Choose the channel for your videos first: in the dashboard, open **Announce**, then **TikTok**.'); return; }
+      const result = await perform(guild, author, channel, 'tiktok', { url: video.url, channelId, ping, text: text.replace(video.raw, '').replace(/^!?tiktok\b/i, '').trim() }, ctx);
+      if (result) await say(result);
+      return;
+    }
     if (['channels', 'salons'].includes(word)) { await say(listChannels(guild)); return; }
     if (!ai && !isCommand(text) && await converse(talkIo(guild, author, channel, ctx, (m) => channel.send(m)), text)) return;
     if (!ai || text.startsWith('!')) {

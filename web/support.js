@@ -140,8 +140,22 @@ export function supportPages({ h, t, button, field, select, heading, when, count
   // Two-factor sign-in comes first, because the portal reaches other people's servers.
   const locked = () => [heading(t('myPortal')), h('div', { className: 'notice' }, t('two_portal')), account().card()];
 
+  let draftText = '';
   return {
     refresh, data: () => data,
+    openById(id) { const x = data?.tickets.find((y) => y.id === id); if (x) openTicket(x); },
+    // The team's own chat.
+    chat() {
+      if (data?.locked) return locked();
+      if (!data?.chat) return [heading(t('chat')), h('p', {}, t('loading'))];
+      const talk = h('div', { className: 'talk tall' }, data.chat.length ? data.chat.map((m) => h('div', { className: m.mine ? 'said dev' : 'said' }, h('b', {}, m.by), h('span', { className: 'tag' }, m.title), h('small', {}, when(m.at)),
+        (m.mine || state().team?.boss) && h('button', { type: 'button', className: 'x', title: t('chat_delete'), 'aria-label': t('chat_delete'), onclick: (e) => quick(e.currentTarget, 'unsay', { id: m.id }) }, '×'), h('p', {}, m.text))) : h('p', { className: 'soft' }, t('chat_none')));
+      const text = h('textarea', { id: 'team-text', rows: 3, maxLength: 2000, required: true, value: draftText, placeholder: t('chat_write'), 'aria-label': t('chat_write'), oninput: (e) => { draftText = e.target.value; } });
+      const form = h('form', { onsubmit: async (e) => { e.preventDefault(); const old = draftText; draftText = ''; try { await send('say', { text: text.value }); document.getElementById('team-text')?.focus(); } catch (err) { draftText = old; toast(err.message); redraw(); } } }, text, h('div', { className: 'end' }, h('button', { type: 'submit', className: 'main' }, t('s_send'))));
+      text.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
+      requestAnimationFrame(() => { talk.scrollTop = talk.scrollHeight; });
+      return [heading(t('chat')), h('p', { className: 'soft' }, t('chat_help')), h('br'), h('section', { className: 'card stack' }, talk, form)];
+    },
     // Shown at the top of every page while it matters.
     notice(g) {
       const s = g?.support;

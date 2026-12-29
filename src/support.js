@@ -10,6 +10,7 @@ const DAY = 86_400_000;
 const MAX_OPEN = 5; // tickets of one person
 const MAX_HOUR = 20; // messages of one person
 const MAX_LOG = 200;
+const MAX_CHAT = 500;
 const KEEP_CLOSED = 90 * DAY;
 const MAX_LESSONS = 500; // closing notes, kept after their ticket is gone
 const BOSS_TITLE = 'Founder, Owner & Dev';
@@ -50,7 +51,7 @@ const wordsOf = (text) => [...new Set(text.toLowerCase().normalize('NFD').replac
 export class Support {
   constructor(file, client, ctx) {
     this.file = file; this.client = client; this.ctx = ctx;
-    file.data = { next: 1, tickets: [], access: {}, lessons: [], me: null, ...file.data };
+    file.data = { next: 1, tickets: [], access: {}, lessons: [], me: null, chat: [], nextChat: 1, ...file.data };
     for (const x of this.data.tickets) { // from before 3.14
       if (x.status === 'fixed') x.status = 'resolved';
       x.steps ??= [{ status: 'open', at: x.at }, ...(x.status === 'open' ? [] : [{ status: x.status, at: x.updated }])]; x.notes ??= [];
@@ -77,6 +78,9 @@ export class Support {
     return { name: dev?.shown || dev?.name || DEV, title: dev?.title || 'Dev' };
   }
   setProfile(user, { name, title }) { this.data.me = { name: clean(name, 32), title: clean(title, 60) }; this.file.save(); }
+  // For the notification area. `ids` is one person or several.
+  notice(ids, kind, more) { for (const id of [ids].flat()) this.ctx.feed?.add(id, kind, more); }
+  team(except) { return [this.ctx.managers.operatorId(), ...(this.ctx.devs?.ids() ?? []).filter((id) => this.isDev(id))].filter((id) => id && id !== except); }
   hasTickets(userId) { return this.data.tickets.some((x) => x.userId === userId); }
 
   async tell(userId, title, text, lang = 'en', page = '/tickets') {
@@ -101,8 +105,7 @@ export class Support {
     return this.tell(userId, title, text, lang, '/dev');
   }
   async tellTeam(title, text, except) {
-    const ids = [this.ctx.managers.operatorId(), ...(this.ctx.devs?.ids() ?? []).filter((id) => this.isDev(id))].filter((id) => id !== except);
-    return (await Promise.all(ids.map((id) => this.tellDev(title, text, id)))).some(Boolean);
+    return (await Promise.all(this.team(except).map((id) => this.tellDev(title, text, id)))).some(Boolean);
   }
 
   // Tickets
@@ -134,6 +137,7 @@ export class Support {
     this.data.next += 1;
     this.data.tickets.push(ticket);
     this.save();
+    this.notice(this.team(user.id), 'ticket_new', { ticket: ticket.id, name: user.name });
     const told = await this.tellTeam(`New ticket ${ticket.id}: ${words.en[kind]}`, `From **${user.name}**${guild ? `, server **${guild.name}**` : ''}\n\n${message}`, user.id);
     if (!this.isDev(user.id)) await this.tell(user.id, w.got(ticket.id), `${w.auto(ticket.id)}\n\n**${w.status}:** ${w.names.open}`, ticket.lang);
     return { id: ticket.id, told };
@@ -161,6 +165,7 @@ export class Support {
     if (!stays) this.move(ticket, dev ? (['progress', 'waiting'].includes(status) ? status : 'waiting') : ticket.status === 'waiting' ? 'progress' : ticket.status === 'resolved' ? 'open' : ticket.status);
     ticket.updated = now; ticket.seen[dev ? 'dev' : 'user'] = now;
     this.save();
+    if (dev) this.notice(ticket.userId, 'ticket_reply', { ticket: id, name: me.name }); else this.notice(this.team(user.id), 'ticket_answer', { ticket: id, name: user.name });
     const w = words[ticket.lang];
     const told = dev ? await this.tell(ticket.userId, w.answered(ticket.id, me.name), `${message}\n\n**${me.name}** · ${me.title}\n**${w.status}:** ${w.names[ticket.status]}\n\n${w.signIn}`, ticket.lang)
       : await this.tellTeam(`Ticket ${ticket.id}: new answer from ${user.name}`, message, user.id);
@@ -182,10 +187,11 @@ export class Support {
     this.save();
     if (!moved) return {};
     if (dev) { this.ctx.devs?.note(user.id, status === 'open' ? 'reopened' : over(ticket) ? 'fixed' : 'status', id); await this.tellStatus(ticket); }
-    else await this.tellTeam(`Ticket ${ticket.id} closed by ${user.name}`, ticket.messages[0].text, user.id);
+    else this.notice(this.team(user.id), 'ticket_over', { ticket: id, name: user.name });
+    if (!dev) await this.tellTeam(`Ticket ${ticket.id} closed by ${user.name}`, ticket.messages[0].text, user.id);
     return {};
   }
-  tellStatus(ticket) { const w = words[ticket.lang]; return this.tell(ticket.userId, `Ticket ${ticket.id}: ${w.names[ticket.status]}`, `${w.changed[ticket.status]}\n\n${w.signOff}`, ticket.lang); }
+  tellStatus(ticket) { this.notice(ticket.userId, 'ticket_status', { ticket: ticket.id, status: ticket.status }); const w = words[ticket.lang]; return this.tell(ticket.userId, `Ticket ${ticket.id}: ${w.names[ticket.status]}`, `${w.changed[ticket.status]}\n\n${w.signOff}`, ticket.lang); }
   // A dev passes a ticket on to the person who runs Havi. The note stays inside the team.
   async escalate(user, { id, note }) {
     const ticket = this.find(id, user.id);
@@ -197,6 +203,7 @@ export class Support {
     ticket.seen.dev = 0; // new again, for the person in charge
     this.save();
     this.ctx.devs?.note(user.id, 'escalate', id);
+    this.notice(this.ctx.managers.operatorId(), 'ticket_escalated', { ticket: id, name });
     const told = await this.tellDev(`Ticket ${ticket.id} needs you`, `**${name}** passed it on: ${why}\n\n**The ticket:** ${ticket.messages[0].text}`);
     await this.tellStatus(ticket);
     return { told };
@@ -217,7 +224,26 @@ export class Support {
     const ticket = this.find(id, user.id);
     ticket.seen[this.isDev(user.id) && ticket.userId !== user.id ? 'dev' : 'user'] = Date.now();
     this.save();
+    this.ctx.feed?.read(user.id, { ticket: id });
   }
+  // The team's own chat in the portal.
+  say(user, { text }) {
+    if (!this.isDev(user.id)) throw new UserError('Only the team can write here.', 'gone');
+    const message = clean(text, 2000); const { name, title } = this.profile(user);
+    this.data.chat = [...this.data.chat, { id: this.data.nextChat, userId: user.id, by: name, title, text: message, at: Date.now() }].slice(-MAX_CHAT);
+    this.data.nextChat += 1;
+    this.file.save();
+    this.notice(this.team(user.id), 'team_message', { name });
+    return {};
+  }
+  // People delete their own messages. The person who runs Havi can delete any.
+  unsay(user, { id }) {
+    if (!this.isDev(user.id)) throw new UserError('Only the team can write here.', 'gone');
+    this.data.chat = this.data.chat.filter((x) => x.id !== id || (x.userId !== user.id && !this.isBoss(user.id)));
+    this.file.save();
+    return {};
+  }
+  chat(userId) { return this.data.chat.slice(-100).map(({ userId: by, ...x }) => ({ ...x, mine: by === userId })); }
   isNew(ticket, userId) { return ticket.updated > ticket.seen[ticket.userId === userId ? 'user' : 'dev']; }
   listFor(userId) {
     const all = this.isDev(userId);
@@ -253,6 +279,7 @@ export class Support {
     this.data.access[guild.id] = { status: 'asked', reason: why, askedBy: user.id, who: this.nameOf(user), askedAt: Date.now(), log: now?.log ?? [] };
     this.save();
     this.ctx.devs?.note(user.id, 'ask', guild.name);
+    this.notice(guild.ownerId, 'access_asked', { name: guild.name, guild: guild.id });
     const lang = this.data.tickets.findLast((x) => x.guildId === guild.id)?.lang ?? 'en';
     const w = words[lang];
     return { told: await this.tell(guild.ownerId, w.ask(guild.name, this.nameOf(user)), `${w.askText(why)}\n\n${w.signIn}`, lang) };
@@ -265,6 +292,7 @@ export class Support {
     if (backup === true) this.ctx.backups.add(guild, 'hand', by.name); // before the access starts
     this.data.access[guild.id] = { ...now, status: 'on', by: by.name, answeredAt: Date.now(), until: Date.now() + days * DAY };
     this.save();
+    this.notice(now.askedBy ?? this.ctx.managers.operatorId(), 'access_yes', { name: guild.name });
     await this.tellDev(`You can open ${guild.name}`, `${by.name} allowed it for ${days} ${days === 1 ? 'day' : 'days'}.\n${this.backupsOf(guild).own ? 'They made a backup.' : '**They did not make a backup.** Ask them for one before you change anything.'}`, now.askedBy);
   }
   async refuse(guild, by) {
@@ -272,6 +300,7 @@ export class Support {
     if (now?.status !== 'asked') throw new UserError('That request is no longer open.', 'gone');
     this.data.access[guild.id] = { ...now, status: 'refused', by: by.name, answeredAt: Date.now() };
     this.save();
+    this.notice(now.askedBy ?? this.ctx.managers.operatorId(), 'access_no', { name: guild.name });
     await this.tellDev(`${guild.name} said no`, `${by.name} refused the request. You can ask again in a day.`, now.askedBy);
   }
   async end(guild, by) {

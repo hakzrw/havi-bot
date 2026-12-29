@@ -6,6 +6,7 @@ import { defaultRoles, saveGroup } from './groups.js';
 import { announcement, applyNames, createChannel, layout, lockChannel, makeTemporary, placeForNew, startTimer, styleOf, TYPES, unlockChannel } from './handlers.js';
 import { clearMessages, findMembers, moderate, setAutomod, setLogChannel } from './moderation.js';
 import { checkStyle, formatName, parseName, placeOf, UserError } from './names.js';
+import { postTiktok, saveTiktok } from './tiktok.js';
 import { TEMPLATES } from './templates.js';
 import { secure, setGuard, setLevel, setPause } from './protect.js';
 
@@ -112,6 +113,8 @@ export const actions = {
     const message = await channel.send(announcement(content, ping));
     return { url: message.url };
   },
+  tiktok: postTiktok,
+  tiktoksave: async (guild, body, ctx) => saveTiktok(guild, body, ctx),
   async members(guild, body) { return { members: await findMembers(guild, body.query) }; },
   async moderate(guild, body, ctx) {
     const { entry, told, past } = await moderate(guild, body, ctx.by, ctx);
