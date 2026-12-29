@@ -259,10 +259,10 @@ async function answer(message, client, ctx) {
     await tell(at ? t`Do you still have a recovery code? Use it instead of the app's code, and you're in right away.\n\nWithout one, two-factor sign-in goes off ${`<t:${Math.floor(at / 1000)}:R>`}. I wait three days in case someone else wrote this. To stop it, write \`keep phone\` or sign in with a code.` : t`Two-factor sign-in is not on for you.`);
     return;
   }
-  // Only the team has a password. This makes a new one and signs them out.
-  if (['password', 'mot de passe'].includes(first) && ctx.logins && ctx.publicUrl && ctx.support?.onTeam(message.author.id)) {
+  // The team has a login name. The code comes when they ask for it on the sign-in page.
+  if (['password', 'mot de passe', 'login', 'identifiant', 'code'].includes(first) && ctx.logins && ctx.publicUrl && ctx.support?.onTeam(message.author.id)) {
     const { id, username } = message.author;
-    if (sentLogin.get(id) > Date.now() - 60_000) { await tell(t`I just sent you one. Wait a minute before you ask again.`); return; }
+    if (sentLogin.get(id) > Date.now() - 60_000) { await tell(t`I just sent it to you. Look at my last message.`); return; }
     sentLogin.set(id, Date.now());
     await ctx.support.sendLogin(id, username, { lang });
     return;

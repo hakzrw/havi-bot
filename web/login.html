@@ -16,21 +16,18 @@
   <p id="text"></p>
   <button id="go" type="button" class="main" hidden></button>
   <form id="door" class="stack" hidden>
+    <ol id="steps" class="signSteps"></ol>
     <label for="login" id="askLogin"></label>
     <input id="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" required>
-    <label for="password" id="askPassword"></label>
-    <input id="password" type="password" autocomplete="current-password" maxlength="128" required>
     <p id="doorWrong" class="error" role="alert" hidden></p>
     <button type="submit" class="main" id="doorGo"></button>
   </form>
-  <form id="renew" class="stack" hidden>
-    <label for="next" id="askNext"></label>
-    <input id="next" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
-    <label for="again" id="askAgain"></label>
-    <input id="again" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
-    <p id="renewWrong" class="error" role="alert" hidden></p>
-    <button type="submit" class="main" id="renewGo"></button>
-    <button type="button" id="later" hidden></button>
+  <form id="once" class="stack" hidden>
+    <label for="otp" id="askOtp"></label>
+    <input id="otp" class="digits" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required>
+    <p id="onceWrong" class="error" role="alert" hidden></p>
+    <button type="submit" class="main" id="onceGo"></button>
+    <div class="acts"><button type="button" id="again"></button><button type="button" id="other"></button></div>
   </form>
   <a id="discord" class="btn main" href="/auth/start" hidden></a>
   <form id="second" hidden>
@@ -41,6 +38,7 @@
   </form>
   <p id="more" class="soft"></p>
   <section id="fresh" hidden><h2 id="freshTitle"></h2><p id="freshText"></p><ol id="freshSteps" class="steps3"></ol><a class="btn main" href="/invite" id="add"></a></section>
+  <a id="staff" class="staff" href="/dev" hidden></a>
 </main>
 <script type="module" src="/login.js"></script>
 </body>

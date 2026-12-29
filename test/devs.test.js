@@ -47,8 +47,8 @@ before(async () => {
   for (const id of [BOSS, OWNER, HELPER, OTHER]) cookies[id] = `__Host-havi=${ctx.sessions.create(id)}`;
 });
 after(() => { startDashboard.server.close(); for (const w of ctx.backups.waiting.values()) clearTimeout(w.timer); });
-const ask = (who, method, url, body) => new Promise((resolve, reject) => {
-  const req = http.request({ port, method, path: url, headers: { host: 'havi.example', cookie: cookies[who] ?? '', ...(body ? { origin: ctx.publicUrl, 'content-type': 'application/json' } : {}) } }, (res) => {
+const ask = (who, method, url, body, more = {}) => new Promise((resolve, reject) => {
+  const req = http.request({ port, method, path: url, headers: { host: 'havi.example', cookie: cookies[who] ?? '', ...(body ? { origin: ctx.publicUrl, 'content-type': 'application/json' } : {}), ...more } }, (res) => {
     let text = ''; res.on('data', (d) => { text += d; }); res.on('end', () => { let json = null; try { json = JSON.parse(text); } catch { /* a page */ } resolve({ status: res.statusCode, json, headers: res.headers }); });
   });
   req.on('error', reject); req.end(body && JSON.stringify(body));
@@ -70,7 +70,6 @@ test('only the person who runs Haki adds devs, and a new dev sees nothing before
   const early = await see(HELPER);
   assert.deepEqual([early.locked, early.dev, early.tickets, early.servers, early.health, early.devs], [true, false, [], null, null, null]);
   assert.equal((await post(HELPER, 'reply', { id: 1, text: 'x' })).json.code, 'gone');
-  // The welcome message holds the login, and signs out whoever was in.
   cookies[HELPER] = `__Host-havi=${ctx.sessions.create(HELPER)}`;
   lock(HELPER);
 });
@@ -79,7 +78,7 @@ test('a dev answers tickets and gets nothing else', async () => {
   const mine = await see(HELPER);
   assert.deepEqual([mine.locked, mine.dev, mine.tickets.length, mine.servers, mine.health, mine.devs], [false, true, 1, null, null, null]);
   const { login, ...rights } = await team(HELPER);
-  assert.equal(login.login, 'alex@haki.team');
+  assert.equal(login, 'alex@haki.team');
   assert.deepEqual(rights, { boss: false, servers: false, status: false, ai: false, lead: false, level: 'basic', unread: 0 });
   await post(HELPER, 'reply', { id: 1, text: 'On it' });
   assert.equal((await see(OWNER)).tickets[0].messages[2].by, 'alex');
@@ -168,58 +167,76 @@ test('the team has its own sign-in page and link', async () => {
   assert.equal(await link(HELPER), undefined); // removed
 });
 
-test('the team signs in with a password, which lasts a month', async () => {
+test('the team signs in with a code that works once', async () => {
   const LEE = '500000000000000044'; fakeMember(home, LEE, 'lee');
-  const read = () => { const [id, , text] = sent.at(-1); assert.equal(id, LEE); return { login: text.match(/`(\S+@haki\.team)`/)[1], password: text.match(/\|\|`(\S+)`\|\|/)[1] }; };
-  const enter = async (body, url = '/api/devlogin') => { const r = await ask('door', 'POST', url, body); const c = r.headers['set-cookie']?.[0].split(';')[0]; if (c) cookies.door = c; return r; };
-  const added = await post(BOSS, 'devadd', { who: 'lee' });
-  const first = read(); assert.equal(first.login, 'lee@haki.team');
-  assert.ok(!JSON.stringify(added.json).includes(first.password) && !JSON.stringify(await see(BOSS)).includes(first.password)); // not even the boss sees it
-  assert.ok(!fs.readFileSync(path.join(dir, 'logins.json'), 'utf8').includes(first.password));
-  for (const wrong of [{ login: 'lee', password: 'nope' }, { login: 'who', password: first.password }, {}]) assert.equal((await enter(wrong)).json.code, 'wrong_password');
-  assert.deepEqual((await enter({ login: 'LEE', password: first.password })).json, { ok: true, second: false, change: false, made: true });
-  assert.equal((await team('door')).login.login, 'lee@haki.team');
+  const jar = {};
+  const from = async (door, url, body, more = {}) => { cookies.door = jar[door]; const r = await ask('door', 'POST', url, body, more); const c = r.headers['set-cookie']?.[0].split(';')[0]; if (c) jar[door] = c; return r; };
+  const state = (door) => { cookies.door = jar[door]; return ask('door', 'GET', '/api/state'); };
+  const askFor = async (login) => (await from('new', '/api/devcode', { login })).json.ask;
+  const read = async () => { await new Promise((r) => { setTimeout(r, 20); }); const [id, , text] = sent.at(-1); assert.equal(id, LEE); return text.match(/# (\d{4} \d{4})/)[1]; };
+  const added = await post(BOSS, 'devadd', { who: 'lee' }); assert.equal(added.json.told, true);
+  assert.match(sent.at(-1)[2], /`lee@haki\.team`/);
 
-  // Changing it needs the old one, and a good new one.
-  const next = 'purple lighthouse 42';
-  assert.equal((await enter({ password: 'nope', next }, '/api/password')).json.code, 'wrong_password');
-  for (const [text, code] of [['short', 'short_password'], ['lee-lee-lee-lee', 'weak_password'], ['aaaaaaaaaaaaaaa', 'weak_password'], [first.password, 'same_password']]) assert.equal((await enter({ password: first.password, next: text }, '/api/password')).json.code, code);
-  assert.equal((await enter({ password: first.password, next }, '/api/password')).status, 200);
-  assert.equal((await enter({ ...first })).json.code, 'wrong_password');
+  // An unknown name gets the same answer, and no message.
+  const count = sent.length; const nobody = await askFor('who'); assert.match(nobody, /^[0-9a-f]{48}$/); assert.equal(sent.length, count);
+  assert.equal((await from('x', '/api/devlogin', { ask: nobody, code: '12345678' })).json.code, 'wrong_otp');
 
-  // After a month: password, then the second code, then a new password. Nothing opens before that.
+  const first = await askFor('LEE'); const code = await read();
+  assert.ok(!fs.readFileSync(path.join(dir, 'logins.json'), 'utf8').includes(code.replace(' ', '')));
+  // The person who runs Haki can read it out. Nobody else can.
+  assert.deepEqual((await see(BOSS)).devs.codes.map((x) => [x.name, x.code, x.told]), [['lee', code.replace(' ', ''), true]]);
+  assert.equal((await see(HELPER)).devs, null);
+  assert.equal((await from('x', '/api/devlogin', { ask: nobody, code })).json.code, 'wrong_otp'); // only where it was asked for
+  assert.equal((await from('one', '/api/devlogin', { ask: first, code }, { origin: 'https://evil.example' })).status, 403);
+  assert.deepEqual((await from('one', '/api/devlogin', { ask: first, code }, { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/130.0 Safari/537' })).json, { ok: true, second: false });
+  assert.equal((await state('one')).json.team.login, 'lee@haki.team');
+  assert.equal((await from('two', '/api/devlogin', { ask: first, code })).json.code, 'code_over'); // once
+  assert.deepEqual((await see(BOSS)).devs.codes, []);
+
+  // Five wrong ones end it, even for the right code. The authenticator app still comes second.
   const { codeAt } = await import('../src/two-factor.js'); lock(LEE);
-  ctx.logins.file.data[LEE].until = Date.now() - 1;
-  assert.deepEqual((await enter({ login: first.login, password: next })).json, { ok: true, second: true, change: false, made: false });
-  assert.equal((await enter({ next: 'another good one 7' }, '/api/password')).json.code, 'session');
-  assert.equal((await enter({ code: codeAt('A'.repeat(32), Math.floor(Date.now() / 30_000)) }, '/api/second')).json.change, true);
-  assert.equal((await ask('door', 'GET', '/api/state')).status, 401);
-  assert.equal((await enter({ code: '000000' }, '/api/second')).json.code, 'session');
-  assert.equal((await enter({ next }, '/api/password')).json.code, 'same_password');
-  assert.equal((await enter({ next: 'another good one 7' }, '/api/password')).status, 200);
-  assert.equal((await ask('door', 'GET', '/api/state')).status, 200);
+  const second = await askFor('lee'); const good = await read(); const answers = [];
+  for (let n = 0; n < 5; n += 1) answers.push((await from('two', '/api/devlogin', { ask: second, code: '1' })).json.code);
+  assert.deepEqual(answers, ['wrong_otp', 'wrong_otp', 'wrong_otp', 'wrong_otp', 'code_over']);
+  assert.equal((await from('two', '/api/devlogin', { ask: second, code: good })).json.code, 'code_over');
+  const third = await askFor('lee');
+  assert.equal((await from('two', '/api/devlogin', { ask: third, code: await read() })).json.second, true);
+  assert.equal((await state('two')).status, 401);
+  assert.equal((await from('two', '/api/second', { code: codeAt('A'.repeat(32), Math.floor(Date.now() / 30_000)) })).status, 200);
+  assert.equal((await state('two')).status, 200);
 
-  // A reset or a removal ends it at once, and wrong guesses are slowed down.
-  assert.equal((await ask('door', 'POST', '/api/support/devreset', { id: LEE })).status, 403);
+  // The list of sessions: only their own, and each can be ended.
+  cookies.door = jar.two; const { list } = (await ask('door', 'GET', '/api/sessions')).json;
+  assert.deepEqual(list.map((x) => [x.now, x.device]), [[true, null], [false, 'Chrome · Windows']]);
+  assert.equal((await ask(HELPER, 'POST', '/api/sessions', { id: list[1].id })).status, 200); assert.equal((await state('one')).status, 200); // not theirs
+  await from('two', '/api/sessions', { id: list[1].id }); assert.equal((await state('one')).status, 401);
+  // Whoever comes back stays signed in for longer.
+  for (const x of Object.values(ctx.sessions.file.data)) if (x.userId === LEE) x.expires = Date.now() + 5000;
+  assert.match((await state('two')).headers['set-cookie'][0], /Max-Age=5184000/); assert.equal((await state('two')).headers['set-cookie'], undefined);
+
+  // Too many requests: no more messages. An old code ends by itself.
+  await askFor('lee'); await askFor('lee'); await read(); const full = sent.length; await askFor('lee'); await new Promise((r) => { setTimeout(r, 20); }); assert.equal(sent.length, full);
+  for (const x of ctx.logins.codes.values()) x.until = Date.now() - 1; assert.deepEqual(ctx.logins.waiting(), []);
+  // A blocked DM: the person who runs Haki is told.
+  ctx.logins.asked.clear(); const { send } = client.users; client.users.send = async (id, m) => { if (id === LEE) throw new Error('blocked'); return send(id, m); };
+  const last = await askFor('lee'); await new Promise((r) => { setTimeout(r, 20); }); client.users.send = send;
+  const [stuck] = (await see(BOSS)).devs.codes; assert.equal(stuck.told, false); assert.equal(ctx.feed.list(BOSS, true).some((x) => x.kind === 'code_stuck' && x.name === 'lee'), true);
+
+  // Signing someone out ends sessions and codes.
+  assert.equal((await from('two', '/api/support/devreset', { id: LEE })).status, 403);
   assert.equal((await post(BOSS, 'devreset', { id: LEE })).json.told, true);
-  assert.equal((await ask('door', 'GET', '/api/state')).status, 401);
-  const last = read();
-  const flood = await Promise.all(Array.from({ length: 12 }, () => enter({ login: 'lee', password: 'x' })));
-  assert.equal(flood.filter((r) => r.json.code === 'too_many_passwords').length, 4);
-  assert.equal((await enter(last)).json.code, 'too_many_passwords');
-  const out = []; const dm = (id) => handleDirectMessage({ guildId: null, content: 'password', author: { id, bot: false, username: 'lee' }, channel: { send: async (m) => out.push(m.content) } }, client, ctx);
-  await dm(LEE); const fresh = read(); assert.equal((await enter(fresh)).json.second, true);
-  const count = sent.length; await dm(OWNER); assert.equal(sent.length, count); // only the team
-  await post(BOSS, 'devremove', { id: LEE });
-  assert.equal((await enter(fresh)).json.code, 'wrong_password');
+  assert.equal((await state('two')).status, 401); assert.equal((await from('two', '/api/devlogin', { ask: last, code: stuck.code })).json.code, 'code_over');
+  const dm = (id) => handleDirectMessage({ guildId: null, content: 'login', author: { id, bot: false, username: 'lee' }, channel: { send: async () => {} } }, client, ctx);
+  await dm(LEE); assert.match(sent.at(-1)[2], /lee@haki\.team/);
+  const before = sent.length; await dm(OWNER); assert.equal(sent.length, before); // only the team
+  await post(BOSS, 'devremove', { id: LEE }); assert.equal(ctx.logins.begin('lee').userId, null);
 });
 
 test('what still carries the old name keeps working', async () => {
   const { AUTOMOD, getAutomod } = await import('../src/moderation.js'); const { oldName } = await import('../src/names.js'); const { lastMessages, GREETING } = await import('../src/whats-new.js');
   const logins = new Logins(file('old-logins.json', { 1: { login: 'zoe@havi.team', salt: '00', hash: '00', until: 9e15 } })); // old name
-  assert.equal(logins.status('1').login, 'zoe@haki.team');
-  const { password } = await logins.issue('1', 'zoe');
-  for (const login of ['zoe', 'zoe@havi.team', 'ZOE@haki.team']) assert.equal(await logins.check(login, password), '1'); // old name
+  assert.deepEqual([logins.file.data, logins.moved], [{ 1: { login: 'zoe@haki.team' } }, ['1']]); // passwords are gone
+  for (const login of ['zoe', 'zoe@havi.team', 'ZOE@haki.team']) assert.equal(logins.find(login), '1'); // old name
   guild.addRule({ name: oldName(AUTOMOD.spam.name), triggerType: AUTOMOD.spam.triggerType, enabled: true });
   assert.equal((await getAutomod(guild)).features.spam.on, true);
   const old = { user: { id: '1' }, users: { createDM: async () => ({ messages: { fetch: async () => new Map([['1', { author: { id: '1' }, content: `${oldName(GREETING.en)}!`, embeds: [] }]]) } }) } };

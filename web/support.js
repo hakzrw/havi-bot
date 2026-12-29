@@ -32,7 +32,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     const list = data.tickets.filter((y) => !over(y) && (state().team?.lead || !y.assignee || y.assignee === data.people.find((p) => p.me)?.id) && !(y.mine && !state().team?.lead));
     if (!x && !list.length) { toast(t('tk_none')); return; }
     const which = x ? null : pickTicket(list);
-    const to = select('f-to', [...data.people.map((p) => [p.id, `${p.me ? t('tk_me') : p.name} · ${t(`sh_${p.status}`)} · ${t('sh_load').replace('{n}', p.tickets)}`]), ['', t('tk_nobody')]], x?.assignee ?? data.people.find((p) => p.status === 'available')?.id ?? data.people[0]?.id);
+    const to = select('f-to', [...data.people.filter((p) => p.me || !p.boss).map((p) => [p.id, `${p.me ? t('tk_me') : p.name} · ${t(`sh_${p.status}`)} · ${t('sh_load').replace('{n}', p.tickets)}`]), ['', t('tk_nobody')]], x?.assignee ?? data.people.find((p) => p.status === 'available' && !p.boss)?.id ?? data.people.find((p) => p.me)?.id);
     openForm(x ? `${t('tk_assign')}: ${t('s_ticket')} ${x.id}` : t('tk_assign'), [which && field(t('s_ticket'), which), field(t('tk_to'), to), h('p', { className: 'soft' }, t('tk_told'))].filter(Boolean), t('tk_assign'), () => send('assign', { id: x?.id ?? Number(which.value), to: to.value || null }));
   }
 
@@ -146,17 +146,17 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     () => (dev ? t('done') : t(made.told ? 'devs_added' : 'devs_addedQuiet').replace('{n}', made.name)));
   }
 
-  // The password of someone on the team.
-  function passwordCard() {
+  // How someone on the team signs in.
+  function loginCard() {
     const own = state().team?.login;
     if (!own) return null;
-    const input = (id, kind) => h('input', { id, type: 'password', required: true, autocomplete: kind, maxLength: 128, ...(kind === 'new-password' ? { minLength: 12 } : {}) });
-    const change = () => {
-      const old = input('f-old', 'current-password'); const next = input('f-next', 'new-password'); const again = input('f-again', 'new-password');
-      openForm(t('pass_change'), [field(t('pass_old'), old), field(t('pass_next'), next), field(t('pass_again'), again), h('p', { className: 'soft' }, t('pass_lost'))], t('save'),
-        async () => { if (next.value !== again.value) throw new Error(t('pass_differ')); await post('/api/password', { password: old.value, next: next.value }); }, false, () => t('pass_changed'));
-    };
-    return h('section', { className: 'card stack' }, h('h2', {}, t('pass_title')), h('p', {}, h('code', { className: 'key' }, own.login)), h('p', { className: own.expired ? 'notice bad' : 'soft' }, t(own.expired ? 'pass_over' : 'pass_until').replace('{d}', when(own.until))), own.made && !own.expired ? h('p', { className: 'notice' }, t('pass_made')) : null, h('p', { className: 'soft' }, t('pass_notMail')), h('div', { className: 'acts' }, button(t('pass_change'), change, own.expired || own.made ? 'main' : '')));
+    return h('section', { className: 'card stack' }, h('h2', {}, t('pass_title')), h('p', {}, h('code', { className: 'key' }, own)), h('p', { className: 'soft' }, t('pass_how')), h('p', { className: 'soft' }, t('pass_notMail')));
+  }
+  // For someone whose code doesn't arrive.
+  function codesCard() {
+    const list = data.devs.codes;
+    return h('section', { className: 'card stack' }, h('h2', {}, t('otp_title')), h('p', { className: 'soft' }, t('otp_text')),
+      list.length ? list.map((x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, x.name), h('span', { className: x.told === false ? 'tag shut' : 'tag' }, t(x.told === false ? 'otp_stuck' : x.told ? 'otp_sent' : 'otp_sending')), h('p', { className: 'soft' }, t('otp_until').replace('{d}', new Intl.DateTimeFormat(document.documentElement.lang, { hour: '2-digit', minute: '2-digit' }).format(x.until)))), h('code', { className: 'key digits' }, `${x.code.slice(0, 4)} ${x.code.slice(4)}`))) : h('p', {}, t('otp_none')));
   }
 
   // How the person who runs Haki appears in tickets.
@@ -286,6 +286,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
         !possible && h('div', { className: 'notice' }, t('two_storageDev')),
         h('section', { className: 'card' }, h('h2', {}, t('devs_team')), list.length ? list.map((x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, x.name), h('span', { className: 'tag' }, t('s_tickets')), h('span', { className: 'tag' }, x.job ? t(`job_${x.job}`) : position(x.title ?? 'Dev')), x.can.servers && h('span', { className: 'tag time' }, t(`lvl_${x.level}`)), RIGHTS.filter((r) => x.can[r]).map((r) => h('span', { className: 'tag time' }, t(`devs_tag_${r}`))), !x.two && h('span', { className: 'tag shut' }, t('devs_noTwo')),
           h('small', {}, x.last ? t('devs_last').replace('{d}', when(x.last)) : t('devs_never'))), h('div', { className: 'acts' }, button(t('edit'), () => devDialog(x))))) : h('p', { className: 'soft' }, t('devs_none'))),
+        possible && codesCard(),
         h('section', { className: 'card' }, h('label', { className: 'check' }, h('input', { type: 'checkbox', id: 'd-auto', checked: data.auto, onchange: (e) => quick(e.currentTarget, 'auto', { on: e.currentTarget.checked }) }), t('sh_auto')), h('p', { className: 'soft' }, t('sh_autoText'))),
         h('section', { className: 'card' }, h('h2', {}, t('devs_log')), log.length ? log.map((l) => h('div', { className: 'line' }, `${when(l.at)} · ${l.by} · ${t(`devs_did_${l.what}`)}${l.detail ? ` ${l.detail.replace(/: ([a-z]+)(?=,|$)/, (all, a) => (t(`did_${a}`) === `did_${a}` ? all : `: ${t(`did_${a}`)}`))}` : ''}`)) : h('p', { className: 'soft' }, t('devs_logNone')))];
     },
@@ -299,8 +300,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
         ...past.list.map(({ version, at, [lang]: [title, ...changes] }) => h('section', { className: 'card' }, h('h2', {}, `${version.replace(/\.0$/, '')} · ${title} `, version === past.version && h('span', { className: 'tag good' }, t('up_now'))), h('p', { className: 'soft' }, when(new Date(at).getTime())), h('ul', { className: 'plain' }, changes.map((c) => h('li', {}, c)))))];
     },
     me() {
-      return [heading(t('me')), positionCard(), passwordCard(), account().card(), h('section', { className: 'card' }, h('h2', {}, t('signTitle')), h('p', { className: 'soft' }, t('me_text')), h('br'),
-        button(t('signOut'), async () => { try { await post('/api/signout', {}); } finally { location.replace('/dev'); } }))];
+      return [heading(t('me')), positionCard(), loginCard(), account().devices(), account().card()];
     },
     errors() {
       if (data?.locked) return locked();

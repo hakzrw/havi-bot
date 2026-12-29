@@ -241,3 +241,16 @@ test('calls ring, connect only the people of that room, and leave a line in the 
   await say(BEN, ben, 'leave'); assert.equal((await see(ANA)).calls.length, 0);
   await post(ANA, 'shift', { status: 'off' }); await post(LEA, 'shift', { status: 'off' });
 });
+
+test('the person who runs Haki only gets the tickets they choose', async () => {
+  for (const id of [ANA, BEN, LEA]) await post(id, 'shift', { status: 'off' });
+  await post(BOSS, 'auto', { on: true }); await post(BOSS, 'shift', { status: 'available' });
+  const { id } = (await post(OWNER, 'open', { kind: 'question', text: 'Is anyone here?' })).json; const ticket = () => ctx.support.find(id, BOSS);
+  assert.equal(ticket().assignee ?? null, null);
+  await post(BOSS, 'reply', { id, text: 'I am' }); assert.equal(ticket().assignee ?? null, null); // answering is not taking
+  assert.equal((await post(LEA, 'assign', { id, to: BOSS })).json.code, 'boss_only');
+  await post(BOSS, 'assign', { id, to: BOSS }); assert.equal(ticket().assignee, BOSS);
+  await post(BOSS, 'assign', { id, to: null });
+  await post(ANA, 'escalate', { id, note: 'Needs your yes' }); assert.equal(ticket().assignee, BOSS); // passed on to them
+  await post(BOSS, 'shift', { status: 'off' });
+});

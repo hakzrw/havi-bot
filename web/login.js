@@ -23,52 +23,51 @@ $('discord').textContent = say('Continue with Discord', 'Continuer avec Discord'
 $('ask').textContent = say('Code from your authenticator app', 'Code de ton application d\'authentification');
 $('enter').textContent = say('Confirm', 'Confirmer');
 
-$('askLogin').textContent = say('Login', 'Identifiant'); $('login').placeholder = say('name@haki.team', 'nom@haki.team');
-$('askPassword').textContent = say('Password', 'Mot de passe'); $('doorGo').textContent = say('Sign in', 'Se connecter');
-$('askNext').textContent = say('New password (at least 12 characters)', 'Nouveau mot de passe (12 caractères au moins)');
-$('askAgain').textContent = say('Type it again', 'Tape-le encore une fois'); $('renewGo').textContent = say('Save and go on', 'Enregistrer et continuer');
+$('askLogin').textContent = say('Your login', 'Ton identifiant'); $('login').placeholder = say('name@haki.team', 'nom@haki.team'); $('doorGo').textContent = say('Send me a code', 'M\'envoyer un code');
+$('askOtp').textContent = say('The code from your Discord DM', 'Le code reçu en message privé sur Discord'); $('onceGo').textContent = say('Sign in', 'Se connecter');
+$('other').textContent = say('Other login', 'Autre identifiant');
 const PROBLEMS = {
-  wrong_password: say('That login or password isn\'t right.', 'Cet identifiant ou ce mot de passe n\'est pas bon.'),
-  too_many_passwords: say('Too many wrong passwords. Try again in 15 minutes, or write "dashboard" to Haki in a Discord DM.', 'Trop de mots de passe faux. Réessaie dans 15 minutes, ou écris « tableau de bord » à Haki en message privé sur Discord.'),
-  short_password: say('Use at least 12 characters.', 'Utilise au moins 12 caractères.'), long_password: say('That password is too long.', 'Ce mot de passe est trop long.'),
-  weak_password: say('That password is too easy to guess.', 'Ce mot de passe est trop facile à deviner.'), same_password: say('Choose a password that differs from the old one.', 'Choisis un mot de passe différent de l\'ancien.'),
+  wrong_otp: say('That code isn\'t right.', 'Ce code n\'est pas bon.'),
+  code_over: say('That code no longer works. Ask for a new one.', 'Ce code ne marche plus. Demandes-en un nouveau.'),
 };
 // Sends a form of this page. Returns the answer, or null after showing what is wrong.
-async function submit(e, button, wrong, url, body) {
-  e.preventDefault(); $(button).disabled = true; $(wrong).hidden = true;
+async function submit(button, wrong, url, body) {
+  $(button).disabled = true; $(wrong).hidden = true;
   let problem = away;
   try {
     const res = await post(url, body); const answer = await res.json().catch(() => ({}));
     if (res.ok) return answer;
-    if (answer.code === 'session') { location.replace('/dev'); return null; }
     problem = PROBLEMS[answer.code] ?? away;
-  } catch { /* can't be reached */ }
-  $(wrong).textContent = problem; $(wrong).hidden = false; $(button).disabled = false;
+  } catch { /* can't be reached */ } finally { $(button).disabled = false; }
+  $(wrong).textContent = problem; $(wrong).hidden = false;
   return null;
 }
-// Haki made the first password. People can choose their own right away, or go on and do it later.
-let made = null;
-function goOn() { if (made) askPassword(true); else location.replace(home); }
-function askPassword(optional = false) {
-  for (const id of ['go', 'discord', 'door', 'second', 'fresh']) $(id).hidden = true;
-  if (!optional) made = null;
-  $('later').hidden = !optional; $('later').textContent = say('Not now', 'Plus tard'); $('later').onclick = () => location.replace(home);
-  $('text').textContent = optional ? say('You\'re in! Haki made your password. Want to choose your own?', 'C\'est bon ! Haki a créé ton mot de passe. Tu veux choisir le tien ?') : say('Your password is a month old. Choose a new one to go on.', 'Ton mot de passe a un mois. Choisis-en un nouveau pour continuer.');
-  $('more').textContent = ''; $('renew').hidden = false; $('next').focus();
+// The team: the login name first, then a code that works once.
+let ask = null; let wait = null;
+function pause() {
+  let left = 30; clearInterval(wait); const label = say('New code', 'Nouveau code');
+  const show = () => { $('again').disabled = left > 0; $('again').textContent = left > 0 ? `${label} (${left})` : label; if (left <= 0) clearInterval(wait); left -= 1; };
+  show(); wait = setInterval(show, 1000);
 }
-$('door').onsubmit = async (e) => {
-  const answer = await submit(e, 'doorGo', 'doorWrong', '/api/devlogin', { login: $('login').value, password: $('password').value });
-  if (!answer) { $('password').select(); return; }
-  made = answer.made && !answer.change ? $('password').value : null;
-  $('password').value = '';
-  if (answer.second) askCode(); else if (answer.change) askPassword(); else goOn();
-};
-$('renew').onsubmit = async (e) => {
-  if ($('next').value !== $('again').value) { e.preventDefault(); $('renewWrong').textContent = say('The two passwords are not the same.', 'Les deux mots de passe ne sont pas les mêmes.'); $('renewWrong').hidden = false; return; }
-  if (await submit(e, 'renewGo', 'renewWrong', '/api/password', { next: $('next').value, ...(made ? { password: made } : {}) })) location.replace(home);
+async function sendCode() {
+  const answer = await submit($('once').hidden ? 'doorGo' : 'onceGo', $('once').hidden ? 'doorWrong' : 'onceWrong', '/api/devcode', { login: $('login').value });
+  if (!answer) return;
+  ask = answer.ask; localStorage.devLogin = $('login').value.trim();
+  $('door').hidden = true; $('discord').hidden = true; $('once').hidden = false; $('onceWrong').hidden = true; $('otp').value = ''; $('otp').focus(); pause();
+  $('text').textContent = say('Haki sent a code to your Discord DMs. It works once, for 10 minutes.', 'Haki a envoyé un code dans tes messages privés Discord. Il marche une seule fois, pendant 10 minutes.');
+  $('more').textContent = say('No code? Check your login, or ask the owner of the team: they can see it in their portal.', 'Pas de code ? Vérifie ton identifiant, ou demande au propriétaire de l\'équipe : le code s\'affiche dans son portail.');
+}
+$('door').onsubmit = (e) => { e.preventDefault(); sendCode(); };
+$('again').onclick = sendCode;
+$('other').onclick = () => { location.replace('/dev'); };
+$('once').onsubmit = async (e) => {
+  e.preventDefault();
+  const answer = await submit('onceGo', 'onceWrong', '/api/devlogin', { ask, code: $('otp').value });
+  if (!answer) { $('otp').select(); return; }
+  if (answer.second) askCode(); else location.replace(home);
 };
 function askCode() {
-  for (const id of ['go', 'discord', 'door', 'fresh']) $(id).hidden = true;
+  for (const id of ['go', 'discord', 'door', 'once', 'fresh', 'staff']) $(id).hidden = true;
   $('text').textContent = say('One more step: two-factor sign-in.', 'Encore une étape : la double authentification.');
   $('more').textContent = say('No phone? Type one of your recovery codes instead. If you have none, write "lost phone" to Haki in a Discord DM.', 'Pas de téléphone ? Tape un de tes codes de secours. Si tu n\'en as pas, écris « téléphone perdu » à Haki en message privé sur Discord.');
   $('second').hidden = false; $('code').focus();
@@ -77,7 +76,7 @@ $('second').onsubmit = async (e) => {
   e.preventDefault(); $('enter').disabled = true; $('wrong').hidden = true;
   try {
     const res = await post('/api/second', { code: $('code').value });
-    if (res.ok) { if ((await res.json()).change) askPassword(); else goOn(); return; }
+    if (res.ok) { location.replace(home); return; }
     if (res.status === 401) { location.replace(team ? '/dev' : '/login'); return; }
     const { code } = await res.json().catch(() => ({}));
     $('wrong').textContent = code === 'too_many_codes' ? say('Too many wrong codes. Try again in 15 minutes.', 'Trop de codes faux. Réessaie dans 15 minutes.') : say('That code isn\'t right. Each code works only once.', 'Ce code n\'est pas bon. Chaque code ne marche qu\'une fois.');
@@ -107,17 +106,20 @@ function newcomer(discord) {
 if (asked.has('second')) askCode();
 else if (token) { $('text').textContent = team ? say('Open the dev portal?', 'Ouvrir le portail développeur ?') : say('Open the dashboard of your server?', 'Ouvrir le tableau de bord de ton serveur ?'); $('go').hidden = false; }
 else {
-  $('text').textContent = team ? say('For the Haki team.', 'Pour l\'équipe de Haki.') : only;
+  $('text').textContent = team ? say('Sign in to the team portal.', 'Connecte-toi au portail de l\'équipe.') : only;
   if (team) {
-    $('door').hidden = false; $('login').focus();
-    $('more').textContent = say('No password, or lost it? Write "password" to Haki in a Discord DM. With "dashboard" you get a private link instead.', 'Pas de mot de passe, ou perdu ? Écris « mot de passe » à Haki en message privé sur Discord. Avec « tableau de bord », tu reçois un lien privé à la place.');
+    $('steps').replaceChildren(...[say('Type your login', 'Tape ton identifiant'), say('Haki sends you a code on Discord', 'Haki t\'envoie un code sur Discord'), say('Type the code, and you\'re in', 'Tape le code, et c\'est bon')].map((x) => Object.assign(document.createElement('li'), { textContent: x })));
+    $('door').hidden = false; $('login').value = localStorage.devLogin ?? ''; $('login').focus();
+    $('more').textContent = say('Don\'t know your login? Write "login" to Haki in a Discord DM.', 'Tu ne connais pas ton identifiant ? Écris « identifiant » à Haki en message privé sur Discord.');
+  } else { $('staff').textContent = say('Haki team sign-in', 'Connexion de l\'équipe Haki'); $('staff').hidden = false;
   }
   // The Discord button shows only when the person who runs Haki has set it up.
   fetch('/api/signin').then((r) => r.json()).then((r) => {
     if (!team && r.open) newcomer(r.discord);
     if (!r.discord) return;
     $('discord').hidden = false; if (team) $('discord').classList.remove('main');
-    $('text').textContent = asked.has('failed') ? say('Discord sign-in didn\'t work. Try again.', 'La connexion avec Discord n\'a pas marché. Réessaie.') : team ? say('For the Haki team.', 'Pour l\'équipe de Haki.') : say('Sign in or create your account with Discord. No password needed.', 'Connecte-toi ou crée ton compte avec Discord. Sans mot de passe.');
+    if (!$('once').hidden || !$('second').hidden) { $('discord').hidden = true; return; }
+    $('text').textContent = asked.has('failed') ? say('Discord sign-in didn\'t work. Try again.', 'La connexion avec Discord n\'a pas marché. Réessaie.') : team ? say('Sign in to the team portal.', 'Connecte-toi au portail de l\'équipe.') : say('Sign in or create your account with Discord. No password needed.', 'Connecte-toi ou crée ton compte avec Discord. Sans mot de passe.');
     if (!team) $('more').textContent = `${say('Haki only learns who you are on Discord, not your email or messages.', 'Haki apprend seulement qui tu es sur Discord, pas ton adresse e-mail ni tes messages.')} ${link}`;
   }).catch(() => {});
 }

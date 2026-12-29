@@ -74,13 +74,16 @@ export class Team {
   }
   leave(userId) { this.calls.leave(userId); delete this.data.shifts[userId]; delete this.data.seen[userId]; this.file.save(); this.giveBack(userId, true); this.share(); }
   load(userId) { return this.support.data.tickets.filter((x) => x.assignee === userId && !['resolved', 'closed'].includes(x.status)).length; }
+  // Never the person who runs Haki: they choose their own tickets.
   // The available person with the fewest tickets, and among those the one who waited longest.
   pick(ticket) {
-    return this.support.team().filter((id) => id !== ticket.userId && this.shift(id).status === 'available' && this.load(id) < MAX_TICKETS)
+    return this.support.team().filter((id) => !this.support.ctx.managers.isOperator(id) && id !== ticket.userId && this.shift(id).status === 'available' && this.load(id) < MAX_TICKETS)
       .map((id) => [this.load(id), this.data.shifts[id].given ?? 0, id]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0]?.[2] ?? null;
   }
   // Gives open tickets that nobody has to whoever is available.
   share() {
+    // Before 3.24, the person who runs Haki got tickets too.
+    if (!this.data.bossFree && this.support.ctx.managers.operatorId()) { this.data.bossFree = true; for (const x of this.support.data.tickets) if (x.status === 'open' && this.support.ctx.managers.isOperator(x.assignee)) x.assignee = null; this.support.save(); this.file.save(); }
     if (!this.data.auto) return;
     for (const x of this.support.data.tickets) {
       if (x.assignee || x.status !== 'open') continue;
@@ -146,7 +149,7 @@ export class Team {
     return this.support.team().map((id) => {
       const user = this.support.client.users?.cache?.get(id); const { name, title } = this.support.profile({ id, name: user?.displayName ?? user?.username }); const room = Team.between(userId, id);
       const last = id === userId ? null : this.data.chat.findLast((x) => x.room === room);
-      return { id, name, title, me: id === userId, avatar: user?.displayAvatarURL?.({ size: 64, extension: 'png' }) ?? null, ...this.shift(id), tickets: this.load(id), ...(id === userId ? {} : { room, fresh: this.fresh(userId, room), last: last ? { mine: last.userId === userId, kind: last.kind ?? null, text: (last.head ?? last.text ?? '').slice(0, 60), at: last.at } : null }) };
+      return { id, name, title, me: id === userId, boss: this.support.ctx.managers.isOperator(id), avatar: user?.displayAvatarURL?.({ size: 64, extension: 'png' }) ?? null, ...this.shift(id), tickets: this.load(id), ...(id === userId ? {} : { room, fresh: this.fresh(userId, room), last: last ? { mine: last.userId === userId, kind: last.kind ?? null, text: (last.head ?? last.text ?? '').slice(0, 60), at: last.at } : null }) };
     });
   }
 

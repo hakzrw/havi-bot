@@ -25,7 +25,23 @@ export function accountPages({ h, t, button, field, when, toast, post, openForm,
     openForm(title, [h('p', {}, text), field(t('two_code'), input)], label, async () => { result = await post(`/api/two/${what}`, { code: input.value }); });
     document.getElementById('dialog').addEventListener('close', () => { if (result) then?.(result); }, { once: true });
   }
+  // Where this person is signed in. Asked for when the card is shown.
+  let list = null; let asked = 0;
+  function devices() {
+    const box = h('div', {});
+    const end = async (el, body) => { el.disabled = true; try { await post('/api/sessions', body); toast(t('done')); await read(); } catch (e) { toast(e.message); el.disabled = false; } };
+    const show = () => {
+      if (!list) { box.replaceChildren(h('p', { className: 'soft' }, t('loading'))); return; }
+      box.replaceChildren(...list.map((x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, x.device ?? t('se_unknown')), x.now ? h('span', { className: 'tag good' }, t('se_now')) : null, h('p', { className: 'soft' }, x.now ? t('se_active') : x.seen ? t('se_seen').replace('{d}', when(x.seen)) : t('se_older'))),
+        h('div', { className: 'acts' }, x.now ? button(t('se_out'), async () => { try { await post('/api/signout', {}); } finally { location.replace(state()?.team ? '/dev' : '/login'); } }) : button(t('se_end'), (e) => end(e.currentTarget, { id: x.id }), 'danger')))),
+      ...(list.length > 1 ? [h('div', { className: 'end' }, button(t('se_others'), (e) => end(e.currentTarget, {}), 'danger'))] : []));
+    };
+    const read = async () => { asked = Date.now(); const res = await fetch('/api/sessions').catch(() => null); if (res?.ok) { ({ list } = await res.json()); show(); } };
+    show(); if (Date.now() - asked > 3000) read();
+    return h('section', { className: 'card' }, h('h2', {}, t('se_title')), h('p', { className: 'soft' }, t('se_text')), h('br'), box);
+  }
   return {
+    devices,
     card() {
       const two = state()?.two;
       if (!two) return null;

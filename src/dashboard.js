@@ -181,13 +181,11 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
   const operator = (userId) => !online || managers.isOperator(userId);
   const { twoFactor } = ctx;
   // Starts a session, or a pending one that still needs the second code.
-  // After an old password, the next step is a new one.
   const { logins } = ctx;
-  const cookieFor = (name, session, pending) => `${name}=${session}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${pending ? 600 : 2_592_000}`;
-  const enter = (userId, name, { password = false } = {}) => {
-    const second = twoFactor?.on(userId) ?? false; const change = !second && password && logins.expired(userId);
-    const pending = second ? (password ? 'password' : 'code') : change && 'change';
-    return { second, change, cookie: cookieFor(name, sessions.create(userId, pending), pending) };
+  const cookieFor = (name, session, pending) => `${name}=${session}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${pending ? 600 : 5_184_000}`;
+  const enter = (userId, name, req) => {
+    const second = twoFactor?.on(userId) ?? false;
+    return { second, cookie: cookieFor(name, sessions.create(userId, second, req.headers['user-agent']), second) };
   };
   // Discord lets only the bot's creator add it while "Public Bot" is off.
   let asked = 0;
@@ -236,24 +234,30 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const code = url.searchParams.get('code');
         const id = code && state && sameKey(url.searchParams.get('state'), state) ? await signIn(code, `${publicUrl}/auth/callback`).catch((e) => { console.error('Discord sign-in failed:', e.message); return null; }) : null;
         if (!id) return send(303, '', { Location: '/login?failed=1' });
-        const { second, cookie: started } = enter(id, cookieName);
+        const { second, cookie: started } = enter(id, cookieName, req);
         return send(303, '', { Location: second ? '/login?second=1' : '/', 'Set-Cookie': [started, '__Host-havi-state=; Secure; Path=/; Max-Age=0'] });
       }
       if (online && req.method === 'POST' && url.pathname === '/api/login') {
         if (!ours) return send(403, 'Forbidden');
         const id = sessions.redeem((await readBody(req)).token);
         if (!id) return json(401, { code: 'link' });
-        const { second, cookie: started } = enter(id, cookieName);
+        const { second, cookie: started } = enter(id, cookieName, req);
         return send(200, JSON.stringify({ ok: true, second }), { 'Content-Type': 'application/json', 'Set-Cookie': started });
       }
-      // Only the team has passwords. Everyone else uses Discord.
+      // The team's sign-in: a login name, then a code by Discord DM. The answer never tells whether the name exists.
+      if (online && logins && req.method === 'POST' && url.pathname === '/api/devcode') {
+        if (!ours) return send(403, 'Forbidden');
+        const { ask, userId: to, code } = logins.begin((await readBody(req)).login, (id) => ctx.support.onTeam(id));
+        if (to) ctx.support.sendCode(to, code).then((arrived) => logins.told(ask, arrived)).catch((e) => console.error('Could not send a sign-in code:', e.message));
+        return json(200, { ok: true, ask });
+      }
       if (online && logins && req.method === 'POST' && url.pathname === '/api/devlogin') {
         if (!ours) return send(403, 'Forbidden');
         const body = await readBody(req);
-        const id = await logins.check(body.login, body.password);
-        if (!ctx.support.onTeam(id)) throw new UserError('That login or password is not right.', 'wrong_password');
-        const { second, change, cookie: started } = enter(id, cookieName, { password: true });
-        return send(200, JSON.stringify({ ok: true, second, change, made: logins.status(id).made }), { 'Content-Type': 'application/json', 'Set-Cookie': started });
+        const id = logins.finish(body.ask, body.code);
+        if (!ctx.support.onTeam(id)) throw new UserError('That code is over. Ask for a new one.', 'code_over');
+        const { second, cookie: started } = enter(id, cookieName, req);
+        return send(200, JSON.stringify({ ok: true, second }), { 'Content-Type': 'application/json', 'Set-Cookie': started });
       }
       if (!online && req.method === 'GET' && url.pathname === '/' && sameKey(url.searchParams.get('key'), key)) {
         return send(303, '', { Location: '/', 'Set-Cookie': `${cookieName}=${key}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000` });
@@ -264,22 +268,9 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const id = sessions.pending(cookie);
         if (!id) return json(401, { code: 'session' });
         twoFactor.check(id, (await readBody(req)).code);
-        const change = sessions.kind(cookie) === 'password' && logins.expired(id);
         sessions.drop(cookie); // a new one, so the old value is worth nothing
         twoFactor.keep(id);
-        if (change) return send(200, '{"ok":true,"change":true}', { 'Content-Type': 'application/json', 'Set-Cookie': cookieFor(cookieName, sessions.create(id, 'change'), true) });
-        return send(200, '{"ok":true}', { 'Content-Type': 'application/json', 'Set-Cookie': `${cookieName}=${sessions.create(id)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000` });
-      }
-      // A new password: at sign-in when the old one is over, or at any time with the old one.
-      if (online && logins && req.method === 'POST' && url.pathname === '/api/password') {
-        if (!ours) return send(403, 'Forbidden');
-        const forced = sessions.changing(cookie); const id = forced ?? sessions.user(cookie);
-        if (!id || !ctx.support.onTeam(id)) return json(401, { code: 'session' });
-        const body = await readBody(req);
-        if (!forced && await logins.check(logins.get(id)?.login ?? '-', body.password) !== id) return json(401, { code: 'session' });
-        await logins.change(id, body.next);
-        sessions.signOut(id);
-        return send(200, '{"ok":true}', { 'Content-Type': 'application/json', 'Set-Cookie': cookieFor(cookieName, sessions.create(id), false) });
+        return send(200, '{"ok":true}', { 'Content-Type': 'application/json', 'Set-Cookie': cookieFor(cookieName, sessions.create(id, false, req.headers['user-agent'])) });
       }
       const userId = online ? sessions.user(cookie) : null;
       if (online && !userId) {
@@ -294,6 +285,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         return send(200, fs.readFileSync(path.join(here, file)), { 'Content-Type': `${type}; charset=utf-8` });
       }
       if (req.method === 'GET' && url.pathname === '/api/state') {
+        if (online && sessions.visit(cookie)) res.setHeader('Set-Cookie', cookieFor(cookieName, cookie));
         if (ctx.team && online && ctx.support.isDev(userId)) ctx.team.here(userId);
         const own = online ? await managers.guilds(userId) : null;
         const list = online ? [...own, ...(ctx.support?.guests(userId) ?? []).filter((g) => !own.includes(g))] : [...client.guilds.cache.values()].filter(local);
@@ -303,7 +295,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         return json(200, {
           assistant: ctx.assistant.ready, operator: operator(userId), joins: ctx.seesJoins === true,
           bot: { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 64, extension: 'png' }) },
-          two: twoFactor && online ? twoFactor.status(userId) : null, address: ctx.support?.onTeam(userId) && online ? publicUrl : null, team: ctx.support?.onTeam(userId) && online ? { boss: operator(userId), servers: ctx.support.can(userId, 'servers'), status: ctx.support.can(userId, 'status'), ai: ctx.assistant.ready && ctx.support.can(userId, 'ai'), lead: ctx.support.isLead(userId), level: ctx.support.levelOf(userId), unread: ctx.team.unread(userId), login: logins?.status(userId) ?? null } : null,
+          two: twoFactor && online ? twoFactor.status(userId) : null, address: ctx.support?.onTeam(userId) && online ? publicUrl : null, team: ctx.support?.onTeam(userId) && online ? { boss: operator(userId), servers: ctx.support.can(userId, 'servers'), status: ctx.support.can(userId, 'status'), ai: ctx.assistant.ready && ctx.support.can(userId, 'ai'), lead: ctx.support.isLead(userId), level: ctx.support.levelOf(userId), unread: ctx.team.unread(userId), login: logins?.get(userId)?.login ?? null } : null,
           notices: ctx.feed && online ? ctx.feed.list(userId, ctx.support?.isDev(userId) ?? false) : null, news: online ? { version: NEWS.version, en: { title: NEWS.title, intro: NEWS.intro, items: NEWS.items }, fr: { title: NEWS.fr.title, intro: NEWS.fr.intro, items: NEWS.fr.items } } : null,
           help: ctx.support ? { unread: ctx.support.unread(userId) } : null,
           invite: invite(), ping: client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
@@ -336,7 +328,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
           case 'finish': {
             const codes = twoFactor.finish(userId, code);
             sessions.signOut(userId); // other devices sign in again, with a code
-            return send(200, JSON.stringify({ ok: true, codes }), { 'Content-Type': 'application/json', 'Set-Cookie': `${cookieName}=${sessions.create(userId)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000` });
+            return send(200, JSON.stringify({ ok: true, codes }), { 'Content-Type': 'application/json', 'Set-Cookie': cookieFor(cookieName, sessions.create(userId, false, req.headers['user-agent'])) });
           }
           case 'codes': return json(200, { ok: true, codes: twoFactor.renew(userId, code) });
           case 'off': twoFactor.off(userId, code); return json(200, { ok: true });
@@ -361,7 +353,16 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       }
       if (online && req.method === 'POST' && url.pathname === '/api/signout') {
         if (!ours) return send(403, 'Forbidden');
-        sessions.signOut(userId);
+        sessions.drop(cookie);
+        return send(200, '{"ok":true}', { 'Content-Type': 'application/json', 'Set-Cookie': `${cookieName}=; Secure; Path=/; Max-Age=0` });
+      }
+      // Where this person is signed in, and a way to end it from here.
+      if (online && req.method === 'GET' && url.pathname === '/api/sessions') return json(200, { list: sessions.list(userId, cookie) });
+      if (online && req.method === 'POST' && url.pathname === '/api/sessions') {
+        if (!ours) return send(403, 'Forbidden');
+        const { id } = await readBody(req);
+        if (id !== undefined && !/^[0-9a-f]{16}$/.test(id)) throw new UserError('Bad request.');
+        sessions.end(userId, cookie, id ?? null);
         return json(200, { ok: true });
       }
       if (req.method === 'POST' && url.pathname === '/api/key') {
@@ -383,7 +384,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       if (ctx.support && url.pathname.startsWith('/api/support')) {
         const { support } = ctx;
         const own = await managers.guilds(userId);
-        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), dev: support.isDev(userId), ai: ctx.assistant.ready, ...(support.isDev(userId) ? { chat: ctx.team.chat(userId, url.searchParams.get('room') ?? 'team'), people: ctx.team.people(userId), roomFresh: ctx.team.fresh(userId, 'team'), auto: ctx.team.data.auto, calls: ctx.team.calls.list(userId) } : { chat: null }), reviews: support.can(userId, 'servers') || support.isLead(userId) ? support.reviews(userId) : null, lessons: support.isDev(userId) ? support.lessons() : null, me: support.isBoss(userId) ? support.profile({ id: userId, name: own[0] ? (await managers.get(own[0], userId))?.name : await client.users.fetch(userId).then((u) => u.username, () => '') }) : null, servers: support.can(userId, 'servers') ? support.servers(new Set(own.map((g) => g.id))) : null, locked: support.onTeam(userId) && !support.isDev(userId), devs: support.isBoss(userId) && ctx.devs ? { list: ctx.devs.list(), log: ctx.devs.log(), possible: ctx.devs.keepsData, jobs: JOBS } : null, health: support.can(userId, 'status') ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
+        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), dev: support.isDev(userId), ai: ctx.assistant.ready, ...(support.isDev(userId) ? { chat: ctx.team.chat(userId, url.searchParams.get('room') ?? 'team'), people: ctx.team.people(userId), roomFresh: ctx.team.fresh(userId, 'team'), auto: ctx.team.data.auto, calls: ctx.team.calls.list(userId) } : { chat: null }), reviews: support.can(userId, 'servers') || support.isLead(userId) ? support.reviews(userId) : null, lessons: support.isDev(userId) ? support.lessons() : null, me: support.isBoss(userId) ? support.profile({ id: userId, name: own[0] ? (await managers.get(own[0], userId))?.name : await client.users.fetch(userId).then((u) => u.username, () => '') }) : null, servers: support.can(userId, 'servers') ? support.servers(new Set(own.map((g) => g.id))) : null, locked: support.onTeam(userId) && !support.isDev(userId), devs: support.isBoss(userId) && ctx.devs ? { codes: (logins?.waiting() ?? []).filter((x) => x.userId !== userId).map(({ userId: id, ...x }) => ({ ...x, name: support.profile({ id }).name })), list: ctx.devs.list(), log: ctx.devs.log(), possible: ctx.devs.keepsData, jobs: JOBS } : null, health: support.can(userId, 'status') ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
         const what = url.pathname.slice('/api/support/'.length);
         if (req.method === 'GET' && /^file\/[0-9a-f]{32}$/.test(what)) return sendFile(req, res, ctx.team.open(userId, what.slice(5)), () => json(404, { code: 'no_file' }));
         if (req.method === 'POST' && what === 'upload') {
@@ -421,7 +422,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
           if (what === 'devreset') {
             const dev = ctx.devs.get(body.id);
             if (!dev) throw new UserError('That person is no longer a dev.', 'gone');
-            ctx.devs.note(body.id, 'reset');
+            ctx.devs.note(body.id, 'reset'); sessions.signOut(String(body.id)); logins.forget(String(body.id));
             return json(200, { ok: true, name: dev.name, told: await support.sendLogin(String(body.id), dev.name, { lang: body.lang }) });
           }
           ctx.devs[what === 'devchange' ? 'change' : 'remove'](body);

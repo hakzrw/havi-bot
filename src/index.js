@@ -166,12 +166,16 @@ client.once(Events.ClientReady, async () => {
       if (owner) await client.users.send(owner, problem ? translate(problem, lang) : newsMessage({ lang, avatar: client.user.displayAvatarURL({ size: 64 }), url: publicUrl && `${publicUrl}/dev`, owner: true }));
     } catch (e) { console.error('Could not send the update news:', e.message); }
   }
-  // The first login of the person who runs Haki. Without storage it is lost at each start, so it goes out only with an update; `password` in a DM gives a new one.
-  if (online && owner && publicUrl && !ctx.logins.get(owner) && (keepsData || updated)) {
+  // The first login of the person who runs Haki. Without storage it is lost at each start, so the message goes out only with an update; `login` in a DM sends it again.
+  if (online && owner && publicUrl && !ctx.logins.get(owner)) {
     try {
-      if (!await ctx.support.sendLogin(owner, (await client.users.fetch(owner)).username)) ctx.logins.remove(owner);
+      const { username } = await client.users.fetch(owner);
+      ctx.logins.ensure(owner, username);
+      if (keepsData || updated) await ctx.support.sendLogin(owner, username);
     } catch (e) { console.error('Could not send the dev login:', e.message); }
   }
+  // Once, for whoever still had a password.
+  if (online && publicUrl) for (const id of ctx.logins.moved.splice(0)) if (ctx.support.onTeam(id)) await ctx.support.sendLogin(id, '');
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) goOn(guild, ctx)?.catch((e) => console.error('Could not finish the entrance:', e.message));
   const invites = (guild) => rememberInvites(guild).catch((e) => console.error('Could not read the invites:', e.message));
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) invites(guild);

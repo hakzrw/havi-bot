@@ -24,7 +24,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
     const own = me(); if (!own) return null;
     const list = select('my-shift', SHIFTS.map((s) => [s, t(`sh_${s}`)]), own.status);
     list.setAttribute('aria-label', t('sh_mine'));
-    list.onchange = async () => { list.blur(); try { await send('shift', { status: list.value }); toast(t(list.value === 'available' && data().auto ? 'sh_nowOn' : 'done')); } catch (e) { toast(e.message); redraw(); } };
+    list.onchange = async () => { list.blur(); try { await send('shift', { status: list.value }); toast(t(list.value === 'available' && data().auto && !own.boss ? 'sh_nowOn' : 'done')); } catch (e) { toast(e.message); redraw(); } };
     return h('div', { className: 'mine' }, dot(own.status), list);
   };
   const person = (x) => h('button', { type: 'button', className: 'mate', 'aria-current': String(x.room === room), onclick: () => choose(x.room) }, face(x),

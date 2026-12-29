@@ -13,7 +13,7 @@ import { CHANNEL_PERMS, GROUPS, pick as word, PRESETS, ROLE_PERMS, TEMPLATES } f
 import { EN as EN2, FR as FR2 } from '/text.js';
 
 const EN = {
-  upHost: 'Haki runs online. New versions install themselves.', noVolume: 'Haki has no storage yet, so it forgets its settings, history and timers at every update. In Railway, add a volume to the havi-bot service.', signOut: 'Sign out on all devices', signTitle: 'Sign-in',signText: 'To sign in, use /dashboard in a server you own or manage, or write "dashboard" to Haki. Each person sees only the servers where they are the owner or an admin.',
+  upHost: 'Haki runs online. New versions install themselves.', noVolume: 'Haki has no storage yet, so it forgets its settings, history and timers at every update. In Railway, add a volume to the havi-bot service.',signText: 'To sign in, use /dashboard in a server you own or manage, or write "dashboard" to Haki. Each person sees only the servers where they are the owner or an admin.',
   upTitle: 'Updates', upText: 'Haki looks for a new version every 5 minutes, installs it and restarts by itself. Your token and data stay as they are.', upOff: 'Automatic updates aren\'t set up in this copy.', upCheck: 'Check now', upNone: 'You have the latest version.', upYes: 'Version {v} is being installed. This page reconnects by itself.', version: 'Version', e_update: 'Couldn\'t check for updates. Try again later.',
   g_protect: 'Protect', moderation: 'Moderation', automod: 'AutoMod', settings: 'Settings', hidden: 'Hidden from the bot', giveAccess: 'Give the bot full access', accessText: 'The bot needs the Administrator permission to see hidden channels and do everything on this page. The button opens Discord, where you approve it.',
   findTitle: 'Find a member', findHelp: 'Type the start of a name, or paste a user ID.', find: 'Find', noMember: 'Nobody found.', a_warn: 'Warn', a_timeout: 'Timeout', a_untimeout: 'End timeout', a_kick: 'Kick', a_ban: 'Ban', a_unban: 'Unban', reason: 'Reason (the person sees it)', minutes: 'How long', m10: '10 minutes', h1: '1 hour', d1: '1 day', d7: '1 week', wipe: 'Also delete their messages', w0: 'No', w1: 'From the last hour', w24: 'From the last day', w168: 'From the last week',
@@ -37,7 +37,7 @@ const EN = {
   e_rate_limit: 'Discord only allows a couple of changes per channel every 10 minutes. Try again in {n} min.', e_bot_permission: 'Discord says the bot doesn\'t have permission for that.', e_rejected: 'Discord didn\'t accept that.', e_unknown: 'Something went wrong. The details are in the bot window.', e_invalid: 'That didn\'t work.',
 };
 const FR = {
-  upHost: 'Haki tourne en ligne. Les nouvelles versions s\'installent toutes seules.', noVolume: 'Haki n\'a pas encore de stockage, donc il oublie ses réglages, son historique et ses minuteurs à chaque mise à jour. Dans Railway, ajoute un espace de stockage (« Volume ») au service havi-bot.', signOut: 'Se déconnecter partout', signTitle: 'Connexion', signText: 'Pour te connecter, utilise /dashboard sur un serveur que tu possèdes ou gères, ou écris « tableau de bord » à Haki. Chacun ne voit que les serveurs dont il est propriétaire ou admin.',
+  upHost: 'Haki tourne en ligne. Les nouvelles versions s\'installent toutes seules.', noVolume: 'Haki n\'a pas encore de stockage, donc il oublie ses réglages, son historique et ses minuteurs à chaque mise à jour. Dans Railway, ajoute un espace de stockage (« Volume ») au service havi-bot.',
   upTitle: 'Mises à jour', upText: 'Haki cherche une nouvelle version toutes les 5 minutes, l\'installe et redémarre tout seul. Ton jeton et tes données ne changent pas.', upOff: 'Les mises à jour automatiques ne sont pas configurées dans cette copie.', upCheck: 'Vérifier maintenant', upNone: 'Tu as la dernière version.', upYes: 'La version {v} s\'installe. Cette page se reconnecte toute seule.', version: 'Version', e_update: 'Impossible de vérifier les mises à jour. Réessaie plus tard.',
   g_protect: 'Protection', moderation: 'Modération', automod: 'AutoMod', settings: 'Réglages', hidden: 'Caché au bot', giveAccess: 'Donner l\'accès complet au bot', accessText: 'Le bot a besoin de la permission Administrateur pour voir les salons cachés et tout faire sur cette page. Le bouton ouvre Discord, où tu l\'autorises.',
   findTitle: 'Trouver un membre', findHelp: 'Tape le début d\'un nom ou colle un identifiant.', find: 'Chercher', noMember: 'Personne trouvé.', a_warn: 'Avertir', a_timeout: 'Exclure temporairement', a_untimeout: 'Lever l\'exclusion', a_kick: 'Expulser', a_ban: 'Bannir', a_unban: 'Débannir', reason: 'Raison (la personne la voit)', minutes: 'Durée', m10: '10 minutes', h1: '1 heure', d1: '1 jour', d7: '1 semaine', wipe: 'Supprimer aussi ses messages', w0: 'Non', w1: 'De la dernière heure', w24: 'Du dernier jour', w168: 'De la dernière semaine',
@@ -88,7 +88,7 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 const ICONS = {
-  phone: 'M6 3h3l2 5-2.500 1.500a11 11 0 006 6L16 13l5 2v3a3 3 0 01-3 3A15 15 0 013 6a3 3 0 013-3z', video: 'M3 7h12v10H3zM15 11l6-3v8l-6-3z', novideo: 'M3 7h12v10H3zM15 11l6-3v8l-6-3zM3 3l18 18', hang: 'M3 14c5-5 13-5 18 0l-2.500 3-4-1.500v-3a12 12 0 00-5 0v3l-4 1.500z', mic: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4', muted: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4M4 4l16 16', screen: 'M3 5h18v11H3zM8 20h8M12 13V8M9.500 10.500L12 8l2.500 2.500', shrink: 'M6 17h12', grow: 'M5 5h14v14H5z', bin: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5',
+  again: 'M20 11a8 8 0 00-14.500-3.500L3 10M3 4v6h6M4 13a8 8 0 0014.500 3.500L21 14M21 20v-6h-6', phone: 'M6 3h3l2 5-2.500 1.500a11 11 0 006 6L16 13l5 2v3a3 3 0 01-3 3A15 15 0 013 6a3 3 0 013-3z', video: 'M3 7h12v10H3zM15 11l6-3v8l-6-3z', novideo: 'M3 7h12v10H3zM15 11l6-3v8l-6-3zM3 3l18 18', hang: 'M3 14c5-5 13-5 18 0l-2.500 3-4-1.500v-3a12 12 0 00-5 0v3l-4 1.500z', mic: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4', muted: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4M4 4l16 16', screen: 'M3 5h18v11H3zM8 20h8M12 13V8M9.500 10.500L12 8l2.500 2.500', shrink: 'M6 17h12', grow: 'M5 5h14v14H5z', bin: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5',
   escalate: 'M12 20V5M6 11l6-6 6 6', image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9v.010', sound: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0zM19 16a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0z', file: 'M7 3h7l4 4v14H7zM14 3v4h4', note: 'M5 4h14v11l-5 5H5zM14 20v-5h5M9 9h6', send: 'M4 12l16-8-5 16-3-7z',
   menu: 'M4 7h16M4 12h16M4 17h16', dots: 'M5 12h.01M12 12h.01M19 12h.01',
   support: 'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5', dev: 'M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14',
@@ -665,7 +665,7 @@ Object.assign(views, {
     return [heading(t('settings')),
       state.operator && h('section', { className: 'card' }, h('h2', {}, t('upTitle')), h('p', { className: 'soft' }, t(state.online ? 'upHost' : state.updates ? 'upText' : 'upOff')), h('br'),
         h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, `${t('version')} ${state.version}`)), state.updates && button(t('upCheck'), check))),
-      state.online && h('section', { className: 'card' }, h('h2', {}, t('signTitle')), h('p', { className: 'soft' }, t('signText')), h('br'), button(t('signOut'), async () => { try { await post('/api/signout', {}); } finally { location.replace('/login'); } })),
+      state.online && account.devices(),
       account.card(),
       h('section', { className: 'card' }, h('h2', {}, t('logTitle')), h('p', { className: 'soft' }, t('logHelp')), h('br'), field(t('logTitle'), channel)),
       h('section', { className: 'card' }, h('h2', {}, t('langTitle')), h('p', { className: 'soft' }, t('langText')), h('br'), field(t('langTitle'), speaks)),
@@ -891,6 +891,7 @@ const account = accountPages({ h, t, button, field, when, toast, post, openForm,
 const alerts = noticeArea({ quiet: (x) => view === 'chat' && x.kind.startsWith('team_'), h, t, $, icon, post, when, state: () => state, open: (x) => {
   if (x.kind === 'update') { if (state.team?.boss) go('updates'); else showNews(); return; }
   if (['team_message', 'team_direct'].includes(x.kind)) { go('chat'); help.openRoom(x.room ?? 'team'); return; }
+  if (x.kind === 'code_stuck') { go('devs'); return; }
   if (['access_yes', 'access_no', 'review_new', 'review_yes', 'review_no'].includes(x.kind)) { go('servers'); return; }
   if (x.kind === 'access_asked') { if (state.guilds.some((g) => g.id === x.guild)) guildId = localStorage.guild = x.guild; view = 'support'; load(); help.refresh().then(render); return; }
   const mine = ['ticket_reply', 'ticket_status'].includes(x.kind);
@@ -915,6 +916,7 @@ function render() {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   $('theme').replaceChildren(icon(dark ? 'light' : 'dark'));
   $('theme').title = t(dark ? 'light' : 'dark'); $('theme').setAttribute('aria-label', $('theme').title);
+  $('again').replaceChildren(icon('again')); $('again').title = t('refresh'); $('again').setAttribute('aria-label', t('refresh'));
   $('search').placeholder = t('search'); $('search').setAttribute('aria-label', t('search'));
   // A stopped bot must not look online.
   for (const id of ['nav', 'foot', 'find']) $(id).inert = Boolean(problem);
@@ -1017,6 +1019,13 @@ $('search').onkeydown = (e) => {
   else if (e.key === 'Enter') { e.preventDefault(); pick(picked); } else if (e.key === 'Escape') $('search').blur();
 };
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !$('dialog').open) { e.preventDefault(); $('search').focus(); } });
+// Asks for everything again and draws the page anew.
+$('again').onclick = async () => {
+  const el = $('again'); el.disabled = true; el.classList.add('turning'); shown = '';
+  if (document.activeElement === el) el.blur();
+  await Promise.all([load(), new Promise((r) => { setTimeout(r, 500); })]); if (view === 'moderation' || view === 'automod') render();
+  el.disabled = false; el.classList.remove('turning'); toast(t(problem ?? 'refreshed'));
+};
 $('theme').onclick = () => { localStorage.theme = localStorage.theme === 'light' ? 'dark' : 'light'; render(); };
 // Links in Haki's messages open the support page.
 const page = new URLSearchParams(location.search).get('page');

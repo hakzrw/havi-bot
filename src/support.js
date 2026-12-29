@@ -106,15 +106,17 @@ export class Support {
   }
   // build(t, lang) returns the title and the text, in the language of whoever gets them.
   tellDev(build, userId = this.ctx.managers.operatorId()) { const lang = langOfUser(userId); return this.tell(userId, ...build(teller(lang), lang), lang, '/dev'); }
-  // A new password for someone on the team. Whoever still used the old one is signed out.
+  // How someone on the team signs in. No code is in here: that one comes when they ask for it.
   async sendLogin(userId, username, { lang = langOfUser(userId), welcome = false } = {}) {
-    const { login, password, until } = await this.ctx.logins.issue(userId, username);
-    this.ctx.sessions.signOut(userId);
-    const day = `<t:${Math.floor(until / 1000)}:D>`;
-    const [title, text] = lang === 'fr'
-      ? [welcome ? 'Bienvenue dans l\'équipe Haki Dev' : 'Ta connexion Haki Dev', `${welcome ? 'Tu peux maintenant répondre aux tickets d\'assistance.\n\n' : ''}**Identifiant :** \`${login}\`\n**Mot de passe :** ||\`${password}\`||\n\nIl marche jusqu'au ${day}. Ensuite, tu en choisis un nouveau.\n\nL'identifiant n'est pas une adresse e-mail : personne ne peut y écrire. Ne partage ce message avec personne. À la connexion, tu peux choisir ton propre mot de passe. Perdu ? Écris-moi \`mot de passe\`.`]
-      : [welcome ? 'Welcome to the Haki Dev team' : 'Your Haki Dev login', `${welcome ? 'You can now answer support tickets.\n\n' : ''}**Login:** \`${login}\`\n**Password:** ||\`${password}\`||\n\nIt works until ${day}. After that, you choose a new one.\n\nThe login is not a real email address, so nobody can write to it. Don't share this message with anyone. When you sign in, you can choose your own password. Lost it? Write \`password\` to me.`];
-    return this.tell(userId, title, text, lang, '/dev');
+    const login = this.ctx.logins.ensure(userId, username); const t = teller(lang);
+    return this.tell(userId, welcome ? t`Welcome to the Haki Dev team` : t`Your Haki Dev login`, `${welcome ? `${t`You can now answer support tickets.`}\n\n` : ''}${t`**Login:** \`${login}\``}\n\n${t`Type it on the sign-in page, and I send you a code here. Each code works once, for 10 minutes. There is no password.`}\n\n${t`The login is not a real email address, so nobody can write to it.`}`, lang, '/dev');
+  }
+  // Without this message, the person who runs Haki can still read the code in their portal.
+  async sendCode(userId, code) {
+    const lang = langOfUser(userId); const t = teller(lang); const boss = this.ctx.managers.operatorId();
+    const arrived = await this.tell(userId, t`Your sign-in code`, `# ${code.slice(0, 4)} ${code.slice(4)}\n${t`It works once, for 10 minutes, on the page where you asked for it.`}\n\n${t`Didn't ask for it? Then ignore it, and never give it to anyone.`}`, lang, '/dev');
+    if (!arrived && userId !== boss) this.notice(boss, 'code_stuck', { name: this.profile({ id: userId }).name });
+    return arrived;
   }
   async tellTeam(build, except, only = null) {
     return (await Promise.all(this.team(except).filter((id) => !only || only(id)).map((id) => this.tellDev(build, id)))).some(Boolean);
@@ -152,7 +154,7 @@ export class Support {
     this.notice(this.team(user.id), 'ticket_new', { ticket: ticket.id, name: user.name });
     const free = this.crew.data.auto ? this.crew.pick(ticket) : null;
     if (free) { this.crew.data.shifts[free].given = now; this.crew.file.save(); this.give(ticket, free); }
-    const told = await this.tellTeam((t, l) => [t`New ticket ${ticket.id}: ${words[l][kind]}`, guild ? t`From **${user.name}**, server **${guild.name}**\n\n${message}` : t`From **${user.name}**\n\n${message}`], user.id, free && ((id) => id !== free && this.isLead(id))) || Boolean(free);
+    const told = await this.tellTeam((t, l) => [t`New ticket ${ticket.id}: ${words[l][kind]}`, guild ? t`From **${user.name}**, server **${guild.name}**\n\n${message}` : t`From **${user.name}**\n\n${message}`], user.id, free && ((id) => id !== free && this.isLead(id) && !this.ctx.managers.isOperator(id))) || Boolean(free);
     if (!this.isDev(user.id)) await this.tell(user.id, w.got(ticket.id), `${w.auto(ticket.id)}\n\n**${w.status}:** ${w.names.open}`, ticket.lang);
     return { id: ticket.id, told };
   }
@@ -173,7 +175,7 @@ export class Support {
     if (ticket.messages.length >= 200) throw new UserError('This ticket is full. Open a new one.', 'too_many');
     const now = Date.now(); const me = dev ? this.profile(user) : { name: user.name };
     ticket.messages.push({ dev, by: me.name, ...(dev ? { title: me.title } : {}), text: message, at: now });
-    if (dev) { this.ctx.devs?.note(user.id, 'reply', id); ticket.assignee ??= user.id; }
+    if (dev) { this.ctx.devs?.note(user.id, 'reply', id); this.take(ticket, user.id); }
     // An escalated ticket stays with the person in charge until they answer.
     const stays = ticket.status === 'escalated' && !(dev && this.isLead(user.id));
     if (!stays) this.move(ticket, dev ? (['progress', 'waiting'].includes(status) ? status : 'waiting') : ticket.status === 'waiting' ? 'progress' : ticket.status === 'resolved' ? 'open' : ticket.status);
@@ -196,7 +198,7 @@ export class Support {
       ticket.notes.push({ kind: 'close', by, text: why, at });
       this.data.lessons = [...this.data.lessons.filter((x) => x.id !== ticket.id), { id: ticket.id, kind: ticket.kind, words: wordsOf(ticket.messages.filter((m) => !m.dev).map((m) => m.text).join(' ')), note: why, by, at }].slice(-MAX_LESSONS);
     }
-    if (dev && status === 'progress') ticket.assignee ??= user.id;
+    if (dev && status === 'progress') this.take(ticket, user.id);
     const moved = this.move(ticket, status, dev ? this.profile(user).name : ticket.userName);
     ticket.seen[dev ? 'dev' : 'user'] = Date.now();
     this.save();
@@ -206,6 +208,8 @@ export class Support {
     if (!dev) await this.tellTeam((t) => [t`Ticket ${ticket.id} closed by ${user.name}`, ticket.messages[0].text], user.id);
     return {};
   }
+  // Whoever works on a ticket has it. The person who runs Haki only gets one by choosing it.
+  take(ticket, userId) { if (!ticket.assignee && !this.ctx.managers.isOperator(userId)) ticket.assignee = userId; }
   // Who takes care of a ticket. `by` is null when Haki chose.
   give(ticket, to, by = null) {
     ticket.assignee = to; if (to) ticket.seen.dev = Math.min(ticket.seen.dev, ticket.updated - 1);
@@ -221,6 +225,7 @@ export class Support {
     if (over(ticket)) throw new UserError('This ticket is already finished.', 'ticket_closed');
     const next = to ? String(to) : null;
     if (next && !this.team().includes(next)) throw new UserError('That person is not on the team.', 'gone');
+    if (next && this.ctx.managers.isOperator(next) && next !== user.id) throw new UserError('Only they can give tickets to themselves. Pass it on instead.', 'boss_only');
     if (!lead && ticket.assignee && ticket.assignee !== user.id) throw new UserError('Someone else has this ticket. Ask them or a lead.', 'not_yours');
     if (ticket.assignee !== next) { this.give(ticket, next, user); this.ctx.devs?.note(user.id, 'assign', `${id}${next ? `: ${this.profile({ id: next }).name}` : ''}`); }
     return {};
@@ -236,8 +241,8 @@ export class Support {
     ticket.notes.push({ kind: 'escalate', by: name, text: why, at: Date.now(), ...(files.length ? { files: files.map(String) } : {}) });
     this.move(ticket, 'escalated', name);
     const boss = this.ctx.managers.operatorId(); const leads = this.leads(user.id);
-    // The person who runs Haki gets it, unless only another lead is at work.
-    ticket.assignee = leads.find((x) => x === boss && this.crew.shift(x).status === 'available') ?? leads.find((x) => this.crew.shift(x).status === 'available') ?? boss;
+    // A lead who is at work gets it, and otherwise the person who runs Haki.
+    ticket.assignee = leads.find((x) => x !== boss && this.crew.shift(x).status === 'available') ?? boss;
     ticket.seen.dev = 0; // new again, for the person in charge
     this.save();
     this.ctx.devs?.note(user.id, 'escalate', id);

@@ -21,6 +21,8 @@ Il organise la fête : anniversaires, concours, niveaux, pièces et rôles au ch
 
 Il tient aussi la porte d'entrée : pas de robots, chaussures enlevées, règles acceptées. 🚪
 
+Il se souvient de toi : pas besoin de frapper à chaque fois. 👋
+
 Il parle français ou anglais, une langue à la fois, et il tient dans ta poche : la version téléphone est faite pour les pouces, même sur les tout petits écrans. 👍
 
 ## Tu veux Haki sur ton serveur ?

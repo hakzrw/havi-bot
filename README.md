@@ -21,6 +21,8 @@ It throws the parties: birthdays, giveaways, levels, coins and pick-your-own rol
 
 It also minds the front door: no robots, shoes off, rules signed. 🚪
 
+It remembers you, so you don't have to knock every time. 👋
+
 It speaks English or French, one at a time, and it fits in your pocket: the phone version is made for thumbs, even on tiny screens. 👍
 
 ## Want Haki in your server?

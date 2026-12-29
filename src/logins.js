@@ -1,75 +1,72 @@
-// A login name and password for the team only. The names look like email addresses, but no mailbox is behind them:
-// Haki never sends anything there. Passwords go out by Discord DM, and only a slow hash of them is stored.
+// The team's way in: a login name, and a code that Haki sends by Discord DM. Each code works once.
+// The names look like email addresses, but no mailbox is behind them: Haki never sends anything there.
 import crypto from 'node:crypto';
-import { promisify } from 'node:util';
 import { UserError } from './names.js';
 
 export const DOMAIN = 'haki.team';
 const BEFORE = '@havi.team'; // the old name; whoever types it still gets in
 const current = (login) => (login.endsWith(BEFORE) ? login.replace(BEFORE, `@${DOMAIN}`) : login);
-const MONTH = 30 * 86_400_000;
-const TRIES = 8; // wrong passwords for one login in TRY_TIME
-const ALL_TRIES = 200; // and for all of them together
-const TRY_TIME = 15 * 60_000;
-const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789'; // none that look alike
-const scrypt = promisify(crypto.scrypt);
-const slow = (password, salt) => scrypt(password.normalize('NFKC'), Buffer.from(salt, 'hex'), 32, { N: 32_768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
-const random = () => Array.from({ length: 4 }, () => Array.from({ length: 5 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join('')).join('-');
-const NOBODY = { salt: '00'.repeat(16), hash: '00'.repeat(32) };
+const CODE_TIME = 10 * 60_000;
+const TRIES = 5; // for one code
+const ASKS = 5; // codes for one person in ASK_TIME
+const ASK_TIME = 15 * 60_000;
+const MAX_OPEN = 1000;
+const hash = (value) => crypto.createHash('sha256').update(String(value)).digest('hex');
+const same = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 export class Logins {
-  // file: a JsonFile with { [userId]: { login, salt, hash, until, made } }; made: Haki chose this password, not the person
-  constructor(file) { this.file = file; this.wrong = new Map(); for (const x of Object.values(file.data)) x.login = current(x.login); }
+  // file: a JsonFile with { [userId]: { login } }. Codes stay in memory, and only for as long as they work.
+  constructor(file) {
+    this.file = file; this.codes = new Map(); this.asked = new Map(); this.moved = [];
+    for (const [id, x] of Object.entries(file.data)) { if (x.hash) this.moved.push(id); file.data[id] = { login: current(x.login) }; } // passwords were used before 3.24
+    if (this.moved.length) file.save();
+  }
   get(userId) { return Object.hasOwn(this.file.data, String(userId)) ? this.file.data[userId] : null; }
-  status(userId) { const x = this.get(userId); return x && { login: x.login, until: x.until, made: x.made === true, expired: this.expired(userId) }; }
-  expired(userId) { const x = this.get(userId); return Boolean(x) && x.until <= Date.now(); }
-  remove(userId) { delete this.file.data[userId]; this.file.save(); }
-
+  remove(userId) { delete this.file.data[userId]; this.file.save(); this.forget(userId); }
+  forget(userId) { for (const [key, x] of this.codes) if (x.userId === String(userId)) this.codes.delete(key); }
   nameFor(userId, username) {
     const base = String(username).toLowerCase().replace(/[^a-z0-9._]/g, '').replace(/^\.+|\.+$/g, '') || 'dev';
     const taken = new Set(Object.entries(this.file.data).filter(([id]) => id !== String(userId)).map(([, x]) => x.login));
     for (let n = 1; ; n += 1) { const login = `${base}${n > 1 ? n : ''}@${DOMAIN}`; if (!taken.has(login)) return login; }
   }
-  async store(userId, login, password, made = false) {
-    const salt = crypto.randomBytes(16).toString('hex');
-    const hash = (await slow(password, salt)).toString('hex');
-    this.file.data[userId] = { login, salt, hash, until: Date.now() + MONTH, ...(made ? { made } : {}) };
-    this.file.save();
-    this.wrong.delete(login);
+  // The login name of someone on the team. It stays the same for good.
+  ensure(userId, username) {
+    if (!this.get(userId)) { this.file.data[userId] = { login: this.nameFor(userId, username) }; this.file.save(); }
+    return this.get(userId).login;
   }
-  // Makes a new password. The login name stays the same.
-  async issue(userId, username) {
-    const password = random(); const login = this.get(userId)?.login ?? this.nameFor(userId, username);
-    await this.store(userId, login, password, true);
-    return { login, password, until: this.get(userId).until };
-  }
-  recent(key) { return (this.wrong.get(key) ?? []).filter((at) => at > Date.now() - TRY_TIME); }
-  // Returns the user ID. A wrong name and a wrong password get the same answer.
-  async check(name, password) {
+  find(name) {
     let login = String(name ?? '').trim().toLowerCase().slice(0, 80);
-    if (!login.includes('@')) login += `@${DOMAIN}`;
+    if (login && !login.includes('@')) login += `@${DOMAIN}`;
     login = current(login);
-    const text = String(password ?? '').slice(0, 200);
-    if (this.recent(login).length >= TRIES || this.recent('*').length >= ALL_TRIES) throw new UserError('Too many wrong passwords. Try again in 15 minutes.', 'too_many_passwords');
-    // Counted before the slow part, so many tries at the same time don't slip through.
-    const at = Date.now();
-    for (const key of [login, '*']) this.wrong.set(key, [...this.recent(key), at]);
-    if (this.wrong.size > 2000) for (const key of this.wrong.keys()) if (!this.recent(key).length) this.wrong.delete(key);
-    const [userId, own] = Object.entries(this.file.data).find(([, x]) => x.login === login) ?? [null, NOBODY];
-    const good = crypto.timingSafeEqual(await slow(text, own.salt), Buffer.from(own.hash, 'hex'));
-    if (!userId || !good) throw new UserError('That login or password is not right.', 'wrong_password');
-    this.wrong.delete(login);
-    this.wrong.set('*', this.recent('*').filter((x) => x !== at));
-    return userId;
+    return Object.entries(this.file.data).find(([, x]) => x.login === login)?.[0] ?? null;
   }
-  async change(userId, next) {
-    const own = this.get(userId);
-    if (!own) throw new UserError('You have no password yet.', 'gone');
-    const text = String(next ?? '');
-    if (text.length < 12) throw new UserError('Use at least 12 characters.', 'short_password');
-    if (text.length > 128) throw new UserError('That password is too long.', 'long_password');
-    if (text.toLowerCase().includes(own.login.split('@')[0]) || new Set(text).size < 5) throw new UserError('That password is too easy to guess.', 'weak_password');
-    if (crypto.timingSafeEqual(await slow(text, own.salt), Buffer.from(own.hash, 'hex'))) throw new UserError('Choose a password that differs from the old one.', 'same_password');
-    await this.store(userId, own.login, text);
+  // Starts a sign-in. `ask` goes to the browser and `code` to the person: both are needed, so nobody can use up someone else's code.
+  // An unknown name gets the same answer, without a code.
+  begin(name, allowed = () => true) {
+    const now = Date.now(); const found = this.find(name); const userId = found && allowed(found) ? found : null;
+    for (const [key, x] of this.codes) if (x.until <= now) this.codes.delete(key);
+    const ask = crypto.randomBytes(24).toString('hex');
+    const recent = (this.asked.get(userId) ?? []).filter((at) => at > now - ASK_TIME);
+    const late = userId && recent.length >= ASKS;
+    if (userId && !late) this.asked.set(userId, [...recent, now]);
+    if (this.codes.size >= MAX_OPEN) { const old = [...this.codes].find(([, x]) => !x.userId); if (old) this.codes.delete(old[0]); }
+    const entry = { userId: late ? null : userId, code: String(crypto.randomInt(100_000_000)).padStart(8, '0'), at: now, until: now + CODE_TIME, tries: 0 };
+    this.codes.set(hash(ask), entry);
+    return { ask, userId: entry.userId, code: entry.userId && entry.code };
   }
+  // Returns who signed in. The code is gone after that, and after too many wrong ones.
+  finish(ask, code) {
+    const key = hash(ask); const x = this.codes.get(key);
+    if (!x || x.until <= Date.now()) { this.codes.delete(key); throw new UserError('That code is over. Ask for a new one.', 'code_over'); }
+    if (!x.userId || !same(x.code, String(code ?? '').replace(/[\s-]/g, ''))) {
+      x.tries += 1;
+      if (x.tries >= TRIES) { this.codes.delete(key); throw new UserError('That code is over. Ask for a new one.', 'code_over'); }
+      throw new UserError('That code is not right.', 'wrong_otp');
+    }
+    this.forget(x.userId);
+    return x.userId;
+  }
+  // For the person who runs Haki, when a code doesn't arrive.
+  waiting() { return [...this.codes.values()].filter((x) => x.userId && x.until > Date.now()).map(({ userId, code, until, told }) => ({ userId, code, until, told: told ?? null })); }
+  told(ask, arrived) { const x = this.codes.get(hash(ask)); if (x) x.told = arrived; }
 }

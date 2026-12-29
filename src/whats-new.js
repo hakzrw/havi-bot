@@ -7,15 +7,15 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.23.0',
-  title: 'Slim fit 📱',
-  intro: 'Haki went on a diet, so it sits better on small phones.',
-  items: ['📱 Nothing sticks out of the screen anymore', '📊 Charts you can read at a glance, names and all'],
+  version: '3.24.0',
+  title: 'Haki remembers you 👋',
+  intro: 'Come back whenever you like. The door knows your face.',
+  items: ['🛋️ Stay signed in, as long as you drop by now and then', '📱 See where you are signed in, and close any door from afar', '🔄 A refresh button, for the impatient'],
   // The same in French.
-  fr: { title: 'Taille mince 📱', intro: "Haki s'est mis au régime, et tient mieux sur les petits téléphones.", items: ['📱 Plus rien ne dépasse de l\'écran', '📊 Des graphiques lisibles en un coup d\'œil, noms compris'],
-    owner: ['📞 Des appels et des appels vidéo dans la discussion d\'équipe, à deux ou jusqu\'à six', '🎙️ Des messages vocaux : touche le micro, parle, envoie', '🖥️ Le partage d\'écran pendant un appel'] },
+  fr: { title: 'Haki se souvient de toi 👋', intro: 'Reviens quand tu veux. La porte te reconnaît.', items: ['🛋️ Plus besoin de te reconnecter, si tu passes de temps en temps', '📱 Vois où ton compte est ouvert, et ferme une porte à distance', '🔄 Un bouton pour actualiser, pour les impatients'],
+    owner: ['🔑 Ton équipe se connecte avec un code à usage unique. Fini les mots de passe', '👀 Un code n\'arrive pas ? Tu le trouves sous Équipe', '🎟️ Les tickets ne viennent plus à toi tout seuls'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['📞 Phone and video calls in the team chat, for two or up to six people', '🎙️ Voice messages: tap the microphone, talk, send', '🖥️ Screen sharing during a call'],
+  owner: ['🔑 Your team signs in with a code that works once. No more passwords', '👀 A code doesn\'t arrive? You find it under Team', '🎟️ Tickets no longer come to you by themselves'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };
