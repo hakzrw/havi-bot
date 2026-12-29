@@ -5,6 +5,7 @@ import {
 import { ACTIONS, clearMessages, moderate } from './moderation.js';
 import { suggestEmojis } from './emojis.js';
 import { formatName, parseName, placeOf, planNames, UserError, usesEmoji, withNew } from './names.js';
+import { featuresMessage } from './whats-new.js';
 
 export const TYPES = { text: ChannelType.GuildText, voice: ChannelType.GuildVoice, announcement: ChannelType.GuildAnnouncement, forum: ChannelType.GuildForum, stage: ChannelType.GuildStageVoice };
 const VOICE = new Set([ChannelType.GuildVoice, ChannelType.GuildStageVoice]);
@@ -279,6 +280,11 @@ export async function handle(i, store, ctx = {}) {
   const isAnnounce = i.isModalSubmit() && i.customId.startsWith('announce:');
   if (!i.isChatInputCommand() && !isAnnounce) return;
   try {
+    if (i.isChatInputCommand() && i.commandName === 'new') {
+      const manages = i.memberPermissions?.has(P.Administrator);
+      await i.reply({ ...featuresMessage({ avatar: i.client.user.displayAvatarURL?.({ size: 64 }), url: manages ? ctx.publicUrl : null }), flags: MessageFlags.Ephemeral });
+      return;
+    }
     const needed = isAnnounce ? P.ManageGuild : permissionFor(i.commandName);
     if (!i.inCachedGuild() || !i.memberPermissions.has(needed)) throw new UserError("You don't have permission to use that command.");
     if (i.isChatInputCommand() && i.commandName === 'announce') {

@@ -17,7 +17,7 @@ export function fakeClient() {
   let next = 100;
   const client = { ws: { ping: 42 }, user: { id: '1', username: 'Havi', displayAvatarURL: () => '/icon.svg' }, guilds: { cache: new Collection() } };
   const guild = {
-    id: '10', name: "Hakz's Haven", memberCount: 14, features: ['COMMUNITY'], iconURL: () => null, client, sent: [], fetchOwner: async () => ({ displayName: 'hakz' }),
+    id: '10', name: "Hakz's Haven", memberCount: 14, features: ['COMMUNITY'], iconURL: () => null, client, sent: [], fetchOwner: async () => ({ displayName: 'hakz', roles: { add: async (r) => { guild.ownerRole = r.name; } } }),
     members: { me: { id: '1', permissions: new PermissionsBitField(Object.values(P)) } },
     channels: { cache: new Collection() }, roles: { cache: new Collection() },
     verificationLevel: 0, explicitContentFilter: 0, maximumBitrate: 96_000, paused: false,
@@ -27,13 +27,15 @@ export function fakeClient() {
   const addRole = ({ name, permissions = [], colors, ...rest }, id = String(next++), position = 1) => {
     const role = {
       id, name, position, managed: false, editable: true, hoist: false, mentionable: false, ...rest, hexColor: colors?.primaryColor || '#000000', permissions: new PermissionsBitField(permissions),
-      edit: async (d) => Object.assign(role, d, { permissions: new PermissionsBitField(d.permissions) }), setPermissions: async (p) => { role.permissions = new PermissionsBitField(p); }, delete: async () => guild.roles.cache.delete(id),
+      edit: async (d) => Object.assign(role, d, d.colors ? { hexColor: d.colors.primaryColor || '#000000' } : {}, { permissions: new PermissionsBitField(d.permissions ?? role.permissions) }), setPermissions: async (p) => { role.permissions = new PermissionsBitField(p); }, delete: async () => guild.roles.cache.delete(id),
     };
     guild.roles.cache.set(id, role);
     return role;
   };
   guild.addRole = addRole;
   guild.roles.create = async (d) => addRole(d);
+  guild.roles.setPositions = async (list) => { for (const { role, position } of list) guild.roles.cache.get(role).position = position; };
+  guild.channels.setPositions = async (list) => { for (const { channel, position } of list) guild.channels.cache.get(channel).rawPosition = position; };
   guild.roles.everyone = addRole({ name: '@everyone' }, '10', 0);
   guild.channels.create = async ({ name, type, parent, topic, permissionOverwrites, ...rest }) => {
     const id = String(next++);
@@ -53,7 +55,7 @@ export function fakeClient() {
         },
       },
       lockPermissions: async () => { channel.permissionOverwrites.cache = fill(copy()); },
-      edit: async ({ parent: p, ...rest }) => { Object.assign(channel, rest); if (p !== undefined) channel.parentId = p; },
+      edit: async ({ parent: p, permissionOverwrites: list, ...rest }) => { Object.assign(channel, rest); if (list) channel.permissionOverwrites.cache = fill(list); if (p !== undefined) channel.parentId = p; },
       delete: async () => guild.channels.cache.delete(id),
       send: async (m) => { guild.sent.push([channel.name, m]); return { url: 'https://discord.com/x' }; },
     };

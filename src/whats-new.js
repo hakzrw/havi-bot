@@ -2,16 +2,27 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.3.0',
-  title: 'A new look for your dashboard',
-  intro: 'The dashboard has been redesigned around a radar that shows your whole server at a glance.',
+  version: '3.4.0',
+  title: 'Backups, role groups and a fresh start',
+  intro: 'Havi now remembers how your server looked, and setting who can use a channel takes one click.',
   items: [
-    ['📡 Radar', 'Every channel is a dot on the Home page, grouped by category. Click one to see its status. Yellow closes by itself, orange is locked.'],
-    ['🗂️ Channels', 'Full channel names with their symbols, a filter box, and a Lock button on every text channel.'],
-    ['🌗 Dark and light', 'The dashboard is now dark by default. The button next to the search box switches to light.'],
-    ['📬 Update messages', 'You are reading the new ones. Write `news` to me to see the latest again.'],
+    ['💾 Backups', 'Havi saves your channels, roles and permissions after every change. Open **Backups** in the dashboard to restore one or download it.'],
+    ['👥 Role groups', 'Pick Staff, Event team, Moderators and so on, and all their roles are selected at once. **Roles** can add default roles for every group, including one with your own name.'],
+    ['🧹 Start over', 'Delete every channel and rebuild from a setup, in **Backups**. Only the owner can do it, and Havi makes a backup first.'],
+    ['🆕 The /new command', 'Shows what Havi can do and the latest changes.'],
   ],
 };
+// Everything Havi does, for /new.
+const FEATURES = [
+  ['🏗️ Build', 'Ready-made setups, channels, categories, name styles and suggested emojis'],
+  ['👥 Roles and access', 'Roles, role groups and permissions for each channel'],
+  ['⏳ Temporary channels', 'Channels that lock or delete themselves at the time you choose'],
+  ['🛡️ Protection', 'Stops raids, new accounts and unwanted bots, and filters bad messages'],
+  ['🔨 Moderation', 'Warn, time out, kick, ban and clear, with a history'],
+  ['💾 Backups', 'Automatic after every change, and ready to restore'],
+  ['📢 Announcements', 'Write, preview and post, with or without a ping'],
+  ['💬 Direct messages', 'Write `help` to Havi to manage your server from your DMs'],
+];
 const PICTURE = 'https://raw.githubusercontent.com/hakzrw/havi-bot/main/docs/home.png';
 const heading = () => `What's new in Havi ${NEWS.version.replace(/\.0$/, '')}`;
 
@@ -24,6 +35,14 @@ export function newsMessage({ avatar = null, url = null } = {}) {
     .setImage(PICTURE).setFooter({ text: `Version ${NEWS.version} · Installed automatically` });
   const row = url && new ActionRowBuilder().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Open the dashboard').setURL(url));
   return { embeds: [embed], components: row ? [row] : [] };
+}
+
+// The answer to /new: the latest changes first, then everything Havi can do.
+export function featuresMessage({ avatar = null, url = null } = {}) {
+  const { embeds: [news], components } = newsMessage({ avatar, url });
+  news.setImage(null).setFooter(null);
+  const all = new EmbedBuilder().setColor(0x7c4dff).setTitle('Everything Havi can do').addFields(FEATURES.map(([name, value]) => ({ name, value, inline: true }))).setFooter({ text: `Version ${NEWS.version}` });
+  return { embeds: [news, all], components };
 }
 
 // Without storage, Havi can't remember what it already sent, so it looks at its own earlier messages.

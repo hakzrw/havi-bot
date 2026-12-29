@@ -11,6 +11,8 @@
 - **Salons :** créer, modifier et supprimer des salons textuels, vocaux, d'annonces, de forum et de conférence, et des catégories.
 - **Accès :** choisir qui voit et utilise chaque salon avec des mots simples, ou régler chaque permission pour chaque rôle.
 - **Rôles :** créer, modifier, donner et retirer des rôles, à partir de membre, modérateur ou admin.
+- **Groupes de rôles :** range tes rôles dans des groupes comme staff, équipe événements ou modérateurs, et donne accès à un salon à tout un groupe d'un coup. Havi peut ajouter des rôles par défaut pour chaque groupe.
+- **Sauvegardes :** Havi enregistre les salons, les rôles et les permissions après chaque changement. Restaure ou télécharge n'importe laquelle, ou supprime tous les salons et repars de zéro. Les messages n'en font pas partie.
 - **Protection :** suspendre les invitations pendant un raid, écarter les comptes trop récents, expulser les bots que le propriétaire n'a pas ajoutés, ou tout activer d'un seul bouton.
 - **Salons temporaires :** créer un salon, ou transformer un salon existant, pour qu'il se verrouille ou se supprime tout seul au moment choisi.
 - **Annonces :** écrire un message, voir l'aperçu et le publier, avec ou sans notification.
@@ -43,7 +45,7 @@ Tout se passe dans le navigateur. Ces étapes utilisent [Railway](https://railwa
 2. **Crée le bot.** Ouvre le [portail développeur Discord](https://discord.com/developers/applications), appuie sur **New Application** et donne-lui un nom. Sur la page **Bot**, appuie sur **Reset Token** et copie le jeton (token). C'est comme un mot de passe : ne le publie jamais et ne le mets jamais dans un dépôt.
 3. **Déploie.** Connecte-toi à Railway avec GitHub et crée un **nouveau projet** à partir de ta copie du dépôt. Le premier démarrage échoue, car il manque encore le jeton.
 4. **Ajoute le jeton.** Dans le service, ouvre **Variables** et ajoute `DISCORD_TOKEN` avec ton jeton.
-5. **Ajoute du stockage.** Fais un clic droit sur le fond du projet, crée un **volume**, relie-le au service et utilise le chemin `/data`. Sans lui, Havi oublie ses réglages, son historique et ses minuteurs à chaque mise à jour.
+5. **Ajoute du stockage.** Fais un clic droit sur le fond du projet, crée un **volume**, relie-le au service et utilise le chemin `/data`. Sans lui, Havi oublie ses réglages, son historique, ses sauvegardes et ses minuteurs à chaque mise à jour.
 6. **Obtiens une adresse.** Dans les **Settings** du service, sous **Networking**, appuie sur **Generate Domain**.
 7. **Invite Havi.** Déploie les changements, puis ouvre le lien d'invitation affiché dans les journaux de déploiement (deploy logs) du service. Accepte **Administrateur**, qui permet à Havi de voir les salons cachés.
 8. **Monte son rôle.** Dans Discord, ouvre **Paramètres du serveur, Rôles** et place le rôle de Havi au-dessus des membres qu'il doit modérer.
@@ -95,6 +97,7 @@ Havi écrit en premier au propriétaire du serveur, pour apparaître dans ses me
 
 | Commande | Ce qu'elle fait |
 | --- | --- |
+| `/new` | Montre à tout le monde ce que Havi sait faire et ses nouveautés |
 | `/dashboard` | Donne au propriétaire ou à un admin un lien privé vers le tableau de bord |
 | `/channel` | Salons : `create` (créer), `rename` (renommer), `topic` (sujet), `move` (déplacer), `lock` (verrouiller), `unlock` (déverrouiller), `delete` (supprimer) |
 | `/temp` | `create` crée un salon temporaire, `convert` transforme un salon existant, `keep` annule le minuteur |
@@ -104,7 +107,7 @@ Havi écrit en premier au propriétaire du serveur, pour apparaître dans ses me
 | `/clear` | Efface jusqu'à 100 messages récents, sauf les messages épinglés |
 | `/cases` | Montre l'historique de modération d'un membre |
 
-Chaque commande demande la permission Discord correspondante.
+Tout le monde peut utiliser `/new`. Les autres commandes demandent la permission Discord correspondante.
 
 ### Assistant IA
 
@@ -113,7 +116,7 @@ La personne qui fait tourner Havi peut ajouter une clé API Anthropic dans le ta
 ## Bon à savoir
 
 - Les noms de salons ressemblent à `🎬・soirée-film`. Chaque serveur peut choisir un autre style, ou écrire son propre format, sous **Modèles prêts**. Dans les styles reliés, le symbole suit la place du salon dans sa catégorie : `╭・📜・règles`, `├・💬・général`, `╰・🎵・musique`. Havi propose un emoji d'après le nom, et te montre les nouveaux noms avant de renommer un salon existant. Le premier serveur de la personne qui fait tourner Havi commence avec `├・🎬・soirée-film`.
-- Pour chaque serveur, Havi garde ses réglages, les minuteurs des salons et l'historique de modération. Il efface les réglages et l'historique quand on le retire du serveur.
+- Pour chaque serveur, Havi garde ses réglages, les minuteurs des salons, les sauvegardes et l'historique de modération. Il efface les réglages, les sauvegardes et l'historique quand on le retire du serveur.
 - Les salons temporaires se verrouillent par défaut, ce qui garde leurs messages. Les salons vocaux ne peuvent être que supprimés. Si Havi est éteint au moment prévu, il les ferme à son prochain démarrage.
 - Les salons d'annonces, de forum et de conférence demandent le mode Communauté, dans les paramètres du serveur.
 - Discord n'autorise que quelques changements de nom ou de sujet par salon toutes les 10 minutes.

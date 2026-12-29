@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import { sectors, spots } from '../web/radar.js';
-import { lastMessages, NEWS, newsMessage } from '../src/whats-new.js';
+import { handle } from '../src/handlers.js';
+import { featuresMessage, lastMessages, NEWS, newsMessage } from '../src/whats-new.js';
 
 test('the news belongs to this version and fits in a Discord message', () => {
   assert.equal(NEWS.version, JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url))).version);
@@ -31,4 +32,12 @@ test('every channel gets its own place inside its category on the radar', () => 
     assert.equal(new Set(dots.map(String)).size, dots.length);
     for (const [x, y] of dots) assert.ok(Math.hypot(x - 50, y - 50) <= 36.01 && Math.hypot(x - 50, y - 50) >= 17.9);
   }
+});
+
+test('/new shows the news and every feature, to anyone', async () => {
+  const { embeds } = featuresMessage();
+  assert.ok(embeds.length === 2 && embeds.reduce((n, e) => n + JSON.stringify(e.toJSON()).length, 0) < 6000);
+  const replies = [];
+  await handle({ commandName: 'new', isModalSubmit: () => false, isChatInputCommand: () => true, memberPermissions: { has: () => false }, client: { user: {} }, reply: async (m) => replies.push(m) }, null, { publicUrl: 'https://havi.example' });
+  assert.deepEqual([replies[0].embeds.length, replies[0].components.length], [2, 0]);
 });

@@ -9,6 +9,7 @@ import { ChannelType, PermissionFlagsBits as P, RateLimitError } from 'discord.j
 import { actions, TYPE_NAMES } from './actions.js';
 import { checkKey } from './assistant.js';
 import { describeRoles, readAccess, readPerms, VOICE } from './build.js';
+import { ownerName, readGroups } from './groups.js';
 import { styleOf } from './handlers.js';
 import { getAutomod } from './moderation.js';
 import { parseName, UserError } from './names.js';
@@ -72,7 +73,7 @@ function describe(channel, store, style) {
 const PUBLIC_FILES = new Set(['/login', '/login.js', '/style.css', '/fonts.css', '/icon.svg']);
 
 // Full details of one server only; the others are just names to switch to.
-function describeGuild(guild, by, { store, settings }, invite) {
+function describeGuild(guild, by, { store, settings, backups }, invite, ownerIs) {
   const all = [...guild.channels.cache.values()].filter((c) => c.type === ChannelType.GuildCategory || TYPE_NAMES[c.type]);
   const voice = (c) => (VOICE.has(c.type) ? 1 : 0);
   all.sort((a, b) => voice(a) - voice(b) || a.rawPosition - b.rawPosition || (BigInt(a.id) < BigInt(b.id) ? -1 : 1));
@@ -80,7 +81,8 @@ function describeGuild(guild, by, { store, settings }, invite) {
     members: guild.memberCount,
     access: invite(guild.id),
     logChannelId: settings.data[guild.id]?.logChannelId ?? null,
-    owner: by.name,
+    owner: by.name, isOwner: by.id === guild.ownerId, ownerName: ownerIs, groups: readGroups(guild, settings, ownerIs),
+    backups: backups?.list(guild.id) ?? [], job: backups?.job(guild.id) ?? null,
     needed: NEEDED.length,
     community: guild.features.includes('COMMUNITY'),
     missing: NEEDED.filter((name) => !guild.members.me.permissions.has(P[name])),
@@ -105,12 +107,12 @@ function explain(error) {
   return [500, { code: 'unknown' }];
 }
 
-async function readBody(req) {
+async function readBody(req, max = 65_536) {
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 65_536) throw new UserError('That is too long.', 'long_text');
+    if (size > max) throw new UserError('That is too long.', 'long_text');
     chunks.push(chunk);
   }
   try {
@@ -192,11 +194,12 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const list = online ? await managers.guilds(userId) : [...client.guilds.cache.values()].filter(local);
         const chosen = list.find((g) => g.id === url.searchParams.get('guild')) ?? list[0];
         const by = chosen && await manager(chosen, userId);
+        const ownerIs = by ? await ownerName(chosen) : null;
         return json(200, {
           assistant: ctx.assistant.ready, operator: operator(userId), joins: ctx.seesJoins === true,
           bot: { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 64, extension: 'png' }) },
           invite: invite(), ping: client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
-          guilds: list.map((g) => ({ id: g.id, name: g.name, icon: g.iconURL({ size: 64, extension: 'png' }), ...(by && g === chosen ? describeGuild(g, by, ctx, invite) : {}) })),
+          guilds: list.map((g) => ({ id: g.id, name: g.name, icon: g.iconURL({ size: 64, extension: 'png' }), ...(by && g === chosen ? describeGuild(g, by, ctx, invite, ownerIs) : {}) })),
           selected: by ? chosen.id : null, version: updates.version, updates: updates.on, online, keepsData, zone: settings.data._zones?.[userId ?? 'local'] ?? null,
         });
       }
@@ -207,6 +210,13 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const cases = ctx.cases.data.filter((c) => c.guildId === guild.id).slice(-100).reverse();
         const automod = await getAutomod(guild).catch((error) => (explain(error)[1].code === 'bot_permission' ? null : Promise.reject(error)));
         return json(200, { cases, automod });
+      }
+      const download = req.method === 'GET' && url.pathname.match(/^\/api\/guilds\/(\d+)\/backups\/([0-9a-f]{16})$/);
+      if (download) {
+        const guild = client.guilds.cache.get(download[1]);
+        if (!guild || !await manager(guild, userId)) return json(404, { code: 'gone' });
+        const { data, at } = ctx.backups.get(guild.id, download[2]);
+        return send(200, JSON.stringify(data), { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="havi-backup-${new Date(at).toISOString().slice(0, 16).replace(/[T:]/g, '-')}.json"` });
       }
       if (req.method === 'POST' && url.pathname === '/api/zone') {
         if (!ours) return send(403, 'Forbidden');
@@ -243,7 +253,8 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const guild = client.guilds.cache.get(match[1]);
         const by = guild && await manager(guild, userId);
         if (!by) return json(404, { code: 'gone' });
-        const result = await actions[match[2]](guild, await readBody(req), { ...ctx, by });
+        const result = await actions[match[2]](guild, await readBody(req, match[2] === 'backupadd' ? 3_000_000 : undefined), { ...ctx, by });
+        ctx.backups?.touch(guild);
         return json(200, { ok: true, ...result });
       }
       return send(404, 'Not found');

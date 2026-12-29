@@ -11,6 +11,8 @@
 - **Channels:** create, edit and delete text, voice, announcement, forum and stage channels, and categories.
 - **Access:** choose who can see and use each channel in plain words, or set every permission for each role.
 - **Roles:** create, edit, give and take away roles, starting from member, moderator or admin.
+- **Role groups:** keep your roles in groups such as staff, event team or moderators, and give a whole group access to a channel at once. Havi can add default roles for every group.
+- **Backups:** Havi saves channels, roles and permissions after every change. Restore or download any of them, or delete every channel and start again. Messages are not part of a backup.
 - **Protection:** pause invites during a raid, keep out accounts that are too new, remove bots the owner didn't add, or turn it all on with one button.
 - **Temporary channels:** make a new channel, or turn an existing one, into one that locks or deletes itself at the time you choose.
 - **Announcements:** write a message, see a preview, and post it with or without a ping.
@@ -43,7 +45,7 @@ Everything happens in the browser. These steps use [Railway](https://railway.com
 2. **Create the bot.** Open the [Discord Developer Portal](https://discord.com/developers/applications), press **New Application** and give it a name. On the **Bot** page, press **Reset Token** and copy the token. It works like a password: never post it, and never put it in a repository.
 3. **Deploy.** Sign in to Railway with GitHub and make a **new project** from your copy of the repository. The first start fails, because the token is still missing.
 4. **Add the token.** In the service, open **Variables** and add `DISCORD_TOKEN` with your token.
-5. **Add storage.** Right-click the project canvas, create a **volume**, connect it to the service and use the mount path `/data`. Without it, Havi forgets its settings, history and timers at each update.
+5. **Add storage.** Right-click the project canvas, create a **volume**, connect it to the service and use the mount path `/data`. Without it, Havi forgets its settings, history, backups and timers at each update.
 6. **Get an address.** In the service **Settings**, under **Networking**, press **Generate Domain**.
 7. **Invite Havi.** Deploy the changes, then open the invite link in the service's deploy logs. Approve **Administrator**, which lets Havi see hidden channels.
 8. **Raise its role.** In Discord, open **Server Settings, Roles** and drag Havi's role above the members it should moderate.
@@ -95,6 +97,7 @@ Havi writes to the server owner first, so it shows up in their messages. It obey
 
 | Command | What it does |
 | --- | --- |
+| `/new` | Shows everyone what Havi can do and what's new |
 | `/dashboard` | Gives the owner or an admin a private link to the dashboard |
 | `/channel` | `create`, `rename`, `topic`, `move`, `lock`, `unlock`, `delete` |
 | `/temp` | `create` a temporary channel, `convert` an existing one, or `keep` one open |
@@ -104,7 +107,7 @@ Havi writes to the server owner first, so it shows up in their messages. It obey
 | `/clear` | Deletes up to 100 recent messages, except pinned ones |
 | `/cases` | Shows the moderation history of a member |
 
-Each command needs the matching Discord permission.
+Everyone can use `/new`. The other commands need the matching Discord permission.
 
 ### AI helper
 
@@ -113,7 +116,7 @@ The person who runs Havi can add an Anthropic API key in the dashboard, under **
 ## Good to know
 
 - Channel names look like `🎬・movie-night`. Each server can choose another style, or write its own format, under **Ready-made setups**. In connected styles, the symbol follows the channel's place in its category: `╭・📜・rules`, `├・💬・general`, `╰・🎵・music`. Havi suggests an emoji from the name, and shows you the new names before it renames a channel you already have. The first server of the person who runs Havi starts with `├・🎬・movie-night`.
-- For each server, Havi keeps its settings, channel timers and moderation history. It deletes the settings and history when it is removed from the server.
+- For each server, Havi keeps its settings, channel timers, backups and moderation history. It deletes the settings, backups and history when it is removed from the server.
 - Temporary channels lock by default, which keeps their messages. Voice channels can only be deleted. If Havi is off when the time comes, it closes them when it next starts.
 - Announcement, forum and stage channels need Community, in your server settings.
 - Discord allows only a couple of name or topic changes per channel every 10 minutes.

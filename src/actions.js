@@ -1,9 +1,12 @@
 // Everything the dashboard and the DMs can do. Both use these same functions.
 import { ChannelType } from 'discord.js';
-import { applyTemplate, deleteCategory, deleteRole, editCategory, giveRole, saveRole, setAccess, setChannelPerms, VOICE } from './build.js';
+import { checkFile, preview, rebuild, restore } from './backups.js';
+import { applyTemplate, deleteCategory, deleteRole, editCategory, findRoles, giveRole, planAccess, saveRole, setAccess, setChannelPerms, VOICE } from './build.js';
+import { defaultRoles, saveGroup } from './groups.js';
 import { announcement, applyNames, createChannel, layout, lockChannel, makeTemporary, placeForNew, startTimer, styleOf, TYPES, unlockChannel } from './handlers.js';
 import { clearMessages, findMembers, moderate, setAutomod, setLogChannel } from './moderation.js';
 import { checkStyle, formatName, parseName, placeOf, UserError } from './names.js';
+import { TEMPLATES } from './templates.js';
 import { secure, setGuard, setLevel, setPause } from './protect.js';
 
 export const TYPE_NAMES = Object.fromEntries(Object.entries(TYPES).map(([k, v]) => [v, k]));
@@ -44,16 +47,20 @@ function extras(guild, type, body) {
   return out;
 }
 
+const ownerOnly = (guild, by) => { if (by.id !== guild.ownerId) throw new UserError('Only the owner of the server can do that.', 'only_owner'); };
+
 export const actions = {
   async create(guild, body, { store, settings }) {
     const { expiresAt } = body;
     const type = expiresAt ? 'text' : body.type;
     if (!Object.hasOwn(TYPES, type)) throw new UserError('Unknown channel type.');
     if (expiresAt) checkTime(expiresAt);
+    const roles = body.private === true && body.roleIds?.length ? findRoles(guild, body.roleIds) : [];
     const channel = await createChannel(guild, {
       emoji: text(body.emoji, 50), name: text(body.name, 100), topic: text(body.topic, 1024).trim(),
       category: findCategory(guild, body.categoryId), isPrivate: body.private === true, type: TYPES[type], reason: REASON, style: styleOf(guild, settings), extra: extras(guild, TYPES[type], body),
     });
+    if (roles.length) await channel.permissionOverwrites.set(planAccess(channel, 'private', roles), REASON);
     if (expiresAt) await startTimer(channel, store, expiresAt, body.ending === 'delete' ? 'delete' : 'lock');
     if (body.renames) await applyNames(guild, styleOf(guild, settings), body.renames, REASON);
     return { channelId: channel.id, name: channel.name };
@@ -132,6 +139,32 @@ export const actions = {
   async style(guild, body, { settings }) {
     settings.data[guild.id] = { ...settings.data[guild.id], style: checkStyle(body.style) };
     settings.save();
+  },
+  async groups(guild, body, ctx) { saveGroup(guild, body, ctx); },
+  defaultroles: (guild, body, ctx) => defaultRoles(guild, body, ctx),
+  async backup(guild, body, { backups, by }) { backups.add(guild, 'hand', by.name); },
+  async backupdelete(guild, body, { backups }) { backups.remove(guild.id, body.id); },
+  async backupadd(guild, body, { backups, by }) { return { id: backups.add(guild, 'file', by.name, checkFile(body.file)).id }; },
+  async backupplan(guild, body, { backups }) { return preview(guild, backups.get(guild.id, body.id).data); },
+  // Both of these change the whole server, so only its owner can start them. They go on after the answer.
+  async restore(guild, body, ctx) {
+    ownerOnly(guild, ctx.by);
+    const { data } = ctx.backups.get(guild.id, body.id);
+    ctx.backups.start(guild, 'restore', async (job) => { ctx.backups.add(guild, 'before', ctx.by.name); return restore(guild, data, ctx, ctx.by, job); });
+  },
+  async rebuild(guild, body, ctx) {
+    ownerOnly(guild, ctx.by);
+    if (body.template !== 'empty' && !Object.hasOwn(TEMPLATES, String(body.template))) throw new UserError('Unknown setup.');
+    if (body.confirm !== guild.name) throw new UserError('Type the name of the server to confirm.', 'confirm_name');
+    if (ctx.backups.running(guild.id)) throw new UserError('I am already working on this server.', 'busy');
+    const entry = ctx.backups.add(guild, 'before', ctx.by.name);
+    const sent = await guild.client.users.send(ctx.by.id, {
+      content: `You asked me to delete every channel in **${guild.name}** and rebuild it. This file is a backup from just before. To undo the rebuild, open **Backups** in the dashboard and restore it. Messages can't be brought back.`,
+      files: [{ attachment: Buffer.from(JSON.stringify(entry.data)), name: `havi-backup-${new Date().toISOString().slice(0, 10)}.json` }],
+    }).then(() => true, (e) => { console.error('Could not send the backup:', e.message); return false; });
+    // Without storage the file is the only copy that survives an update.
+    if (!sent && ctx.keepsData === false) throw new UserError("I couldn't send you the backup by direct message, so I didn't delete anything.", 'no_copy');
+    ctx.backups.start(guild, 'rebuild', (job) => rebuild(guild, body, ctx, ctx.by, job));
   },
   async guard(guild, body, ctx) { setGuard(guild, body, ctx); },
   level: (guild, body, { by }) => setLevel(guild, body, by),

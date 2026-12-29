@@ -23,6 +23,8 @@ const base = (name, description, permission) => new SlashCommandBuilder()
   .setContexts(InteractionContextType.Guild);
 
 export const commands = [
+  // Everyone may use this one.
+  new SlashCommandBuilder().setName('new').setDescription("See what Havi can do and what's new").setContexts(InteractionContextType.Guild),
   base('dashboard', 'Get a private link to set up and manage this server', P.Administrator),
 
   base('channel', 'Create and manage channels', P.ManageChannels)

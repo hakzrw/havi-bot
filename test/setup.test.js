@@ -92,7 +92,7 @@ test('access is simple to set, and keeps unrelated permissions', async () => {
   const vip = guild.addRole({ name: 'VIP' }); const other = guild.addRole({ name: 'Other' });
   await run('create', { name: 'a', emoji: '🎬', type: 'text' });
   const c = guild.channels.cache.first();
-  await run('perms', { channelId: c.id, roleId: other.id, changes: { AttachFiles: false, ViewChannel: true } });
+  await run('perms', { channelId: c.id, roleIds: [other.id], changes: { AttachFiles: false, ViewChannel: true } });
   await run('access', { channelId: c.id, mode: 'private', roleIds: [vip.id] });
   assert.deepEqual(readAccess(c), { mode: 'private', roleIds: [vip.id] });
   assert.ok(c.permissionOverwrites.cache.get('1').allow.has(P.ViewChannel));
@@ -103,7 +103,7 @@ test('access is simple to set, and keeps unrelated permissions', async () => {
   assert.ok(!c.permissionOverwrites.cache.get(guild.id).deny.has(P.ViewChannel));
   await run('access', { channelId: c.id, mode: 'open' });
   assert.equal(readAccess(c).mode, 'open');
-  await assert.rejects(run('perms', { channelId: c.id, roleId: vip.id, changes: { Administrator: true } }), /Unknown permission/);
+  await assert.rejects(run('perms', { channelId: c.id, roleIds: [vip.id], changes: { Administrator: true } }), /Unknown permission/);
   await assert.rejects(run('access', { channelId: c.id, mode: 'private', roleIds: ['999'] }), /no longer exists/);
 });
 

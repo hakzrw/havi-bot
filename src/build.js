@@ -1,5 +1,6 @@
 // Channel access, detailed permissions, roles and ready-made setups.
 import { ChannelType, OverwriteType, PermissionFlagsBits as P, PermissionsBitField } from 'discord.js';
+import { planPerms } from './groups.js';
 import { createChannel, layout, TYPES } from './handlers.js';
 import { parseName, placeOf, UserError, withNew } from './names.js';
 import { CHANNEL_PERMS, pick, PRESETS, ROLE_PERMS, TEMPLATES } from './templates.js';
@@ -40,7 +41,7 @@ function findAny(guild, id) {
   if (!channel?.permissionOverwrites) throw new UserError('That channel no longer exists.', 'gone');
   return channel;
 }
-function findRoles(guild, ids) {
+export function findRoles(guild, ids) {
   if (!Array.isArray(ids) || ids.length > 50) throw new UserError('Pick roles from the list.');
   for (const id of ids) if (!guild.roles.cache.has(String(id)) || id === guild.id) throw new UserError('That role no longer exists.', 'gone');
   return ids.map(String);
@@ -60,15 +61,17 @@ export async function setAccess(guild, { channelId, mode, roleIds = [] }, by) {
   await withFollowers(channel, () => channel.permissionOverwrites.set(planAccess(channel, mode, roles), `Access changed by ${by.name}`));
 }
 
-export async function setChannelPerms(guild, { channelId, roleId, changes }, by) {
+// For one role, or for all roles of a group at once.
+export async function setChannelPerms(guild, { channelId, roleIds, changes }, by) {
   const channel = findAny(guild, channelId);
-  if (!guild.roles.cache.has(String(roleId))) throw new UserError('That role no longer exists.', 'gone');
+  if (!Array.isArray(roleIds) || !roleIds.length || roleIds.length > 50) throw new UserError('Pick roles from the list.');
+  for (const id of roleIds) if (!guild.roles.cache.has(String(id))) throw new UserError('That role no longer exists.', 'gone');
   const options = {};
   for (const [name, value] of Object.entries(changes ?? {})) {
     if (!CHANNEL_PERMS.includes(name) || ![true, false, null].includes(value)) throw new UserError('Unknown permission.');
     options[name] = value;
   }
-  if (Object.keys(options).length) await withFollowers(channel, () => channel.permissionOverwrites.edit(String(roleId), options, { reason: `Permissions changed by ${by.name}`, type: OverwriteType.Role }));
+  if (Object.keys(options).length) await withFollowers(channel, () => channel.permissionOverwrites.set(planPerms(channel, roleIds.map(String), options), `Permissions changed by ${by.name}`));
 }
 
 export const readPerms = (channel) => Object.fromEntries([...channel.permissionOverwrites.cache.values()].filter((o) => o.type === OverwriteType.Role)

@@ -1,7 +1,7 @@
 import { suggestEmojis } from '/emojis.js';
 import { formatName, isJoined, placeOf, planNames, STYLES, UserError, usesEmoji, withNew } from '/names.js';
 import { radar } from '/radar.js';
-import { CHANNEL_PERMS, pick as word, PRESETS, ROLE_PERMS, TEMPLATES } from '/templates.js';
+import { CHANNEL_PERMS, GROUPS, pick as word, PRESETS, ROLE_PERMS, TEMPLATES } from '/templates.js';
 import { EN as EN2, FR as FR2 } from '/text.js';
 
 const EN = {
@@ -18,7 +18,7 @@ const EN = {
   channels: 'Channels', temp: 'Temporary', announce: 'Announce', members: 'members', newChannel: 'New channel', newCategory: 'New category',
   noCategory: 'Without a category', emptyCategory: 'No channels here yet.', edit: 'Edit', lock: 'Lock', unlock: 'Unlock', del: 'Delete', cancel: 'Cancel', save: 'Save', create: 'Create',
   locked: 'Locked', private: 'Private', voice: 'Voice', announcement: 'Announcement', text: 'Text', name: 'Name', emoji: 'Emoji', type: 'Type', category: 'Category', topic: 'Topic (optional)',
-  isPrivate: 'Private: only admins and the bot can see it', result: 'It will be named', editChannel: 'Edit channel', deleteTitle: 'Delete this channel?',
+  isPrivate: 'Private: only the people you choose can see it', result: 'It will be named', editChannel: 'Edit channel', deleteTitle: 'Delete this channel?',
   deleteText: 'Every message in it is erased too. This can\'t be undone.', newTemp: 'New temporary channel', tempEmpty: 'No channel has a timer right now.', tempHelp: 'These channels close by themselves. The bot has to be running when the time comes. If it is off, it closes them when it next starts.',
   until: 'Open until', ending: 'When the time is up', endLock: 'Lock it and keep the messages', endDelete: 'Delete it and its messages', keep: 'Remove timer', makeTemp: 'Make temporary', changeTimer: 'Change timer', useExisting: 'Use an existing channel', whichChannel: 'Channel', oldToo: 'Every message in this channel will be deleted at that time, including the old ones.', timerNote: 'Havi posts the closing time in the channel. You can cancel the timer until then.', willLock: 'Locks', willDelete: 'Deleted',
   postIn: 'Post in', message: 'Message', placeholder: '# Title\n\nYour message', notify: 'Notify', nobody: 'Nobody', everyone: '@everyone', here: '@here (online now)', post: 'Post', postPing: 'Post and notify', preview: 'Preview', noPost: 'The bot can\'t post in any text channel yet.',
@@ -42,7 +42,7 @@ const FR = {
   channels: 'Salons', temp: 'Temporaires', announce: 'Annonces', members: 'membres', newChannel: 'Nouveau salon', newCategory: 'Nouvelle catégorie',
   noCategory: 'Sans catégorie', emptyCategory: 'Aucun salon ici pour le moment.', edit: 'Modifier', lock: 'Verrouiller', unlock: 'Déverrouiller', del: 'Supprimer', cancel: 'Annuler', save: 'Enregistrer', create: 'Créer',
   locked: 'Verrouillé', private: 'Privé', voice: 'Vocal', announcement: 'Annonces', text: 'Texte', name: 'Nom', emoji: 'Emoji', type: 'Type', category: 'Catégorie', topic: 'Sujet (facultatif)',
-  isPrivate: 'Privé : seuls les admins et le bot le voient', result: 'Il s\'appellera', editChannel: 'Modifier le salon', deleteTitle: 'Supprimer ce salon ?',
+  isPrivate: 'Privé : seules les personnes choisies le voient', result: 'Il s\'appellera', editChannel: 'Modifier le salon', deleteTitle: 'Supprimer ce salon ?',
   deleteText: 'Tous ses messages seront effacés aussi. C\'est définitif.', newTemp: 'Nouveau salon temporaire', tempEmpty: 'Aucun salon n\'a de minuteur pour le moment.', tempHelp: 'Ces salons se ferment tout seuls. Le bot doit être allumé à ce moment-là. S\'il est éteint, il les ferme à son prochain démarrage.',
   until: 'Ouvert jusqu\'au', ending: 'À la fin', endLock: 'Le verrouiller et garder les messages', endDelete: 'Le supprimer avec ses messages', keep: 'Retirer le minuteur', makeTemp: 'Rendre temporaire', changeTimer: 'Changer le minuteur', useExisting: 'Utiliser un salon existant', whichChannel: 'Salon', oldToo: 'Tous les messages de ce salon seront supprimés à ce moment-là, même les anciens.', timerNote: 'Havi publie l\'heure de fermeture dans le salon. Tu peux annuler le minuteur jusque-là.', willLock: 'Verrouillage', willDelete: 'Suppression',
   postIn: 'Publier dans', message: 'Message', placeholder: '# Titre\n\nTon message', notify: 'Notifier', nobody: 'Personne', everyone: '@everyone', here: '@here (en ligne)', post: 'Publier', postPing: 'Publier et notifier', preview: 'Aperçu', noPost: 'Le bot ne peut encore écrire dans aucun salon textuel.',
@@ -77,7 +77,7 @@ function h(tag, props = {}, ...children) {
 }
 const ICONS = {
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', channels: 'M5 9h15M4 15h15M10 4L8 20M16 4l-2 16', temp: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', announce: 'M4 10v4h3l9 5V5l-9 5zM19 9a4 4 0 010 6',
-  search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5', plus: 'M12 5v14M5 12h14', setups: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', roles: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.500a3 3 0 010 5M18 14a6 6 0 013 5', guard: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4', moderation: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z', automod: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9l3 3-3 3-3-3z', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', dark: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z', light: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',
+  search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5', plus: 'M12 5v14M5 12h14', setups: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', roles: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.500a3 3 0 010 5M18 14a6 6 0 013 5', guard: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4', moderation: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z', backups: 'M4 12a8 8 0 108-8 8 8 0 00-6 2.700M4 4v4h4M12 8v4l3 2', automod: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9l3 3-3 3-3-3z', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', dark: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z', light: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',
 };
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -123,7 +123,7 @@ async function post(url, body) {
     throw new Error(data.code === 'rejected' ? `${base} ${data.message}` : base);
   }
   if (SAFETY.has(view)) await loadSafety();
-  if (!url.endsWith('/members')) await load();
+  if (!/\/(members|backupplan)$/.test(url)) await load();
   return data;
 }
 
@@ -233,6 +233,8 @@ function createDialog(temporary, categoryId) {
   const near = neighbours(() => planNames(withNew(layout(), item()), getStyle()));
   const topic = h('input', { id: 'f-topic', maxLength: 1024 });
   const hidden = h('input', { id: 'f-private', type: 'checkbox' });
+  const who = rolePicker([]); who.el.hidden = true;
+  hidden.onchange = () => { who.el.hidden = !hidden.checked; };
   const types = [['text', t('text')], ['voice', t('voice')]];
   if (guild().community) types.push(['announcement', t('announcement')], ['forum', t('forum')], ['stage', t('stage')]);
   const type = select('f-type', types, 'text');
@@ -248,13 +250,13 @@ function createDialog(temporary, categoryId) {
     temporary ? h('div', { className: 'two' }, field(t('until'), until), field(t('ending'), ending)) : null,
     h('div', { className: 'two' }, temporary ? null : field(t('type'), type), field(t('category'), category), temporary ? topicField : null),
     temporary ? null : topicField,
-    h('label', { className: 'check' }, hidden, t('isPrivate')),
+    h('label', { className: 'check' }, hidden, t('isPrivate')), who.el,
   ].flat().filter(Boolean), t('create'), async () => {
     const renames = near.value();
     if (style.value !== 'custom' && style.value !== guild().style) await call('style', { style: style.value });
     await call('create', {
     renames,
-    name: n.name.value, emoji: n.emoji.value, type: type.value, categoryId: category.value, topic: topicField.hidden ? '' : topic.value, private: hidden.checked,
+    name: n.name.value, emoji: n.emoji.value, type: type.value, categoryId: category.value, topic: topicField.hidden ? '' : topic.value, private: hidden.checked, roleIds: hidden.checked ? who.values() : [],
     ...(temporary ? { expiresAt: new Date(until.value).getTime(), ending: ending.value } : {}),
     });
   });
@@ -273,33 +275,77 @@ function extraFields(c) {
   return { els: [c.type === 'announcement' ? null : field(t('slowmode'), slow), h('label', { className: 'check' }, nsfw, t('nsfw'))], values: () => ({ slowmode: Number(slow.value), nsfw: nsfw.checked }) };
 }
 
+const groupName = (key) => `${GROUPS[key].emoji} ${key === 'owner' && guild().ownerName ? guild().ownerName : word(GROUPS[key].name, lang)}`;
+const emptyGroups = () => Object.keys(GROUPS).filter((key) => !guild().groups[key].length);
+
+// Ticks roles one by one, or a whole group at once. Admins are left out, because they always have access.
+function rolePicker(chosen) {
+  const options = guild().roles.filter((r) => !r.everyone && !r.permissions.includes('Administrator'));
+  const boxes = options.map((r) => h('input', { type: 'checkbox', value: r.id, checked: chosen.includes(r.id) }));
+  const chips = Object.keys(GROUPS).filter((key) => guild().groups[key].length).map((key) => {
+    const mine = boxes.filter((b) => guild().groups[key].includes(b.value));
+    const el = button(groupName(key), () => { const on = !mine.every((b) => b.checked); for (const b of mine) b.checked = on; show(); }, 'chip');
+    el.disabled = !mine.length; if (!mine.length) el.title = t('adminsAlways');
+    return { el, mine };
+  });
+  const show = () => { for (const { el, mine } of chips) el.setAttribute('aria-pressed', String(mine.every((b) => b.checked))); };
+  for (const b of boxes) b.onchange = show;
+  show();
+  return {
+    values: () => boxes.filter((b) => b.checked).map((b) => b.value),
+    el: h('fieldset', {}, h('legend', { className: 'label' }, t('whichRoles')), chips.length ? h('div', { className: 'chips', role: 'group', 'aria-label': t('groups') }, chips.map((c) => c.el)) : null,
+      options.length ? h('div', { className: 'ticks' }, options.map((r, i) => h('label', { className: 'check' }, boxes[i], r.name))) : h('p', { className: 'soft' }, t('noRoles')), h('p', { className: 'soft' }, t('adminsAlways')),
+      emptyGroups().length ? button(t('addDefaults'), () => { $('dialog').close(); defaultsDialog(); }) : null),
+  };
+}
+
+// Offers one role for every group that has none.
+function defaultsDialog() {
+  const missing = emptyGroups();
+  if (!missing.length) { toast(t('defaultsFine')); return; }
+  const boxes = missing.map((key) => h('input', { type: 'checkbox', checked: true, value: key }));
+  let made;
+  openForm(t('addDefaults'), [h('p', {}, t('defaultsText')), h('div', { className: 'names' }, missing.map((key, i) => h('label', { className: 'check' }, boxes[i], h('span', {}, h('b', {}, groupName(key)), h('span', { className: 'soft' }, ` · ${t(`gd_${key}`)}`)))))], t('create'),
+    async () => { made = await call('defaultroles', { groups: boxes.filter((b) => b.checked).map((b) => b.value), lang }); }, false, () => t(made.given ? 'done' : 'ownerNotGiven'));
+}
+function groupDialog(key) {
+  const roles = guild().roles.filter((r) => !r.everyone && !r.managed);
+  const boxes = roles.map((r) => h('input', { type: 'checkbox', value: r.id, checked: guild().groups[key].includes(r.id) }));
+  openForm(groupName(key), [h('p', { className: 'soft' }, t('groupPick')), roles.length ? h('div', { className: 'ticks' }, roles.map((r, i) => h('label', { className: 'check' }, boxes[i], r.name))) : h('p', { className: 'soft' }, t('noRoles'))], t('save'),
+    () => call('groups', { group: key, roleIds: boxes.filter((b) => b.checked).map((b) => b.value) }));
+}
+
 // Who can see and use a channel or category, in three simple choices.
 function accessDialog(target, isCategory = false) {
-  const options = guild().roles.filter((r) => !r.everyone && !r.permissions.includes('Administrator'));
+  const who = rolePicker(target.access.roleIds); const list = who.el;
   const mode = select('f-mode', [['open', t('mOpen')], ['readonly', t('mRead')], ['private', t('mPrivate')]], target.access.mode);
-  const boxes = options.map((r) => h('input', { type: 'checkbox', value: r.id, checked: target.access.roleIds.includes(r.id) }));
-  const list = h('fieldset', {}, h('legend', { className: 'label' }, t('whichRoles')), options.length ? options.map((r, i) => h('label', { className: 'check' }, boxes[i], r.name)) : h('p', { className: 'soft' }, t('noRoles')), h('p', { className: 'soft' }, t('adminsAlways')));
   const show = () => { list.hidden = mode.value === 'open'; };
   mode.onchange = show; show();
   openForm(t('access'), [h('p', { className: 'result' }, h('b', {}, target.fullName ?? target.name)), field(t('access'), mode), list,
     isCategory && h('p', { className: 'soft' }, t('followers')), button(t('advanced'), () => { $('dialog').close(); permsDialog(target, isCategory); })].filter(Boolean), t('save'),
-  () => call('access', { channelId: target.id, mode: mode.value, roleIds: mode.value === 'open' ? [] : boxes.filter((b) => b.checked).map((b) => b.value) }));
+  () => call('access', { channelId: target.id, mode: mode.value, roleIds: mode.value === 'open' ? [] : who.values() }));
 }
 
-// Every permission of one role in one channel.
+// Every permission of one role, or of all roles in a group, in one channel.
 function permsDialog(target, isCategory) {
-  const role = select('f-role', guild().roles.map((r) => [r.id, r.name]), guild().roles.find((r) => r.everyone).id);
+  const groups = Object.keys(GROUPS).filter((key) => guild().groups[key].length);
+  const role = h('select', { id: 'f-role' }, groups.length ? h('optgroup', { label: t('groups') }, groups.map((key) => h('option', { value: key }, groupName(key)))) : null,
+    h('optgroup', { label: t('oneRole') }, guild().roles.map((r) => h('option', { value: r.id, selected: r.everyone }, r.name))));
+  const ids = () => guild().groups[role.value] ?? [role.value];
+  const covers = h('p', { className: 'soft' });
   const table = h('div', { className: 'perms' });
   let picks = [];
-  const was = (p) => { const o = target.perms[role.value]; return o?.allow.includes(p) ? 'allow' : o?.deny.includes(p) ? 'deny' : 'default'; };
+  const one = (id, p) => { const o = target.perms[id]; return o?.allow.includes(p) ? 'allow' : o?.deny.includes(p) ? 'deny' : 'default'; };
+  const was = (p) => { const all = new Set(ids().map((id) => one(id, p))); return all.size === 1 ? [...all][0] : 'mixed'; };
   const show = () => {
-    picks = CHANNEL_PERMS.map((p) => [p, select(`f-${p}`, [['default', t('pDefault')], ['allow', t('pAllow')], ['deny', t('pDeny')]], was(p))]);
+    covers.hidden = !guild().groups[role.value]; covers.textContent = `${t('groupHas')} ${guild().roles.filter((r) => ids().includes(r.id)).map((r) => r.name).join(', ')}`;
+    picks = CHANNEL_PERMS.map((p) => [p, select(`f-${p}`, [['default', t('pDefault')], ['allow', t('pAllow')], ['deny', t('pDeny')], ...(was(p) === 'mixed' ? [['mixed', t('pMixed')]] : [])], was(p))]);
     table.replaceChildren(...picks.map(([p, el]) => h('label', {}, h('span', {}, t(`p_${p}`)), el)));
   };
   role.onchange = show; show();
   const value = { allow: true, deny: false, default: null };
-  openForm(t('advanced'), [h('p', { className: 'result' }, h('b', {}, target.fullName ?? target.name)), field(t('forRole'), role), table, isCategory && h('p', { className: 'soft' }, t('followers'))].filter(Boolean), t('save'),
-    () => call('perms', { channelId: target.id, roleId: role.value, changes: Object.fromEntries(picks.filter(([p, el]) => el.value !== was(p)).map(([p, el]) => [p, value[el.value]])) }));
+  openForm(t('advanced'), [h('p', { className: 'result' }, h('b', {}, target.fullName ?? target.name)), field(t('forWhom'), role), covers, table, isCategory && h('p', { className: 'soft' }, t('followers'))].filter(Boolean), t('save'),
+    () => call('perms', { channelId: target.id, roleIds: ids(), changes: Object.fromEntries(picks.filter(([p, el]) => el.value !== was(p)).map(([p, el]) => [p, value[el.value]])) }));
 }
 
 function editDialog(channel) {
@@ -619,6 +665,8 @@ Object.assign(views, {
   },
   roles(g) {
     return [heading(t('roles'), button(t('newRole'), () => roleDialog(), 'main')), h('p', { className: 'soft' }, t('rolesHelp')), h('br'),
+      h('section', { className: 'card' }, h('div', { className: 'cat flat' }, h('h2', {}, t('groups')), emptyGroups().length ? button(t('addDefaults'), defaultsDialog, 'main') : null), h('p', { className: 'soft' }, t('groupsHelp')),
+        Object.keys(GROUPS).map((key) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, groupName(key)), h('small', {}, g.roles.filter((r) => g.groups[key].includes(r.id)).map((r) => r.name).join(', ') || t('groupEmpty'))), h('div', { className: 'acts' }, button(t('edit'), () => groupDialog(key)))))),
       h('section', { className: 'card' }, g.roles.map((r) => {
         const dot = h('span', { className: 'swatch' }); dot.style.background = r.color || 'var(--soft)';
         return h('div', { className: 'row' }, dot, h('div', { className: 'what' }, h('b', {}, r.name), r.permissions.includes('Administrator') && h('span', { className: 'tag time' }, t('l_admin'))),
@@ -642,6 +690,64 @@ Object.assign(views, {
         line('age', t('ageTitle'), t('ageText').replace('{n}', age.days).replace('{x}', t(age.kick ? 'ageKicked' : 'ageMuted')), age.on), line('bots', t('botsTitle'), t('botsText'), bots.on)),
       h('section', { className: 'card' }, h('h2', {}, t('verTitle')), h('p', { className: 'soft' }, t('verText')), h('br'), field(t('verTitle'), level)),
       h('section', { className: 'card' }, h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, t('pauseTitle')), g.paused && h('span', { className: 'tag time' }, t('paused')), h('p', { className: 'soft' }, t('pauseText'))), button(t(g.paused ? 'resume' : 'pause'), (e) => run(e.currentTarget, 'pause', { on: !g.paused }))))];
+  },
+});
+
+// What changed since the backup before it.
+function changeText({ change }) {
+  if (!change) return '';
+  const parts = [];
+  for (const key of ['channels', 'roles']) for (const [what, { n, names }] of Object.entries(change[key])) parts.push(`${t(`c_${key}_${what}`)}: ${names.join(', ')}${n > names.length ? ` +${n - names.length}` : ''}`);
+  if (change.settings) parts.push(t('c_settings'));
+  return parts.join(' · ') || t('c_order');
+}
+async function restoreDialog(backup) {
+  let plan;
+  try { plan = await call('backupplan', { id: backup.id }); } catch (e) { toast(e.message); return; }
+  const nothing = !plan.newChannels && !plan.newRoles && !plan.changed;
+  if (nothing) { toast(t('restoreSame')); return; }
+  openForm(t('restoreTitle'), [h('p', { className: 'result' }, h('b', {}, when(backup.at))),
+    h('ul', {}, plan.newChannels ? h('li', {}, t('rChannels').replace('{n}', plan.newChannels)) : null, plan.newRoles ? h('li', {}, t('rRoles').replace('{n}', plan.newRoles)) : null, plan.changed ? h('li', {}, t('rChanged').replace('{n}', plan.changed)) : null, plan.extra ? h('li', {}, t('rExtra').replace('{n}', plan.extra)) : null),
+    h('p', { className: 'notice' }, t('restoreLimits'))], t('restore'), () => call('restore', { id: backup.id }), false, () => t('started'));
+}
+function rebuildDialog() {
+  const g = guild();
+  const what = select('f-template', [...Object.entries(TEMPLATES).map(([key, plan]) => [key, `${plan.emoji} ${word(plan.name, lang)}`]), ['empty', t('rebuildEmpty')]]);
+  const name = h('input', { id: 'f-confirm', required: true, autocomplete: 'off' });
+  openForm(t('rebuild'), [h('p', { className: 'notice bad' }, t('rebuildWarn').replace('{n}', count(g.channels.length, 'nChannels')).replace('{c}', count(g.categories.length, 'nCategories'))), field(t('rebuildWhat'), what), h('p', { className: 'soft' }, t('rebuildSafe')),
+    field(t('rebuildConfirm').replace('{s}', g.name), name)], t('rebuildGo'), () => call('rebuild', { template: what.value, lang, confirm: name.value }), true, () => t('started'));
+}
+// How far a restore or rebuild is, and how it went.
+let seenJob = 0;
+function jobNotice(job) {
+  if (!job || (job.finished && job.at === seenJob)) return null;
+  if (!job.finished) {
+    const bar = h('progress', { max: job.total || 1, value: job.done, 'aria-label': t(`job_${job.kind}`) });
+    return h('div', { className: 'notice', role: 'status' }, h('p', {}, `${t(`job_${job.kind}`)} ${job.done} / ${job.total}`), bar);
+  }
+  const r = job.result; const failed = r.failed || r.kept;
+  const text = r.error ? t('jobError') : job.kind === 'restore' ? t('restoreDone').replace('{m}', r.made).replace('{c}', r.changed) : t('rebuildDone').replace('{d}', r.deleted).replace('{b}', r.built);
+  return h('div', { className: 'notice', role: 'status' }, h('p', {}, text), failed ? h('p', {}, `${t(job.kind === 'restore' ? 'restoreFailed' : 'rebuildKept').replace('{n}', failed)} ${r.names.join(', ')}`) : null, button(t('hide'), () => { seenJob = job.at; render(); }, 'btn'));
+}
+let allBackups = false;
+Object.assign(views, {
+  backups(g) {
+    const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => {
+      const chosen = file.files[0]; if (!chosen) return;
+      try {
+        let data; try { data = JSON.parse(await chosen.text()); } catch { throw new Error(t('e_bad_file')); }
+        await call('backupadd', { file: data }); toast(t('fileAdded'));
+      } catch (e) { toast(e.message); }
+    } });
+    const list = allBackups ? g.backups : g.backups.slice(0, 12);
+    return [heading(t('backups'), file, button(t('fromFile'), () => file.click()), button(t('backupNow'), (e) => run(e.currentTarget, 'backup', {}), 'main')),
+      h('p', { className: 'soft' }, t('backupsHelp')), h('br'), state.keepsData === false && h('div', { className: 'notice' }, t('backupsLost')),
+      h('section', { className: 'card' }, list.length ? list.map((b) => h('div', { className: 'row' },
+        h('div', { className: 'what' }, h('b', {}, when(b.at)), h('span', { className: b.kind === 'auto' ? 'tag' : 'tag good' }, t(`k_${b.kind}`)), h('small', {}, `${count(b.channels, 'nChannels')}, ${count(b.roles, 'nRoles')}`), changeText(b) && h('small', {}, changeText(b))),
+        h('div', { className: 'acts' }, g.isOwner && button(t('restore'), () => restoreDialog(b)), h('a', { className: 'btn', href: `/api/guilds/${g.id}/backups/${b.id}`, download: '' }, t('download')),
+          b.kind !== 'auto' && button(t('del'), (e) => run(e.currentTarget, 'backupdelete', { id: b.id }), 'danger')))) : h('p', { className: 'soft' }, t('backupsNone')),
+      g.backups.length > list.length ? button(t('showAll').replace('{n}', g.backups.length), () => { allBackups = true; render(); }) : null),
+      h('section', { className: 'card risk' }, h('h2', {}, t('rebuild')), h('p', { className: 'soft' }, t(g.isOwner ? 'rebuildText' : 'e_only_owner')), g.isOwner && h('br'), g.isOwner && button(t('rebuildOpen'), rebuildDialog, 'danger'))];
   },
 });
 
@@ -685,13 +791,13 @@ function render() {
     h('h2', {}, t('g_channels')), link('channels', t('allChannels')), link('temp', t('temp')),
     h('h2', {}, t('g_build')), link('setups', t('setups')), link('roles', t('roles')),
     h('h2', {}, t('g_talk')), link('announce', t('announce')),
-    h('h2', {}, t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('settings', t('settings'))] : []));
+    h('h2', {}, t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('backups', t('backups')), link('settings', t('settings'))] : []));
   $('foot').replaceChildren(h('span', { className: 'live' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); }));
   $('where').textContent = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format();
   $('find').hidden = !g;
   $('main').replaceChildren(...[
-    
-    state.keepsData === false && state.operator && h('div', { className: 'notice' }, t('noVolume')),
+    g && jobNotice(g.job),
+    state.keepsData === false && state.operator && view !== 'backups' && h('div', { className: 'notice' }, t('noVolume')),
     g?.missing.length ? h('div', { className: 'notice' }, h('p', {}, t('accessText')), h('a', { className: 'btn', href: g.access, target: '_blank', rel: 'noreferrer' }, t('giveAccess'))) : null,
     ...(g ? views[view](g).flat() : [h('div', { className: 'empty' }, h('h1', {}, t('notIn')), h('p', {}, t('notInText')), h('a', { className: 'btn main', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('add')))]),
   ].filter(Boolean));
@@ -710,6 +816,7 @@ async function load() {
   if (now === shown) return;
   // Redrawing would interrupt typing, so the composer keeps its cursor.
   if (['s-key', 'm-find', 'c-filter'].includes(document.activeElement?.id)) return; // drawn again on the next change
+  if (guild()?.job?.finished === false) setTimeout(() => { if (!$('dialog').open) load(); }, 1500);
   const typing = document.activeElement?.id === 'a-text' ? document.activeElement.selectionStart : null;
   shown = now;
   render();
@@ -723,7 +830,7 @@ function showSearch() {
   if (!state || problem || !guild()) return;
   const q = plain($('search').value.trim());
   found = [
-    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['setups', 'setups'], ['roles', 'roles'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['settings', 'settings']].map(([v, k]) => [icon(v), t(k), () => go(v)]),
+    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['setups', 'setups'], ['roles', 'roles'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings']].map(([v, k]) => [icon(v), t(k), () => go(v)]),
     ...quickActions().map(([i, label, act]) => [icon(i), label, act]),
     ...(q ? guild().channels.map((c) => [icon('channels'), c.fullName, () => { go('channels'); editDialog(c); }]) : []),
   ].filter(([, label]) => plain(label).includes(q)).slice(0, 12);

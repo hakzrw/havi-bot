@@ -4,6 +4,7 @@ import readline from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { Client, Events, GatewayIntentBits, OAuth2Scopes, Partials, PermissionFlagsBits as P } from 'discord.js';
 import { Assistant } from './assistant.js';
+import { Backups } from './backups.js';
 import { commands } from './commands.js';
 import { openInBrowser, startDashboard } from './dashboard.js';
 import { closeExpired, handle } from './handlers.js';
@@ -43,9 +44,10 @@ const ctx = {
   settings: new JsonFile(path.join(dataDir, 'settings.json'), {}),
   assistant: new Assistant(process.env.ANTHROPIC_API_KEY),
   sessions: new Sessions(new JsonFile(path.join(dataDir, 'sessions.json'), {})),
-  online, publicUrl,
+  online, publicUrl, keepsData,
   seesJoins: await seesJoins(token),
 };
+ctx.backups = new Backups(path.join(dataDir, 'backups'), ctx.settings);
 const updater = new Updater(root);
 if (online) updater.source = null; // the host installs new versions from GitHub by itself
 async function checkForUpdate() {
@@ -76,6 +78,7 @@ function forgetRemoved() {
   ctx.settings.save();
   ctx.cases.data = ctx.cases.data.filter((c) => here(c.guildId));
   ctx.cases.save();
+  for (const id of ctx.backups.saved()) if (!here(id)) ctx.backups.forget(id);
 }
 
 client.once(Events.ClientReady, async () => {
@@ -125,15 +128,21 @@ client.once(Events.ClientReady, async () => {
       if (owner) await client.users.send(owner, problem ?? newsMessage({ avatar: client.user.displayAvatarURL({ size: 64 }), url: publicUrl }));
     } catch (e) { console.error('Could not send the update news:', e.message); }
   }
+  // Backs up each server now if it changed while Havi was away, and then after every change.
+  for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) ctx.backups.touch(guild);
   const look = () => checkForUpdate().catch((e) => console.error('Could not check for updates:', e.message));
   if (updater.source) { setTimeout(look, 15_000); setInterval(look, 5 * 60_000); }
 });
+const changed = (thing) => { const guild = thing.guild ?? thing; if (guild?.roles && ctx.serves(guild)) ctx.backups.touch(guild); };
+for (const event of [Events.ChannelCreate, Events.ChannelDelete, Events.GuildRoleCreate, Events.GuildRoleDelete]) client.on(event, changed);
+for (const event of [Events.ChannelUpdate, Events.GuildRoleUpdate, Events.GuildUpdate]) client.on(event, (_, now) => changed(now));
 client.on(Events.GuildDelete, forgetRemoved);
 client.on(Events.GuildMemberAdd, (member) => { if (ctx.serves(member.guild)) onJoin(member, ctx).catch((e) => console.error('Could not check a new member:', e.message)); });
 client.on(Events.GuildCreate, async (guild) => {
   ctx.managers.forget(guild.id);
   if (!ctx.serves(guild)) return;
   await register(guild);
+  ctx.backups.touch(guild);
   await greetOwner(guild, ctx);
 });
 client.on(Events.MessageCreate, (message) => handleDirectMessage(message, client, ctx));

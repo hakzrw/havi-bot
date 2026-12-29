@@ -26,3 +26,13 @@ export const PRESETS = {
   moderator: [...MEMBER, 'ManageMessages', 'ManageThreads', 'MuteMembers', 'MoveMembers', 'ManageNicknames', 'ModerateMembers', 'KickMembers', 'BanMembers', 'ViewAuditLog'],
   admin: ['Administrator'],
 };
+// Groups of roles, highest first. "also" lists other names that mean the same.
+export const GROUPS = {
+  owner: { emoji: '👑', name: 'Owner|Propriétaire', color: '#ffd27a', permissions: MEMBER, also: ['founder', 'fondateur'] },
+  admin: { emoji: '🛡️', name: 'Admin|Admin', color: '#e0457b', permissions: PRESETS.admin, also: ['administrator', 'administrateur', 'co owner'] },
+  staff: { emoji: '🧰', name: 'Staff|Staff', color: '#f59e0b', permissions: [...MEMBER, 'ManageMessages', 'ManageThreads', 'MuteMembers'], also: ['team', 'équipe'] },
+  event: { emoji: '🎉', name: 'Event team|Équipe événements', color: '#22a06b', permissions: [...MEMBER, 'MentionEveryone', 'ManageThreads', 'MoveMembers'], also: ['event', 'event staff', 'event manager', 'events team', 'événement', 'animateur'] },
+  moderator: { emoji: '🔨', name: 'Moderator|Modérateur', color: '#6d28d9', permissions: PRESETS.moderator, also: ['mod', 'head mod', 'senior mod'] },
+  trial: { emoji: '🌱', name: 'Trial mod|Modérateur à l\'essai', color: '#a98bff', permissions: [...MEMBER, 'ManageMessages', 'MuteMembers', 'ModerateMembers'], also: ['trial moderator', 'trial', 'trainee mod', 'helper', 'modo test', 'modérateur test'] },
+  member: { emoji: '👤', name: 'Member|Membre', color: '#3b82f6', permissions: MEMBER, also: ['verified', 'vérifié', 'normal member', 'user'] },
+};
