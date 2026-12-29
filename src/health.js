@@ -37,7 +37,7 @@ export class Health {
     process.on('uncaughtExceptionMonitor', (error) => { this.add([error], true); this.save(); });
   }
   clear() { this.file.data = []; this.save(); }
-  read(client, { version, signIn }) {
+  read(client, { version, signIn, open = true }) {
     const { ctx } = this; const cpu = process.cpuUsage();
     let free = null;
     try { const disk = fs.statfsSync(ctx.dataDir); free = near(disk.bavail * disk.bsize, 100); } catch { /* not every system says */ }
@@ -45,7 +45,7 @@ export class Health {
     return {
       started: this.started, updated: ctx.settings.data._updated ?? null, version, connected: client.ws.status === 0, reconnects: this.reconnects,
       memory: near(process.memoryUsage().rss, 10), cpu: Math.round((cpu.user + cpu.system) / 10_000 / process.uptime()), data: near(sizeOf(ctx.dataDir), 1), free,
-      node: process.versions.node, library, keepsData: ctx.keepsData !== false, joins: ctx.seesJoins === true, signIn, ai: ctx.assistant.ready,
+      node: process.versions.node, library, keepsData: ctx.keepsData !== false, joins: ctx.seesJoins === true, signIn, open, ai: ctx.assistant.ready,
       servers: guilds.length, unavailable: guilds.filter((g) => g.available === false).length, timers: Object.keys(ctx.store.items).length,
       commands: this.commands, dms: this.dms, errors: [...this.file.data].reverse(),
     };

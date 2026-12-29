@@ -96,6 +96,7 @@ export function supportPages({ h, t, button, field, select, heading, when, count
           check(x.errors.length === 0, t('portal_errors'), x.errors.length ? t('portal_errorsSome').replace('{n}', count(x.errors.length, 'portal_nErrors')).replace('{d}', when(x.errors[0].at)) : t('portal_errorsNone')),
           x.unavailable ? check(false, t('s_servers'), t('portal_away').replace('{n}', x.unavailable)) : null,
           check(x.joins, t('portal_joins'), t(x.joins ? 'portal_joinsOn' : 'portal_joinsOff'), x.joins ? null : portal),
+          check(x.open, t('portal_open'), x.open ? `${t('portal_openOn')} ${state().address}/invite` : t('portal_openOff'), x.open ? null : portal),
           check(x.signIn || null, t('portal_signIn'), x.signIn ? t('portal_signInOn') : t('portal_signInOff').replace('{a}', `${state().address}/auth/callback`), x.signIn ? null : portal),
           check(state().two?.on || false, t('two_title'), t(state().two?.on ? 'portal_signInOn' : state().two?.possible ? 'two_offNow' : 'two_storageDev')),
           check(x.ai || null, t('portal_ai'), t(x.ai ? 'portal_aiOn' : 'portal_aiOff'))),

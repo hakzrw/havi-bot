@@ -26,6 +26,8 @@ const FILES = {
   '/account.js': ['../web/account.js', 'text/javascript'],
   '/support.js': ['../web/support.js', 'text/javascript'],
   '/icon.svg': ['../web/icon.svg', 'image/svg+xml'],
+  '/welcome': ['../web/welcome.html', 'text/html'],
+  '/welcome.js': ['../web/welcome.js', 'text/javascript'],
   '/login': ['../web/login.html', 'text/html'],
   '/login.js': ['../web/login.js', 'text/javascript'],
   '/templates.js': ['templates.js', 'text/javascript'],
@@ -73,7 +75,7 @@ function describe(channel, store, style) {
   };
 }
 
-const PUBLIC_FILES = new Set(['/login', '/login.js', '/style.css', '/fonts.css', '/icon.svg']);
+const PUBLIC_FILES = new Set(['/welcome', '/welcome.js', '/scene.js', '/login', '/login.js', '/style.css', '/fonts.css', '/icon.svg']);
 
 // Full details of one server only; the others are just names to switch to.
 function describeGuild(guild, by, { store, settings, backups, support }, invite, ownerIs) {
@@ -142,6 +144,13 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
     const session = sessions.create(userId, second);
     return { second, cookie: `${name}=${session}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${second ? 600 : 2_592_000}` };
   };
+  // Discord lets only the bot's creator add it while "Public Bot" is off.
+  let asked = 0;
+  const openToAll = async () => {
+    if (process.env.HAVI_PRIVATE) return false;
+    if (client.application?.botPublic === false && Date.now() - asked > 60_000) { asked = Date.now(); await client.application.fetch().catch(() => {}); } // it may be on by now
+    return client.application?.botPublic !== false;
+  };
   let bound;
   const server = http.createServer(async (req, res) => {
     const send = (status, body, headers = {}) => {
@@ -166,7 +175,9 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const [file, type] = FILES[url.pathname];
         return send(200, fs.readFileSync(path.join(here, file)), { 'Content-Type': `${type}; charset=utf-8` });
       }
-      if (online && req.method === 'GET' && url.pathname === '/api/signin') return json(200, { discord: Boolean(signIn) });
+      if (online && req.method === 'GET' && url.pathname === '/api/signin') return json(200, { discord: Boolean(signIn), open: await openToAll() });
+      // The public invite. Its address stays the same, so it can be shared anywhere.
+      if (online && req.method === 'GET' && url.pathname === '/invite') return send(303, '', { Location: await openToAll() ? invite() : '/' });
       if (online && signIn && req.method === 'GET' && url.pathname === '/auth/start') {
         const state = crypto.randomBytes(24).toString('hex');
         const to = new URL('https://discord.com/oauth2/authorize');
@@ -203,7 +214,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       }
       const userId = online ? sessions.user(cookie) : null;
       if (online && !userId) {
-        if (req.method === 'GET' && url.pathname === '/') return send(303, '', { Location: '/login' });
+        if (req.method === 'GET' && url.pathname === '/') return send(200, fs.readFileSync(path.join(here, FILES['/welcome'][0])), { 'Content-Type': 'text/html; charset=utf-8' });
         return json(401, { code: 'session' });
       }
       if (!online && !sameKey(cookie, key)) {
@@ -292,7 +303,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       if (ctx.support && url.pathname.startsWith('/api/support')) {
         const { support } = ctx;
         const own = await managers.guilds(userId);
-        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), servers: support.isDev(userId) ? support.servers(new Set(own.map((g) => g.id))) : null, locked: operator(userId) && !support.isDev(userId), health: support.isDev(userId) ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn) }) ?? null : null });
+        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), servers: support.isDev(userId) ? support.servers(new Set(own.map((g) => g.id))) : null, locked: operator(userId) && !support.isDev(userId), health: support.isDev(userId) ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
         const what = url.pathname.slice('/api/support/'.length);
         if (req.method === 'POST' && what === 'clearerrors') {
           if (!ours || !support.isDev(userId)) return send(403, 'Forbidden');

@@ -5,10 +5,10 @@ import { fileURLToPath } from 'node:url';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.9.0',
-  title: 'Short and sweet ⚓',
-  intro: 'Havi learned to say more with fewer words. Starting with this message.',
-  items: ['🔐 Extra lock for your dashboard, under **Settings**', '👤 Accounts with Discord, no password to forget', '⛈️ A lighthouse in a storm. Because why not.'],
+  version: '3.10.0',
+  title: 'Come on in 🚪',
+  intro: 'Havi has a front door now.',
+  items: ['👋 A welcome page for everyone who hasn\'t met Havi yet', '➕ One button to add Havi to a server', '💌 One address to share with your friends'],
 };
 // What Havi does, for /new. One fun line each.
 const FEATURES = [

@@ -18,7 +18,11 @@ Il parle français et anglais, sur ton ordinateur et ton téléphone.
 
 ## Tu veux Havi sur ton serveur ?
 
-Ouvre ton lien d'invitation, choisis ton serveur, puis écris `/dashboard`. Havi s'occupe du reste.
+### [➕ Ajouter Havi à Discord](https://havi-bot-production.up.railway.app/invite)
+
+Choisis ton serveur, puis écris `/dashboard` dedans. Havi s'occupe du reste.
+
+Tu veux juste regarder ? [Passe dire bonjour à l'entrée](https://havi-bot-production.up.railway.app).
 
 Un souci ou une idée ? Appuie sur **Assistance** dans le tableau de bord. Une vraie personne répond.
 

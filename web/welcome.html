@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Havi · Your Discord server, without the headache</title>
+<meta name="description" content="Havi builds your Discord server, looks after it, and guards the door while you sleep.">
+<meta property="og:title" content="Havi">
+<meta property="og:description" content="Your Discord server, without the headache. Add Havi and it takes it from there.">
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="welcome">
+<div id="top"><img src="/icon.svg" alt="" width="36" height="36"><b>Havi</b><button type="button" id="lang"></button><a class="btn" href="/login" id="sign"></a></div>
+<main>
+  <section id="pitch">
+    <h1 id="title"></h1>
+    <p id="intro"></p>
+    <a class="btn main" href="/invite" id="add" hidden></a>
+    <p id="note" class="soft" hidden></p>
+  </section>
+  <div id="window"></div>
+  <ul id="points"></ul>
+  <section id="how" class="card" hidden><h2 id="howTitle"></h2><ol id="steps"></ol></section>
+</main>
+<script type="module" src="/welcome.js"></script>
+</body>
+</html>

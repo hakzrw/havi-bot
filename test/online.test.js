@@ -44,9 +44,15 @@ async function linkFromDm(userId = OWNER) {
 }
 const signIn = async (token) => (await ask('POST', '/api/login', { body: { token } })).headers['set-cookie']?.[0];
 
-test('strangers see only the sign-in page', async () => {
+test('strangers see only the welcome and sign-in pages', async () => {
   assert.equal((await ask('GET', '/health', { host: 'healthcheck' })).text, 'ok');
-  assert.equal((await ask('GET', '/')).headers.location, '/login');
+  const front = await ask('GET', '/');
+  assert.equal(front.status, 200); assert.match(front.text, /welcome\.js/);
+  assert.equal((await ask('GET', '/invite')).headers.location, 'x');
+  const { application } = client; client.application = { ...application, botPublic: false, fetch: async () => {} }; // then only the bot's creator can add it
+  assert.equal((await ask('GET', '/invite')).headers.location, '/');
+  assert.equal(JSON.parse((await ask('GET', '/api/signin')).text).open, false);
+  client.application = application;
   assert.equal((await ask('GET', '/login')).status, 200);
   for (const url of ['/app.js', '/api/state', `/api/guilds/${guild.id}/safety`]) assert.equal((await ask('GET', url)).status, 401);
   for (const url of [`/api/guilds/${guild.id}/create`, '/api/key', '/api/zone', '/api/signout', '/api/update']) assert.equal((await ask('POST', url, { body: {} })).status, 401);
