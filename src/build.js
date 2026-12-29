@@ -164,7 +164,7 @@ export async function applyTemplate(guild, { template, lang }, by, style) {
       }
       for (const [kind, emoji, channelNames, own] of channels) {
         const name = pick(channelNames, lang);
-        if (guild.channels.cache.some((c) => c.parentId === category.id && same(parseName(c.name).name.replace(/\s+/g, '-'), name.replace(/\s+/g, '-')))) continue;
+        if (guild.channels.cache.some((c) => c.parentId === category.id && same(parseName(c.name, style).name.replace(/\s+/g, '-'), name.replace(/\s+/g, '-')))) continue;
         // Forums and announcement channels only exist in Community servers.
         const type = !community && ['forum', 'announcement'].includes(kind) ? 'text' : kind;
         const channel = await createChannel(guild, { emoji, name, type: TYPES[type], category, reason, style });

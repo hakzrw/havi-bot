@@ -3,7 +3,7 @@ import {
   PermissionFlagsBits as P, RateLimitError, TextInputBuilder, TextInputStyle,
 } from 'discord.js';
 import { ACTIONS, clearMessages, moderate } from './moderation.js';
-import { formatName, parseName, UserError } from './names.js';
+import { formatName, parseName, UserError, usesEmoji } from './names.js';
 
 export const TYPES = { text: ChannelType.GuildText, voice: ChannelType.GuildVoice, announcement: ChannelType.GuildAnnouncement, forum: ChannelType.GuildForum, stage: ChannelType.GuildStageVoice };
 const VOICE = new Set([ChannelType.GuildVoice, ChannelType.GuildStageVoice]);
@@ -92,9 +92,9 @@ const channelActions = {
   async rename(i, store, ctx) {
     const channel = i.options.getChannel('channel', true);
     requireAccess(i, channel);
-    const emoji = i.options.getString('emoji') ?? parseName(channel.name).emoji;
     const style = styleOf(i.guild, ctx?.settings);
-    if (!emoji && style !== 'plain') throw new UserError('That channel has no emoji yet, so please fill in the emoji option too.');
+    const emoji = i.options.getString('emoji') ?? parseName(channel.name, style).emoji;
+    if (!emoji && usesEmoji(style)) throw new UserError('That channel has no emoji yet, so please fill in the emoji option too.');
     await channel.setName(formatName(emoji ?? '', i.options.getString('name', true), style, VOICE.has(channel.type)));
     await i.editReply(`Renamed it to ${channel}.`);
   },

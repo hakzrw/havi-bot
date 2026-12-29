@@ -111,7 +111,7 @@ La personne qui fait tourner Havi peut ajouter une clé API Anthropic dans le ta
 
 ## Bon à savoir
 
-- Les noms de salons ressemblent à `🎬・soirée-film`. Chaque serveur peut choisir un autre style sous **Modèles prêts**. Le premier serveur de la personne qui fait tourner Havi commence avec `├・🎬・soirée-film`.
+- Les noms de salons ressemblent à `🎬・soirée-film`. Chaque serveur peut choisir un autre style, ou écrire son propre format, comme `「🎬」soirée-film`, sous **Modèles prêts**. Le premier serveur de la personne qui fait tourner Havi commence avec `├・🎬・soirée-film`.
 - Pour chaque serveur, Havi garde ses réglages, les minuteurs des salons et l'historique de modération. Il efface les réglages et l'historique quand on le retire du serveur.
 - Les salons temporaires se verrouillent par défaut, ce qui garde leurs messages. Les salons vocaux ne peuvent être que supprimés. Si Havi est éteint au moment prévu, il les ferme à son prochain démarrage.
 - Les salons d'annonces, de forum et de conférence demandent le mode Communauté, dans les paramètres du serveur.

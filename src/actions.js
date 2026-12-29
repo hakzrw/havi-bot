@@ -3,7 +3,7 @@ import { ChannelType } from 'discord.js';
 import { applyTemplate, deleteCategory, deleteRole, editCategory, giveRole, saveRole, setAccess, setChannelPerms, VOICE } from './build.js';
 import { announcement, createChannel, lockChannel, makeTemporary, startTimer, styleOf, TYPES, unlockChannel } from './handlers.js';
 import { clearMessages, findMembers, moderate, setAutomod, setLogChannel } from './moderation.js';
-import { formatName, parseName, STYLES, UserError } from './names.js';
+import { checkStyle, formatName, parseName, UserError } from './names.js';
 import { secure, setGuard, setLevel, setPause } from './protect.js';
 
 export const TYPE_NAMES = Object.fromEntries(Object.entries(TYPES).map(([k, v]) => [v, k]));
@@ -60,7 +60,7 @@ export const actions = {
   async edit(guild, body, { settings }) {
     const channel = findChannel(guild, body.channelId);
     const changes = Object.fromEntries(Object.entries(extras(guild, channel.type, body)).filter(([k, v]) => (channel[k] ?? 0) !== v && !(v === false && !channel[k])));
-    const now = parseName(channel.name);
+    const now = parseName(channel.name, styleOf(guild, settings));
     if (body.name !== now.name || (body.emoji || null) !== now.emoji) {
       const name = formatName(text(body.emoji, 50), text(body.name, 100), styleOf(guild, settings), VOICE.has(channel.type));
       if (name !== channel.name) changes.name = name;
@@ -122,8 +122,7 @@ export const actions = {
   rolegive: (guild, body, { by }) => giveRole(guild, body, by),
   template: (guild, body, { by, settings }) => applyTemplate(guild, body, by, styleOf(guild, settings)),
   async style(guild, body, { settings }) {
-    if (!STYLES.includes(body.style)) throw new UserError('Unknown style.');
-    settings.data[guild.id] = { ...settings.data[guild.id], style: body.style };
+    settings.data[guild.id] = { ...settings.data[guild.id], style: checkStyle(body.style) };
     settings.save();
   },
   async guard(guild, body, ctx) { setGuard(guild, body, ctx); },

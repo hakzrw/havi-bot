@@ -10,7 +10,7 @@ import { makeSignIn, seesJoins } from '../src/discord-sign-in.js';
 import { handleDirectMessage } from '../src/dm.js';
 import { JsonFile } from '../src/json-file.js';
 import { Managers } from '../src/managers.js';
-import { formatName } from '../src/names.js';
+import { formatName, parseName } from '../src/names.js';
 import { onJoin, readGuard } from '../src/protect.js';
 import { TempStore } from '../src/store.js';
 import { TEMPLATES } from '../src/templates.js';
@@ -57,6 +57,34 @@ test('each server has its own name style', async () => {
   assert.equal((await run('create', { name: 'b', emoji: '🎬', type: 'forum' })).name, '├・🎬・b');
   await run('style', { style: 'plain' });
   assert.equal((await run('create', { name: 'c', emoji: '', type: 'stage' })).name, 'c');
+});
+
+test('a server can write its own name format', async () => {
+  const { client, guild, ctx, run } = setup();
+  const own = { before: '「', between: '」', after: ' ✦', emoji: true };
+  assert.equal(formatName('🎬', 'Movie Night', own), '「🎬」movie-night-✦');
+  assert.equal(formatName('🔊', 'Movie Night', own, true), '「🔊」Movie Night ✦');
+  for (const style of [own, { before: 'VIP | ', between: '', after: '', emoji: true }, { before: '✦ ', between: '', after: '', emoji: false }, { before: '', between: '', after: '', emoji: false }, { before: '', between: '', after: '!', emoji: true }]) {
+    for (const voice of [false, true]) for (const e of ['❤️', '1️⃣', '🇷🇼']) {
+      const full = formatName(e, 'movie night', style, voice);
+      const back = parseName(full, style);
+      assert.equal(back.emoji, style.emoji ? e : null);
+      assert.equal(formatName(back.emoji ?? '', back.name, style, voice), full);
+    }
+  }
+  assert.deepEqual(parseName('├・🎂・bday', own), { emoji: '🎂', name: 'bday' }); // made before the change
+  await run('style', { style: own });
+  const { channelId } = await run('create', { name: 'films', emoji: '🎬', type: 'text' });
+  const c = guild.channels.cache.get(channelId);
+  await run('edit', { channelId, name: 'cinema', emoji: '🍿' });
+  assert.equal(c.name, '「🍿」cinema-✦');
+  const send = async (content) => handleDirectMessage({ guildId: null, content, author: { id: guild.ownerId, username: 'x', bot: false }, channel: { send: async () => {} } }, client, ctx);
+  await send('rename cinema > 🎬 films');
+  assert.equal(c.name, '「🎬」films-✦');
+  await run('template', { template: 'gaming', lang: 'en' });
+  assert.deepEqual(await run('template', { template: 'gaming', lang: 'en' }), { roles: 0, categories: 0, channels: 0 });
+  for (const style of ['nope', null, {}, { ...own, before: 'x'.repeat(21) }, { ...own, after: '\n' }, { ...own, emoji: 'yes' }]) await assert.rejects(run('style', { style }), { name: 'Error' });
+  assert.deepEqual(ctx.settings.data[guild.id].style, own);
 });
 
 test('access is simple to set, and keeps unrelated permissions', async () => {

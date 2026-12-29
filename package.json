@@ -1,6 +1,6 @@
 {
   "name": "havi-bot",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "description": "Havi, a Discord bot that sets up and looks after servers",
   "type": "module",
@@ -16,5 +16,5 @@
     "@anthropic-ai/sdk": "^1.25.0",
     "discord.js": "^14.29.0"
   },
-  "news": "I can now help anyone set up their server. New in the dashboard: ready-made setups, roles, simple access choices for every channel, forums and stages, and a Protection page against raids, new accounts and unwanted bots. Each owner or admin sees only their own servers, and `/dashboard` gives them their link."
+  "news": "You can now write your own format for channel names, with your own text and symbols. In the dashboard, open Ready-made setups and choose Custom."
 }

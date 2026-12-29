@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, MessageFlags } from 'discord.js';
 import { actions, TYPE_NAMES } from './actions.js';
 import { explainAi, TOOL_ACTIONS } from './assistant.js';
-import { explain } from './handlers.js';
+import { explain, styleOf } from './handlers.js';
 import { findMembers, getAutomod } from './moderation.js';
 import { parseName, UserError } from './names.js';
 
@@ -34,10 +34,10 @@ async function currentGuild(userId, ctx) {
 export const zoneOf = (settings, userId) => settings.data._zones?.[userId] ?? settings.data._zone ?? null;
 const plain = (name) => name.toLowerCase().trim().replace(/^#/, '').replace(/\s+/g, '-');
 
-function channelByName(guild, text) {
+function channelByName(guild, text, style) {
   const id = text.match(/^<#(\d+)>$/)?.[1];
   const list = [...guild.channels.cache.values()].filter((c) => TYPE_NAMES[c.type]);
-  const hits = list.filter((c) => (id ? c.id === id : c.name === text.trim() || parseName(c.name).name.toLowerCase() === plain(text)));
+  const hits = list.filter((c) => (id ? c.id === id : c.name === text.trim() || parseName(c.name, style).name.toLowerCase().replace(/\s+/g, '-') === plain(text)));
   if (!hits.length) throw new UserError(`I can't find a channel called "${text.slice(0, 100)}". Write \`channels\` to see them.`);
   if (hits.length > 1) throw new UserError('Several channels have that name. Rename one of them first, or use the dashboard.');
   return hits[0];
@@ -57,7 +57,7 @@ const splitEmoji = (text) => {
 };
 
 // Turns a typed command into [action, body], or null if it isn't one.
-export async function parseCommand(guild, text) {
+export async function parseCommand(guild, text, style) {
   const [, word, rest] = text.trim().match(/^!?(\S+)\s*([\s\S]*)$/) ?? [];
   const arrow = () => { const at = rest.indexOf('>', rest.startsWith('<#') ? rest.indexOf('>') + 1 : 0); return at < 0 ? null : [rest.slice(0, at).trim(), rest.slice(at + 1).trim()]; };
   switch (word?.toLowerCase()) {
@@ -70,19 +70,19 @@ export async function parseCommand(guild, text) {
     case 'timer': {
       const m = rest.match(/^(.+?)\s+(\d+)\s*(h|d|j)(?:\s+(delete|lock))?$/i);
       if (!m) throw new UserError('Write it like this: `timer general 24h`. Add `delete` at the end to delete the channel instead of locking it.');
-      return ['timer', { channelId: channelByName(guild, m[1]).id, expiresAt: Date.now() + m[2] * (m[3].toLowerCase() === 'h' ? 1 : 24) * 3_600_000, ending: m[4]?.toLowerCase() ?? 'lock' }];
+      return ['timer', { channelId: channelByName(guild, m[1], style).id, expiresAt: Date.now() + m[2] * (m[3].toLowerCase() === 'h' ? 1 : 24) * 3_600_000, ending: m[4]?.toLowerCase() ?? 'lock' }];
     }
-    case 'lock': case 'unlock': case 'delete': case 'keep': return [word.toLowerCase(), { channelId: channelByName(guild, rest).id }];
+    case 'lock': case 'unlock': case 'delete': case 'keep': return [word.toLowerCase(), { channelId: channelByName(guild, rest, style).id }];
     case 'rename': {
       const parts = arrow();
       if (!parts) throw new UserError('Write it like this: `rename general > 💬 main chat`');
-      const channel = channelByName(guild, parts[0]);
+      const channel = channelByName(guild, parts[0], style);
       return ['edit', { channelId: channel.id, ...splitEmoji(parts[1]), topic: channel.topic ?? '', categoryId: channel.parentId }];
     }
     case 'announce': {
       const parts = arrow();
       if (!parts) throw new UserError('Write it like this: `announce general > Hello everyone!`');
-      return ['announce', { channelId: channelByName(guild, parts[0]).id, text: parts[1], ping: 'none' }];
+      return ['announce', { channelId: channelByName(guild, parts[0], style).id, text: parts[1], ping: 'none' }];
     }
     case 'warn': case 'timeout': case 'kick': case 'ban': {
       const action = word.toLowerCase();
@@ -167,7 +167,7 @@ async function serverForAi(guild, ctx, zone) {
     name: guild.name, members: guild.memberCount,
     categories: all.filter((c) => c.type === ChannelType.GuildCategory).map((c) => ({ id: c.id, name: c.name })),
     channels: all.filter((c) => TYPE_NAMES[c.type]).map((c) => ({
-      id: c.id, ...parseName(c.name), type: TYPE_NAMES[c.type], categoryId: c.parentId ?? '', topic: c.topic ?? '',
+      id: c.id, ...parseName(c.name, styleOf(guild, ctx.settings)), type: TYPE_NAMES[c.type], categoryId: c.parentId ?? '', topic: c.topic ?? '',
       locked: c.permissionOverwrites.cache.get(everyone)?.deny.has('SendMessages') ?? false, private: c.permissionOverwrites.cache.get(everyone)?.deny.has('ViewChannel') ?? false,
       closesAt: ctx.store.get(c.id) ? new Date(ctx.store.get(c.id).expiresAt).toLocaleString('en-GB', { timeZone: zone ?? 'UTC', timeZoneName: 'short', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null,
     })),
@@ -207,7 +207,7 @@ async function answer(message, client, ctx) {
     }
     if (['channels', 'salons'].includes(word)) { await say(listChannels(guild)); return; }
     if (!ai || text.startsWith('!')) {
-      const command = await parseCommand(guild, text);
+      const command = await parseCommand(guild, text, styleOf(guild, ctx.settings));
       if (!command) { await say(`I didn't understand that. Write \`help\` to see what I can do.${ai || !ctx.managers.isOperator(author.id) ? '' : '\nTo talk to me normally, turn on the AI helper in the dashboard, under Settings.'}`); return; }
       const result = await perform(guild, author, channel, ...command, ctx);
       if (result) await say(result);

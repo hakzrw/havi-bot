@@ -43,14 +43,14 @@ function loadKey(dataDir) {
 
 const sameKey = (a, b) => typeof a === 'string' && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
-function describe(channel, store) {
+function describe(channel, store, style) {
   const everyone = channel.permissionOverwrites.cache.get(channel.guild.roles.everyone.id);
   const mine = channel.permissionsFor(channel.guild.members.me);
   const timer = store.get(channel.id);
   return {
     id: channel.id,
     fullName: channel.name,
-    ...parseName(channel.name),
+    ...parseName(channel.name, style),
     type: TYPE_NAMES[channel.type],
     parentId: channel.parentId ?? null,
     topic: channel.topic ?? '',
@@ -89,7 +89,7 @@ function describeGuild(guild, by, { store, settings }, invite) {
     guard: readGuard(settings, guild.id),
     roles: describeRoles(guild, by),
     categories: all.filter((c) => c.type === ChannelType.GuildCategory).map((c) => ({ id: c.id, name: c.name, access: readAccess(c), perms: readPerms(c) })),
-    channels: all.filter((c) => c.type !== ChannelType.GuildCategory).map((c) => describe(c, store)),
+    channels: all.filter((c) => c.type !== ChannelType.GuildCategory).map((c) => describe(c, store, styleOf(guild, settings))),
   };
 }
 
