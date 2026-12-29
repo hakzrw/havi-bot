@@ -1,6 +1,6 @@
 // The Support page, and the page of the person who runs Havi.
 export function supportPages({ h, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw, isDialogOpen, state, account }) {
-  let data = null; let all = false;
+  let data = null; let all = false; let past = null;
   const refresh = async () => {
     try { const res = await fetch('/api/support'); if (res.ok) data = await res.json(); } catch { /* load() reports a stopped bot */ }
   };
@@ -158,6 +158,15 @@ export function supportPages({ h, t, button, field, select, heading, when, count
         h('section', { className: 'card' }, h('h2', {}, t('devs_team')), list.length ? list.map((x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, x.name), h('span', { className: 'tag' }, t('s_tickets')), RIGHTS.filter((r) => x.can[r]).map((r) => h('span', { className: 'tag time' }, t(`devs_tag_${r}`))), !x.two && h('span', { className: 'tag shut' }, t('devs_noTwo')),
           h('small', {}, x.last ? t('devs_last').replace('{d}', when(x.last)) : t('devs_never'))), h('div', { className: 'acts' }, button(t('edit'), () => devDialog(x))))) : h('p', { className: 'soft' }, t('devs_none'))),
         h('section', { className: 'card' }, h('h2', {}, t('devs_log')), log.length ? log.map((l) => h('div', { className: 'line' }, `${when(l.at)} · ${l.by} · ${t(`devs_did_${l.what}`)}${l.detail ? ` ${l.detail}` : ''}`)) : h('p', { className: 'soft' }, t('devs_logNone')))];
+    },
+    // Every version of Havi. Only for the person who runs it.
+    updates() {
+      if (data?.locked) return locked();
+      if (!past) fetch('/api/support/updates').then((r) => (r.ok ? r.json() : null)).then((r) => { if (r) { past = r; if (!isDialogOpen()) redraw(); } }).catch(() => {});
+      if (!past) return [heading(t('up_title')), h('p', {}, t('loading'))];
+      const lang = document.documentElement.lang === 'fr' ? 'fr' : 'en';
+      return [heading(t('up_title')), h('p', { className: 'soft' }, t('up_help').replace('{n}', past.list.length)), h('br'),
+        ...past.list.map(({ version, at, [lang]: [title, ...changes] }) => h('section', { className: 'card' }, h('h2', {}, `${version.replace(/\.0$/, '')} · ${title} `, version === past.version && h('span', { className: 'tag good' }, t('up_now'))), h('p', { className: 'soft' }, when(new Date(at).getTime())), h('ul', { className: 'plain' }, changes.map((c) => h('li', {}, c)))))];
     },
     me() {
       return [heading(t('me')), passwordCard(), account().card(), h('section', { className: 'card' }, h('h2', {}, t('signTitle')), h('p', { className: 'soft' }, t('me_text')), h('br'),

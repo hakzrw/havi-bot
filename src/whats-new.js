@@ -5,12 +5,12 @@ import { fileURLToPath } from 'node:url';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.12.0',
+  version: '3.13.0',
   title: 'Shiny and tidy ✨',
   intro: 'A little tidying up behind the scenes.',
   items: ['🧹 Small fixes and polish', '👋 New here? There\'s a welcome page to share with friends'],
   // Only for the person who runs Havi. Never shown by /new.
-  owner: ['🔑 Your own dev login. It\'s in a separate message', '📅 The password lasts a month, then you choose a new one', '🧑‍🚀 Each new dev gets a login by DM too'],
+  owner: ['📜 Every update since day one, in your portal under **Updates**'],
 };
 // What Havi does, for /new. One fun line each.
 const FEATURES = [

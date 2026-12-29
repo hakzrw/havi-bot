@@ -174,6 +174,17 @@ test('the team signs in with a password, which lasts a month', async () => {
   assert.equal((await enter(fresh)).json.code, 'wrong_password');
 });
 
+test('only the owner sees every update, and each release is in the list', async () => {
+  assert.equal((await ask(OTHER, 'GET', '/api/support/updates')).status, 403); // a dev
+  assert.equal((await ask(OWNER, 'GET', '/api/support/updates')).status, 403);
+  const { list } = (await ask(BOSS, 'GET', '/api/support/updates')).json;
+  assert.equal(list[0].version, JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url))).version);
+  for (const [i, x] of list.entries()) {
+    assert.ok(x.en.length === x.fr.length && x.en.length > 1 && !Number.isNaN(Date.parse(x.at)), x.version);
+    if (i) assert.ok(Date.parse(x.at) < Date.parse(list[i - 1].at), x.version);
+  }
+});
+
 test('only the owner hears about the dev news', () => {
   assert.match(JSON.stringify(newsMessage({ owner: true }).embeds), /Just for you/);
   for (const m of [newsMessage(), featuresMessage()]) assert.ok(!/dev login|Just for you/i.test(JSON.stringify(m.embeds)));

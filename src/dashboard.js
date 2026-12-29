@@ -1,4 +1,5 @@
 // The control page. It listens on this computer only, and every request needs the private key.
+import { HISTORY } from './history.js';
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -333,6 +334,8 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const own = await managers.guilds(userId);
         if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), dev: support.isDev(userId), servers: support.can(userId, 'servers') ? support.servers(new Set(own.map((g) => g.id))) : null, locked: support.onTeam(userId) && !support.isDev(userId), devs: support.isBoss(userId) && ctx.devs ? { list: ctx.devs.list(), log: ctx.devs.log(), possible: ctx.devs.keepsData } : null, health: support.can(userId, 'status') ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
         const what = url.pathname.slice('/api/support/'.length);
+        // The full history says how Havi was made, so devs don't get it either.
+        if (req.method === 'GET' && what === 'updates') return support.isBoss(userId) ? json(200, { version: updates.version, list: HISTORY }) : send(403, 'Forbidden');
         if (req.method === 'POST' && what === 'clearerrors') {
           if (!ours || !support.isBoss(userId)) return send(403, 'Forbidden');
           ctx.health?.clear();
