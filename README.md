@@ -2,22 +2,30 @@
 
 The bot of Hakz's Haven. Havi manages channels, helps with moderation, posts announcements and takes orders by DM. Every channel it names follows `├・emoji・channel-name`.
 
-## Set it up
+## Run it online (nothing on your PC)
 
-1. **Create the bot.** Open https://discord.com/developers/applications and press **New Application**. Name it Havi, then open it.
-2. **Copy the token.** On the **Bot** page, press **Reset Token** and copy the token. It works like a password: don't post it anywhere, including in a chat with Claude. You don't need to turn on any "Privileged Gateway Intents".
-3. **Install Node.js.** Download the LTS version from https://nodejs.org and install it with the default choices.
-4. **Start Havi.** Unzip this folder. On Windows, double-click **Start bot.bat**. On a Mac or Linux, open a terminal in the folder and run `npm install`, then `npm start`. Paste the token when it asks. It is saved in the `.env` file in this folder.
-5. **Add it to your server.** The dashboard opens in your browser with an **Add to my server** button. Approve the **Administrator** permission, which is what lets Havi see hidden channels.
-6. **Raise its role.** In Server Settings, Roles, drag Havi's role above the members it should moderate. Discord never lets a bot punish someone whose role is higher than its own.
+These steps use [Railway](https://railway.com). Everything happens in the browser.
 
-Havi is online only while its window is open and the computer is awake. AutoMod filters keep working when it is off, because they run inside Discord.
+1. **Create the bot.** Open https://discord.com/developers/applications, press **New Application** and name it Havi. On the **Bot** page, press **Reset Token** and copy the token. It works like a password: never post it, and never put it in this repository.
+2. **Deploy.** Sign in to Railway with GitHub, make a **new project** from the **GitHub repository** `havi-bot`. The first start fails, because the token is still missing.
+3. **Token.** In the service, open **Variables** and add `DISCORD_TOKEN` with your token.
+4. **Storage.** Right-click the project canvas, create a **volume**, connect it to the service and use the mount path `/data`. Without it, Havi forgets everything at each update.
+5. **Address.** In the service **Settings**, under **Networking**, press **Generate Domain**.
+6. **Deploy** the changes, then add Havi to your server with the link in the service's deploy logs. Approve **Administrator**, which lets Havi see hidden channels.
+7. In Discord, open **Server Settings, Roles** and drag Havi's role above the members it should moderate.
+8. Write `dashboard` to Havi in a DM to open the dashboard.
 
-If Havi was already in your server before version 2, open the dashboard and press **Give the bot full access**.
+Railway installs each new version from this repository by itself. Run Havi in one place only: with two copies on the same token, everything happens twice.
+
+## Run it on a computer instead
+
+Install the LTS version of [Node.js](https://nodejs.org), then double-click **Start bot.bat** on Windows, or run `npm start` on a Mac or Linux. Paste the token when it asks. Havi is online only while its window is open.
 
 ## The dashboard
 
-It opens by itself when Havi starts, and the link is printed in the window. It works only on that computer. The link contains a private key, so don't share it. To change the key, close Havi, delete `data/dashboard-key` and start again.
+**Online:** write `dashboard` to Havi in a DM. It answers with a private link that works once, for 10 minutes. Only the server owner gets one. You stay signed in for 30 days, and **Settings** has a button to sign out everywhere.
+
+**On a computer:** it opens by itself when Havi starts and works only on that computer. Its link contains a private key, so don't share it.
 
 ## Writing to Havi by DM
 
@@ -41,9 +49,7 @@ Each command needs the matching Discord permission. If another bot has a command
 
 ## Updating
 
-Havi looks for a new version every 5 minutes, installs it and restarts by itself. It tells you by DM. Your token, API key and `data` folder are never part of an update. If a new version doesn't start, Havi goes back to the one before. The dashboard shows the version under **Settings**, with a button to check right away.
-
-When you install Havi by hand, close the old window first, so two copies don't run together. Then copy `.env` and the `data` folder from the old folder into the new one.
+Online, the host installs each new version from GitHub. On a computer, Havi looks for a new version every 5 minutes, installs it and restarts, and goes back to the previous one if the new one doesn't start. Either way, Havi tells you by DM, and your token and data are never part of an update.
 
 ## Good to know
 

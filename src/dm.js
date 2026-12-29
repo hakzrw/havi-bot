@@ -1,6 +1,6 @@
 // Lets the server owner control the server by writing to the bot. Everyone else is ignored.
 import crypto from 'node:crypto';
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, MessageFlags } from 'discord.js';
 import { actions, TYPE_NAMES } from './actions.js';
 import { explainAi, TOOL_ACTIONS } from './assistant.js';
 import { explain } from './handlers.js';
@@ -14,6 +14,7 @@ const outcomes = new Map(); // what happened to confirmed actions, for the assis
 const queues = new Map();
 
 const HELP = `**What you can write to me**
+\`dashboard\` sends you a link to the dashboard
 \`channels\` lists your channels
 \`create 🎬 movie night\` makes a channel
 \`temp 🎂 24h esthers birthday\` makes one that locks after 24 hours
@@ -23,7 +24,7 @@ const HELP = `**What you can write to me**
 \`warn name reason\` · \`timeout name 10m reason\` · \`kick name reason\` · \`ban name reason\`
 I ask you to confirm before I delete, post or punish.`;
 
-const ownedGuild = (client, userId) => client.guilds.cache.find((g) => g.ownerId === userId);
+const ownedGuild = (client, userId, ctx) => client.guilds.cache.find((g) => ctx.serves(g) && g.ownerId === userId);
 const plain = (name) => name.toLowerCase().trim().replace(/^#/, '').replace(/\s+/g, '-');
 
 function channelByName(guild, text) {
@@ -150,7 +151,7 @@ async function serverForAi(guild, ctx) {
     channels: all.filter((c) => TYPE_NAMES[c.type]).map((c) => ({
       id: c.id, ...parseName(c.name), type: TYPE_NAMES[c.type], categoryId: c.parentId ?? '', topic: c.topic ?? '',
       locked: c.permissionOverwrites.cache.get(everyone)?.deny.has('SendMessages') ?? false, private: c.permissionOverwrites.cache.get(everyone)?.deny.has('ViewChannel') ?? false,
-      closesAt: ctx.store.get(c.id) ? new Date(ctx.store.get(c.id).expiresAt).toString() : null,
+      closesAt: ctx.store.get(c.id) ? new Date(ctx.store.get(c.id).expiresAt).toLocaleString('en-GB', { timeZone: ctx.settings.data._zone ?? 'UTC', timeZoneName: 'short', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null,
     })),
     automod: (await getAutomod(guild).catch(() => null))?.features ?? 'unavailable',
     cases: ctx.cases.data.filter((c) => c.guildId === guild.id).slice(-20),
@@ -158,7 +159,7 @@ async function serverForAi(guild, ctx) {
 }
 
 async function answer(message, client, ctx) {
-  const guild = ownedGuild(client, message.author.id);
+  const guild = ownedGuild(client, message.author.id, ctx);
   const { channel, author } = message;
   const say = async (text) => { for (let at = 0; at < text.length; at += 1990) await channel.send({ content: text.slice(at, at + 1990), allowedMentions: { parse: [] } }); };
   const text = message.content.trim();
@@ -166,6 +167,14 @@ async function answer(message, client, ctx) {
   try {
     const word = text.replace(/^!/, '').toLowerCase();
     if (['help', 'aide'].includes(word)) { await say(HELP + (ctx.assistant.ready ? '\nYou can also just tell me what you need. To use one of these commands directly, start it with `!`.' : '')); return; }
+    if (word === 'dashboard') {
+      if (!ctx.online) await say('The dashboard is open on the computer where I run.');
+      else if (!ctx.publicUrl) await say('My host has not given me a web address yet. In Railway, open my service, then Settings, Networking, Generate Domain.');
+      else {
+        await channel.send({ content: `Here is your private link to the dashboard. It works once, for 10 minutes. Don't share it.\n${ctx.publicUrl}/login#${ctx.sessions.createLink(author.id)}`, flags: MessageFlags.SuppressEmbeds });
+      }
+      return;
+    }
     if (['channels', 'salons'].includes(word)) { await say(listChannels(guild)); return; }
     if (!ctx.assistant.ready || text.startsWith('!')) {
       const command = await parseCommand(guild, text);
@@ -179,7 +188,7 @@ async function answer(message, client, ctx) {
     const news = outcomes.get(author.id);
     outcomes.delete(author.id);
     try {
-      await say(await ctx.assistant.reply(author.id, `${news ? `[Results of earlier confirmations: ${news.join('; ')}]\n` : ''}${text}`, async (name, input) => {
+      await say(await ctx.assistant.reply(author.id, `${news ? `[Results of earlier confirmations: ${news.join('; ')}]\n` : ''}${text}`, ctx.settings.data._zone, async (name, input) => {
         if (name === 'get_server') return serverForAi(guild, ctx);
         const action = Object.hasOwn(TOOL_ACTIONS, name) ? TOOL_ACTIONS[name] : null;
         if (!action) throw new Error('Unknown tool.');
@@ -197,7 +206,7 @@ async function answer(message, client, ctx) {
 }
 
 export function handleDirectMessage(message, client, ctx) {
-  if (message.guildId || message.author.bot || !ownedGuild(client, message.author.id)) return Promise.resolve();
+  if (message.guildId || message.author.bot || !ownedGuild(client, message.author.id, ctx)) return Promise.resolve();
   // One at a time, so quick messages are answered in order.
   const next = (queues.get(message.author.id) ?? Promise.resolve()).then(() => answer(message, client, ctx)).catch((e) => console.error(e));
   queues.set(message.author.id, next);

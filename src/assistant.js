@@ -63,7 +63,7 @@ export class Assistant {
   setKey(key) { this.client = key ? new Anthropic({ apiKey: key }) : null; this.chats.clear(); }
 
   // runTool(name, input) returns a string for the model.
-  async reply(userId, text, runTool) {
+  async reply(userId, text, zone, runTool) {
     let chat = this.chats.get(userId);
     if (!chat || chat.turns >= MAX_TURNS || Date.now() - chat.last > IDLE) {
       chat = { messages: [], turns: 0 };
@@ -72,7 +72,7 @@ export class Assistant {
     chat.turns += 1;
     chat.last = Date.now();
     // Work on a copy, so a failed request leaves the saved conversation intact.
-    const messages = [...chat.messages, { role: 'user', content: `[${new Date().toString()}]\n${text}` }];
+    const messages = [...chat.messages, { role: 'user', content: `[${new Date().toLocaleString('en-GB', { timeZone: zone ?? 'UTC', dateStyle: 'full', timeStyle: 'short' })}, ${zone ?? 'UTC; the owner\'s time zone is unknown, so ask if it matters'}]\n${text}` }];
     for (let step = 0; step < MAX_STEPS; step += 1) {
       const response = await this.client.beta.messages.create({
         model: MODEL, max_tokens: 16_000, system: SYSTEM, tools: TOOLS, messages,

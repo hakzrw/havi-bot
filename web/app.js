@@ -1,6 +1,7 @@
 import { formatName, UserError } from '/names.js';
 
 const EN = {
+  upHost: 'Havi runs online. New versions install themselves a few minutes after they reach GitHub.', noVolume: 'Havi has no storage yet, so it forgets its settings, history and timers at every update. In Railway, add a volume to the havi-bot service.', signOut: 'Sign out on all devices', signTitle: 'Sign-in',signText: 'Only the server owner can sign in, with a link that Havi sends by DM.',
   upTitle: 'Updates', upText: 'Havi looks for a new version every 5 minutes, installs it and restarts by itself. Your token and data stay as they are.', upOff: 'Automatic updates aren\'t set up in this copy.', upCheck: 'Check now', upNone: 'You have the latest version.', upYes: 'Version {v} is being installed. This page reconnects by itself.', version: 'Version', e_update: 'Couldn\'t check for updates. Try again later.',
   g_protect: 'Protect', moderation: 'Moderation', automod: 'AutoMod', settings: 'Settings', hidden: 'Hidden from the bot', giveAccess: 'Give the bot full access', accessText: 'The bot needs the Administrator permission to see hidden channels and do everything on this page. The button opens Discord, where you approve it.',
   findTitle: 'Find a member', findHelp: 'Type the start of a name, or paste a user ID.', find: 'Find', noMember: 'Nobody found.', a_warn: 'Warn', a_timeout: 'Timeout', a_untimeout: 'End timeout', a_kick: 'Kick', a_ban: 'Ban', a_unban: 'Unban', reason: 'Reason (the person sees it)', minutes: 'How long', m10: '10 minutes', h1: '1 hour', d1: '1 day', d7: '1 week', wipe: 'Also delete their messages', w0: 'No', w1: 'From the last hour', w24: 'From the last day', w168: 'From the last week',
@@ -24,6 +25,7 @@ const EN = {
   e_rate_limit: 'Discord only allows a couple of changes per channel every 10 minutes. Try again in {n} min.', e_bot_permission: 'Discord says the bot doesn\'t have permission for that.', e_rejected: 'Discord didn\'t accept that.', e_unknown: 'Something went wrong. The details are in the bot window.', e_invalid: 'That didn\'t work.',
 };
 const FR = {
+  upHost: 'Havi tourne en ligne. Les nouvelles versions s\'installent toutes seules quelques minutes après leur arrivée sur GitHub.', noVolume: 'Havi n\'a pas encore de stockage, donc il oublie ses réglages, son historique et ses minuteurs à chaque mise à jour. Dans Railway, ajoute un volume au service havi-bot.', signOut: 'Se déconnecter partout', signTitle: 'Connexion', signText: 'Seul le propriétaire du serveur peut se connecter, avec un lien que Havi envoie en message privé.',
   upTitle: 'Mises à jour', upText: 'Havi cherche une nouvelle version toutes les 5 minutes, l\'installe et redémarre tout seul. Ton token et tes données ne changent pas.', upOff: 'Les mises à jour automatiques ne sont pas configurées dans cette copie.', upCheck: 'Vérifier maintenant', upNone: 'Tu as la dernière version.', upYes: 'La version {v} s\'installe. Cette page se reconnecte toute seule.', version: 'Version', e_update: 'Impossible de vérifier les mises à jour. Réessaie plus tard.',
   g_protect: 'Protection', moderation: 'Modération', automod: 'AutoMod', settings: 'Réglages', hidden: 'Caché au bot', giveAccess: 'Donner l\'accès complet au bot', accessText: 'Le bot a besoin de la permission Administrateur pour voir les salons cachés et tout faire sur cette page. Le bouton ouvre Discord, où tu l\'autorises.',
   findTitle: 'Trouver un membre', findHelp: 'Tape le début d\'un nom ou colle un identifiant.', find: 'Chercher', noMember: 'Personne trouvé.', a_warn: 'Avertir', a_timeout: 'Exclure temporairement', a_untimeout: 'Lever l\'exclusion', a_kick: 'Expulser', a_ban: 'Bannir', a_unban: 'Débannir', reason: 'Raison (la personne la voit)', minutes: 'Durée', m10: '10 minutes', h1: '1 heure', d1: '1 jour', d7: '1 semaine', wipe: 'Supprimer aussi ses messages', w0: 'Non', w1: 'De la dernière heure', w24: 'Du dernier jour', w168: 'De la dernière semaine',
@@ -354,8 +356,9 @@ Object.assign(views, {
       try { const { version } = await post('/api/update', {}); toast(version ? t('upYes').replace('{v}', version) : t('upNone')); } catch (err) { toast(err.message); } finally { el.disabled = false; }
     };
     return [heading(t('settings')),
-      h('section', { className: 'card' }, h('h2', {}, t('upTitle')), h('p', { className: 'soft' }, t(state.updates ? 'upText' : 'upOff')), h('br'),
+      h('section', { className: 'card' }, h('h2', {}, t('upTitle')), h('p', { className: 'soft' }, t(state.online ? 'upHost' : state.updates ? 'upText' : 'upOff')), h('br'),
         h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, `${t('version')} ${state.version}`)), state.updates && button(t('upCheck'), check))),
+      state.online && h('section', { className: 'card' }, h('h2', {}, t('signTitle')), h('p', { className: 'soft' }, t('signText')), h('br'), button(t('signOut'), async () => { try { await post('/api/signout', {}); } finally { location.replace('/login'); } })),
       h('section', { className: 'card' }, h('h2', {}, t('logTitle')), h('p', { className: 'soft' }, t('logHelp')), h('br'), field(t('logTitle'), channel)),
       h('section', { className: 'card' }, h('h2', {}, t('dmTitle')), h('p', { className: 'soft' }, t('dmText'))),
       h('section', { className: 'card' }, h('h2', {}, t('aiTitle')), h('p', { className: 'soft' }, t('aiText')), h('br'),
@@ -409,6 +412,7 @@ function render() {
   $('find').hidden = !g;
   $('main').replaceChildren(...[
     
+    state.keepsData === false && h('div', { className: 'notice' }, t('noVolume')),
     g?.missing.length ? h('div', { className: 'notice' }, h('p', {}, t('accessText')), h('a', { className: 'btn', href: g.access, target: '_blank', rel: 'noreferrer' }, t('giveAccess'))) : null,
     ...(g ? views[view](g).flat() : [h('div', { className: 'empty' }, h('h1', {}, t('notIn')), h('p', {}, t('notInText')), h('a', { className: 'btn main', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('add')))]),
   ].filter(Boolean));
@@ -417,7 +421,7 @@ function render() {
 async function load() {
   try {
     const res = await fetch('/api/state');
-    if (res.status === 401) problem = 'session';
+    if (res.status === 401) { if (state?.online || (await res.json().catch(() => ({}))).code === 'session') { location.replace('/login'); return; } problem = 'session'; }
     else { state = await res.json(); problem = null; }
   } catch { problem = 'offline'; }
   // The ping changes all the time, so it is updated in place.
@@ -461,4 +465,6 @@ document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.
 $('theme').onclick = () => { localStorage.theme = localStorage.theme === 'dark' ? 'light' : 'dark'; render(); };
 render();
 await load();
+const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+if (state && zone && state.zone !== zone) post('/api/zone', { zone }).catch(() => {});
 setInterval(() => { if (!document.hidden && !$('dialog').open) load(); }, 5000);

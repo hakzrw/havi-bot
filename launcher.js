@@ -5,6 +5,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// A host installs and restarts Havi by itself, so there it only needs to start.
+if (process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_ENVIRONMENT_NAME || process.env.HAVI_ONLINE) {
+  await import('./src/index.js');
+  await new Promise(() => {});
+}
+
 const root = path.dirname(fileURLToPath(import.meta.url));
 const stateFile = path.join(root, 'data', 'update.json');
 const UPDATED = 75;

@@ -13,7 +13,7 @@ import { ChannelType, fakeClient } from './fake-client.js';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dash-'));
 const { client, guild } = fakeClient();
 const store = new TempStore(path.join(dir, 't.json'));
-const ctx = { store, cases: new JsonFile(path.join(dir, 'c.json'), []), settings: new JsonFile(path.join(dir, 's.json'), {}), assistant: new Assistant() };
+const ctx = { store, cases: new JsonFile(path.join(dir, 'c.json'), []), settings: new JsonFile(path.join(dir, 's.json'), {}), assistant: new Assistant(), serves: () => true };
 let origin; let cookie; let link;
 
 before(async () => {

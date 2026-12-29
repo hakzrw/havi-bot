@@ -19,7 +19,7 @@ const MOD = '500000000000000003';
 function setup() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mod-'));
   const { client, guild } = fakeClient();
-  const ctx = { store: new TempStore(path.join(dir, 't.json')), cases: new JsonFile(path.join(dir, 'c.json'), []), settings: new JsonFile(path.join(dir, 's.json'), {}), assistant: new Assistant() };
+  const ctx = { store: new TempStore(path.join(dir, 't.json')), cases: new JsonFile(path.join(dir, 'c.json'), []), settings: new JsonFile(path.join(dir, 's.json'), {}), assistant: new Assistant(), serves: () => true };
   return { client, guild, ctx, bob: fakeMember(guild, BOB, 'bob'), owner: { id: OWNER, name: 'hakz' } };
 }
 function dm(client, ctx, userId = OWNER) {

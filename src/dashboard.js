@@ -18,6 +18,8 @@ const FILES = {
   '/style.css': ['../web/style.css', 'text/css'],
   '/icon.svg': ['../web/icon.svg', 'image/svg+xml'],
   '/scene.svg': ['../web/scene.svg', 'image/svg+xml'],
+  '/login': ['../web/login.html', 'text/html'],
+  '/login.js': ['../web/login.js', 'text/javascript'],
   '/names.js': ['names.js', 'text/javascript'],
 };
 const NEEDED = ['ViewChannel', 'ManageChannels', 'ManageRoles', 'SendMessages', 'SendMessagesInThreads', 'CreatePublicThreads', 'MentionEveryone', 'ReadMessageHistory', 'ManageMessages', 'ModerateMembers', 'KickMembers', 'BanMembers', 'ManageGuild', 'Administrator'];
@@ -64,13 +66,15 @@ async function loadOwners(client) {
   }));
 }
 
-function getState(client, { store, settings, assistant }, invite) {
+const PUBLIC_FILES = new Set(['/login', '/login.js', '/style.css', '/icon.svg']);
+
+function getState(client, { store, settings, assistant, serves }, invite, userId) {
   return {
     assistant: assistant.ready,
     bot: { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 64, extension: 'png' }) },
     invite: invite(),
     ping: client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
-    guilds: [...client.guilds.cache.values()].filter((g) => g.available !== false).map((guild) => {
+    guilds: [...client.guilds.cache.values()].filter((g) => g.available !== false && serves(g) && (!userId || g.ownerId === userId)).map((guild) => {
       const all = [...guild.channels.cache.values()].filter((c) => c.type === ChannelType.GuildCategory || TYPE_NAMES[c.type]);
       const voice = (c) => (c.type === ChannelType.GuildVoice ? 1 : 0);
       all.sort((a, b) => voice(a) - voice(b) || a.rawPosition - b.rawPosition);
@@ -117,30 +121,52 @@ async function readBody(req) {
   throw new UserError('Bad request.');
 }
 
-export async function startDashboard({ client, ctx, invite, dataDir, saveKey, updates, port = Number(process.env.DASHBOARD_PORT) || 3210 }) {
-  const key = loadKey(dataDir);
+// On the owner's computer the page needs the private key in its link. Online (publicUrl) it needs a sign-in by DM.
+export async function startDashboard({ client, ctx, invite, dataDir, saveKey, updates, publicUrl = null, online = false, keepsData = true, port = Number(process.env.DASHBOARD_PORT) || 3210 }) {
+  const key = online ? null : loadKey(dataDir);
+  const { sessions, settings, serves } = ctx;
+  const allowed = (userId) => client.guilds.cache.some((g) => serves(g) && g.ownerId === userId);
+  const findGuild = (id, userId) => { const g = client.guilds.cache.get(id); return g && serves(g) && (!online || g.ownerId === userId) ? g : null; };
   let bound;
   const server = http.createServer(async (req, res) => {
     const send = (status, body, headers = {}) => {
       res.writeHead(status, {
         'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
         'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' https://cdn.discordapp.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-        ...headers,
+        ...(online ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}), ...headers,
       });
       res.end(body);
     };
     const json = (status, body) => send(status, JSON.stringify(body), { 'Content-Type': 'application/json; charset=utf-8' });
     try {
+      // The host checks this to see that Havi is running. It says nothing else.
+      if (online && req.method === 'GET' && req.url === '/health') return send(200, 'ok', { 'Content-Type': 'text/plain' });
       // Other websites must not be able to reach this page through the browser.
-      const hosts = [`localhost:${bound}`, `127.0.0.1:${bound}`];
-      if (!hosts.includes(req.headers.host)) return send(403, 'Forbidden');
+      const origins = online ? [publicUrl] : [`http://localhost:${bound}`, `http://127.0.0.1:${bound}`];
+      if (!origins.some((o) => o && new URL(o).host === req.headers.host)) return send(403, 'Forbidden');
       const url = new URL(req.url, `http://${req.headers.host}`);
-      const cookieName = `haven_${bound}`;
-      if (req.method === 'GET' && url.pathname === '/' && sameKey(url.searchParams.get('key'), key)) {
+      const cookieName = online ? '__Host-havi' : `haven_${bound}`;
+      const ours = origins.includes(req.headers.origin) && req.headers['content-type']?.startsWith('application/json');
+      if (online && req.method === 'GET' && PUBLIC_FILES.has(url.pathname)) {
+        const [file, type] = FILES[url.pathname];
+        return send(200, fs.readFileSync(path.join(here, file)), { 'Content-Type': `${type}; charset=utf-8` });
+      }
+      if (online && req.method === 'POST' && url.pathname === '/api/login') {
+        if (!ours) return send(403, 'Forbidden');
+        const session = sessions.redeem((await readBody(req)).token);
+        if (!session) return json(401, { code: 'link' });
+        return send(200, '{"ok":true}', { 'Content-Type': 'application/json', 'Set-Cookie': `${cookieName}=${session}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000` });
+      }
+      if (!online && req.method === 'GET' && url.pathname === '/' && sameKey(url.searchParams.get('key'), key)) {
         return send(303, '', { Location: '/', 'Set-Cookie': `${cookieName}=${key}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000` });
       }
       const cookie = req.headers.cookie?.split('; ').find((c) => c.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
-      if (!sameKey(cookie, key)) {
+      const userId = online ? sessions.user(cookie) : null;
+      if (online && !(userId && allowed(userId))) {
+        if (req.method === 'GET' && url.pathname === '/') return send(303, '', { Location: '/login' });
+        return json(401, { code: 'session' });
+      }
+      if (!online && !sameKey(cookie, key)) {
         return send(401, 'Open the dashboard with the link shown in the bot window.\nOuvre le tableau de bord avec le lien affiché dans la fenêtre du bot.', { 'Content-Type': 'text/plain; charset=utf-8' });
       }
       if (req.method === 'GET' && Object.hasOwn(FILES, url.pathname)) {
@@ -149,17 +175,29 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       }
       if (req.method === 'GET' && url.pathname === '/api/state') {
         await loadOwners(client);
-        return json(200, { ...getState(client, ctx, invite), version: updates.version, updates: updates.on });
+        return json(200, { ...getState(client, ctx, invite, userId), version: updates.version, updates: updates.on, online, keepsData, zone: settings.data._zone ?? null });
       }
       const safety = req.method === 'GET' && url.pathname.match(/^\/api\/guilds\/(\d+)\/safety$/);
       if (safety) {
-        const guild = client.guilds.cache.get(safety[1]);
+        const guild = findGuild(safety[1], userId);
         if (!guild) return json(404, { code: 'gone' });
         const cases = ctx.cases.data.filter((c) => c.guildId === guild.id).slice(-100).reverse();
         const automod = await getAutomod(guild).catch((error) => (explain(error)[1].code === 'bot_permission' ? null : Promise.reject(error)));
         return json(200, { cases, automod });
       }
-      const ours = hosts.some((h) => req.headers.origin === `http://${h}`) && req.headers['content-type']?.startsWith('application/json');
+      if (req.method === 'POST' && url.pathname === '/api/zone') {
+        if (!ours) return send(403, 'Forbidden');
+        const { zone } = await readBody(req);
+        try { new Intl.DateTimeFormat('en', { timeZone: String(zone) }); } catch { throw new UserError('Unknown time zone.'); }
+        settings.data._zone = String(zone);
+        settings.save();
+        return json(200, { ok: true });
+      }
+      if (online && req.method === 'POST' && url.pathname === '/api/signout') {
+        if (!ours) return send(403, 'Forbidden');
+        sessions.signOut(userId);
+        return json(200, { ok: true });
+      }
       if (req.method === 'POST' && url.pathname === '/api/key') {
         if (!ours) return send(403, 'Forbidden');
         const { key: apiKey } = await readBody(req);
@@ -177,7 +215,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       const match = url.pathname.match(/^\/api\/guilds\/(\d+)\/([a-z]+)$/);
       if (req.method === 'POST' && match && Object.hasOwn(actions, match[2])) {
         if (!ours) return send(403, 'Forbidden');
-        const guild = client.guilds.cache.get(match[1]);
+        const guild = findGuild(match[1], userId);
         if (!guild) return json(404, { code: 'gone' });
         const by = { id: guild.ownerId, name: owners.get(guild.id) ?? 'Owner' };
         const result = await actions[match[2]](guild, await readBody(req), { ...ctx, by });
@@ -193,16 +231,16 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
     try {
       await new Promise((resolve, reject) => {
         server.once('error', reject);
-        server.listen(port === 0 ? 0 : port + attempt, '127.0.0.1', () => { server.off('error', reject); resolve(); });
+        server.listen(port === 0 ? 0 : port + attempt, online ? '0.0.0.0' : '127.0.0.1', () => { server.off('error', reject); resolve(); });
       });
       break;
     } catch (error) {
-      if (!['EADDRINUSE', 'EACCES'].includes(error.code) || attempt >= 9) throw error;
+      if (!['EADDRINUSE', 'EACCES'].includes(error.code) || online || attempt >= 9) throw error;
     }
   }
   bound = server.address().port;
   startDashboard.server = server;
-  return `http://localhost:${bound}/?key=${key}`;
+  return online ? publicUrl : `http://localhost:${bound}/?key=${key}`;
 }
 
 export function openInBrowser(url) {
