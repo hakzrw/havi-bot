@@ -136,16 +136,24 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     // A change by hand is no longer the ready-made role.
     const fits = () => { const j = jobs[job.value]; return j && j.level === level.value && RIGHTS.every((r, i) => boxes[i].checked === (j.can[r] === true)) ? job.value : null; };
     const titleNow = () => { const j = Object.values(jobs).find((x) => position(x.title) === title.value); return j ? j.title : typed(title.value, dev?.title ?? 'Dev'); };
+    const [first, surname] = nameFields(dev ?? {}, false);
     let made;
-    openForm(dev ? dev.name : t('devs_add'), [
-      dev ? null : field(t('devs_who'), who), dev ? null : h('p', { className: 'soft' }, t('devs_whoHelp')), dev ? field(t('pos_name'), shown) : null, field(t('job'), job), dev ? field(t('pos_title'), title) : null, h('p', {}, t('devs_always')),
+    openForm(dev ? dev.staff ?? dev.name : t('devs_add'), [
+      dev ? null : field(t('devs_who'), who), dev ? null : h('p', { className: 'soft' }, t('devs_whoHelp')), h('div', { className: 'two' }, field(t('nm_first'), first), field(t('nm_last'), surname)), h('p', { className: 'soft' }, t('nm_later')), dev ? field(t('pos_name'), shown) : null, field(t('job'), job), dev ? field(t('pos_title'), title) : null, h('p', {}, t('devs_always')),
       ...RIGHTS.map((r, i) => h('div', {}, h('label', { className: 'check' }, boxes[i], t(`devs_can_${r}`)), h('p', { className: 'soft' }, t(`devs_canText_${r}`)), r === 'servers' ? wide : null, r === 'servers' ? about : null)),
       dev && button(t('devs_reset'), async (e) => { const el = e.currentTarget; el.disabled = true; try { const r = await send('devreset', { id: dev.id, lang: document.documentElement.lang }); document.getElementById('dialog').close(); toast(t(r.told ? 'devs_resetDone' : 'devs_resetQuiet').replace('{n}', r.name)); } catch (err) { toast(err.message); el.disabled = false; } }),
       dev && button(t('devs_remove'), async (e) => { const el = e.currentTarget; el.disabled = true; try { await send('devremove', { id: dev.id }); document.getElementById('dialog').close(); toast(t('devs_removed').replace('{n}', dev.name)); } catch (err) { toast(err.message); el.disabled = false; } }, 'danger'),
-    ].filter(Boolean), t(dev ? 'save' : 'devs_addDo'), async () => { made = await send(dev ? 'devchange' : 'devadd', { id: dev?.id, who: who.value, can: can(), level: level.value, job: fits(), shown: shown.value, title: titleNow(), lang: document.documentElement.lang }); }, false,
+    ].filter(Boolean), t(dev ? 'save' : 'devs_addDo'), async () => { made = await send(dev ? 'devchange' : 'devadd', { id: dev?.id, who: who.value, can: can(), level: level.value, job: fits(), shown: shown.value, first: first.value, surname: surname.value, title: titleNow(), lang: document.documentElement.lang }); }, false,
     () => (dev ? t('done') : t(made.told ? 'devs_added' : 'devs_addedQuiet').replace('{n}', made.name)));
   }
 
+  const nameFields = (x, required) => [['f-first', x.first, 'given-name'], ['f-last', x.surname, 'family-name']].map(([id, value, autocomplete]) => h('input', { id, value: value ?? '', maxLength: 40, required, autocomplete: required ? autocomplete : 'off' }));
+  // The name that the rest of the team sees.
+  function nameCard() {
+    const own = state().team; if (!own) return null;
+    const change = () => { const [first, surname] = nameFields(own, true); openForm(t('nm_title'), [h('div', { className: 'two' }, field(t('nm_first'), first), field(t('nm_last'), surname)), h('p', { className: 'soft' }, t('nm_help'))], t('save'), () => send('naming', { first: first.value, surname: surname.value })); };
+    return h('section', { className: 'card stack' }, h('h2', {}, t('nm_title')), h('p', {}, h('b', {}, own.name), ` · ${position(own.title)}`), h('p', { className: 'soft' }, t('nm_help')), h('div', { className: 'acts' }, button(t(own.first ? 'edit' : 'nm_add'), change, own.first ? '' : 'main')));
+  }
   // How someone on the team signs in.
   function loginCard() {
     const own = state().team?.login;
@@ -198,7 +206,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
 
   const chat = teamChat({ h, t, icon, button, field, select, toast, post, openForm, redraw, isDialogOpen, state, lang: () => (document.documentElement.lang === 'fr' ? 'fr' : 'en'), data: () => data, send, refresh, position, statusName, chip, openTicket, escalate: () => escalateDialog(), assign: () => assignDialog() });
   return {
-    refresh, data: () => data,
+    refresh, position, data: () => data,
     openById(id) { const x = data?.tickets.find((y) => y.id === id); if (x) openTicket(x); },
     // The team's own chat.
     chat() {
@@ -277,7 +285,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
       const { list, log, possible } = data.devs;
       return [heading(t('devs'), possible && button(t('devs_add'), () => devDialog(), 'main')), h('p', { className: 'soft' }, t('devs_help')), h('br'),
         !possible && h('div', { className: 'notice' }, t('two_storageDev')),
-        h('section', { className: 'card' }, h('h2', {}, t('devs_team')), list.length ? list.map((x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, x.name), h('span', { className: 'tag' }, t('s_tickets')), h('span', { className: 'tag' }, x.job ? t(`job_${x.job}`) : position(x.title ?? 'Dev')), x.can.servers && h('span', { className: 'tag time' }, t(`lvl_${x.level}`)), RIGHTS.filter((r) => x.can[r]).map((r) => h('span', { className: 'tag time' }, t(`devs_tag_${r}`))), x.two && h('span', { className: 'tag' }, t('app_tag')),
+        h('section', { className: 'card' }, h('h2', {}, t('devs_team')), list.length ? list.map((x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, x.staff ?? x.name), h('span', { className: 'tag' }, t('s_tickets')), h('span', { className: 'tag' }, x.job ? t(`job_${x.job}`) : position(x.title ?? 'Dev')), x.can.servers && h('span', { className: 'tag time' }, t(`lvl_${x.level}`)), RIGHTS.filter((r) => x.can[r]).map((r) => h('span', { className: 'tag time' }, t(`devs_tag_${r}`))), x.two && h('span', { className: 'tag' }, t('app_tag')),
           h('small', {}, x.last ? t('devs_last').replace('{d}', when(x.last)) : t('devs_never'))), h('div', { className: 'acts' }, button(t('edit'), () => devDialog(x))))) : h('p', { className: 'soft' }, t('devs_none'))),
         possible && codesCard(),
         h('section', { className: 'card' }, h('label', { className: 'check' }, h('input', { type: 'checkbox', id: 'd-auto', checked: data.auto, onchange: (e) => quick(e.currentTarget, 'auto', { on: e.currentTarget.checked }) }), t('sh_auto')), h('p', { className: 'soft' }, t('sh_autoText'))),
@@ -292,7 +300,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
         ...past.list.map(({ version, at, [lang]: [title, ...changes] }) => h('section', { className: 'card' }, h('h2', {}, `${version.replace(/\.0$/, '')} · ${title} `, version === past.version && h('span', { className: 'tag good' }, t('up_now'))), h('p', { className: 'soft' }, when(new Date(at).getTime())), h('ul', { className: 'plain' }, changes.map((c) => h('li', {}, c)))))];
     },
     me() {
-      return [heading(t('me')), positionCard(), loginCard(), account().devices(), account().card()];
+      return [heading(t('me')), nameCard(), positionCard(), loginCard(), account().devices(), account().card()];
     },
     errors() {
       const list = data?.health?.errors;

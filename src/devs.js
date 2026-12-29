@@ -14,6 +14,8 @@ export const JOBS = {
 };
 const MAX = 20;
 const MAX_LOG = 300;
+// A first name and a surname, or neither. No line breaks or signs that change a Discord message.
+export const names = ({ first, surname }) => { const [a, b] = [first, surname].map((x) => String(x ?? '').replace(/[\p{C}*_~`|<>\\]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40)); return { first: a, surname: a ? b : '' }; };
 const rights = (can) => Object.fromEntries(RIGHTS.map((r) => [r, can?.[r] === true]));
 
 export class Devs {
@@ -25,7 +27,7 @@ export class Devs {
   // How far they may reach into servers that let them in.
   level(userId) { return REACH.includes(this.get(userId)?.level) ? this.get(userId).level : 'basic'; }
   ids() { return Object.keys(this.file.data.list); }
-  list() { return Object.entries(this.file.data.list).map(([id, x]) => ({ id, ...x, level: this.level(id), two: this.ctx.twoFactor?.on(id) ?? false })); }
+  list() { return Object.entries(this.file.data.list).map(([id, x]) => ({ id, ...x, staff: this.ctx.support?.staffName(id) ?? null, level: this.level(id), two: this.ctx.twoFactor?.on(id) ?? false })); }
 
   // A user ID, or the exact username of someone in a server of the person who runs Haki.
   async find(who) {
@@ -39,21 +41,21 @@ export class Devs {
     }
     return null;
   }
-  async add({ who, can, level, job }) {
+  async add({ who, can, level, job, first, surname }) {
     if (!this.keepsData) throw new UserError('Haki needs storage first.', 'no_storage');
     if (this.ids().length >= MAX) throw new UserError('That is a lot of devs. Remove one first.', 'too_many_devs');
     const user = await this.find(who);
     if (!user || user.bot) throw new UserError('Nobody found with that name.', 'no_person');
     if (this.ctx.managers.isOperator(user.id) || this.has(user.id)) throw new UserError('That person is already a dev.', 'is_dev');
-    this.file.data.list[user.id] = { name: user.username, can: rights(can), level: REACH.includes(level) ? level : 'basic', ...(Object.hasOwn(JOBS, String(job)) ? { job, title: JOBS[job].title } : {}), at: Date.now(), last: null };
+    this.file.data.list[user.id] = { name: user.username, ...names({ first, surname }), can: rights(can), level: REACH.includes(level) ? level : 'basic', ...(Object.hasOwn(JOBS, String(job)) ? { job, title: JOBS[job].title } : {}), at: Date.now(), last: null };
     this.note(user.id, 'joined');
     return { id: user.id, name: user.username };
   }
-  change({ id, can, shown, title, level, job }) {
+  change({ id, can, shown, title, level, job, first, surname }) {
     const dev = this.get(id);
     if (!dev) throw new UserError('That person is no longer a dev.', 'gone');
     const text = (value, max) => String(value ?? '').trim().slice(0, max);
-    Object.assign(dev, { can: rights(can), shown: text(shown, 32) || dev.name, title: text(title, 60) || 'Dev', level: REACH.includes(level) ? level : 'basic', job: Object.hasOwn(JOBS, String(job)) ? job : null });
+    Object.assign(dev, first === undefined ? {} : names({ first, surname }), { can: rights(can), shown: text(shown, 32) || dev.name, title: text(title, 60) || 'Dev', level: REACH.includes(level) ? level : 'basic', job: Object.hasOwn(JOBS, String(job)) ? job : null });
     this.note(id, 'changed');
   }
   remove({ id }) {
@@ -69,7 +71,7 @@ export class Devs {
     if (!dev) return;
     const at = Date.now();
     if (!['joined', 'changed', 'removed', 'reset'].includes(what)) dev.last = at;
-    this.file.data.log = [...this.file.data.log, { at, by: dev.name, what, detail: String(detail ?? '').slice(0, 120) }].slice(-MAX_LOG);
+    this.file.data.log = [...this.file.data.log, { at, by: this.ctx.support?.staffName(userId) ?? dev.name, what, detail: String(detail ?? '').slice(0, 120) }].slice(-MAX_LOG);
     this.file.save();
   }
   log() { return this.file.data.log.slice(-100).reverse(); }

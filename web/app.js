@@ -914,7 +914,7 @@ function render() {
   const portal = PORTAL.has(view);
   $('menu').replaceChildren(icon('menu'), h('span', {}, portal ? 'Haki Dev' : g?.name ?? state.bot.name)); $('menu').setAttribute('aria-label', t('menu'));
   $('look').replaceChildren(icon('search')); $('look').setAttribute('aria-label', t('search')); $('look').hidden = !g || portal;
-  if (portal) $('server').replaceChildren(h('img', { className: 'pic', src: '/icon.svg', alt: '' }), h('div', {}, h('b', {}, 'Haki Dev'), h('small', {}, t('myPortal'))));
+  if (portal) $('server').replaceChildren(h('img', { className: 'pic', src: '/icon.svg', alt: '' }), h('div', {}, h('b', {}, state.team?.name ?? 'Haki Dev'), h('small', {}, state.team ? help.position(state.team.title) : t('myPortal')), state.team?.login && h('small', { title: state.team.login }, state.team.login)));
   else $('server').replaceChildren(g && !g.icon ? h('span', { className: 'pic' }, g.name[0]) : h('img', { className: 'pic', src: pic, alt: '' }),
     h('div', {}, state.guilds.length > 1
       ? h('select', { id: 'guild', 'aria-label': t('aServer'), onchange: (e) => choose(e.target.value) }, state.guilds.map((x) => h('option', { value: x.id, selected: x.id === g.id }, x.name)))

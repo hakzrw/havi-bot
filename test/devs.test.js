@@ -75,7 +75,7 @@ test('only the person who runs Haki adds devs, and a new dev gets in without two
 test('a dev answers tickets and gets nothing else', async () => {
   const mine = await see(HELPER);
   assert.deepEqual([mine.dev, mine.tickets.length, mine.servers, mine.health, mine.devs], [true, 1, null, null, null]);
-  const { login, ...rights } = await team(HELPER);
+  const { login, name: _name, title: _title, first: _first, surname: _surname, ...rights } = await team(HELPER);
   assert.equal(login, 'alex@haki.team');
   assert.deepEqual(rights, { boss: false, servers: false, status: false, ai: false, lead: false, level: 'basic', unread: 0 });
   await post(HELPER, 'reply', { id: 1, text: 'On it' });
@@ -187,6 +187,30 @@ test('an authenticator app is a way in by itself, and closes after wrong guesses
   // A reset by the person who runs Haki removes the app and ends the sessions.
   assert.equal((await post(BOSS, 'devreset', { id: KIM })).status, 200); assert.equal(ctx.twoFactor.on(KIM), false); assert.equal((await ask('kim', 'GET', '/api/state')).status, 401); assert.deepEqual(told.at(-1), [KIM, 'off']);
   await post(BOSS, 'devremove', { id: KIM }); ctx.twoFactor.remove(OWNER); ctx.twoFactor.tell = async () => {};
+});
+
+test('the team shows a first name and one letter, and tickets keep their own name', async () => {
+  const SAM = '500000000000000047'; const LOU = '500000000000000048'; fakeMember(home, SAM, 'sammy'); fakeMember(home, LOU, 'lou'); const people = async (who) => Object.fromEntries((await see(who)).people.map((x) => [x.id, x.name]));
+  await post(BOSS, 'devadd', { who: 'sammy', first: ' Sam ', surname: 'taylor', job: 'agent' }); await post(BOSS, 'devadd', { who: 'lou' });
+  for (const id of [SAM, LOU]) cookies[id] = `__Host-havi=${ctx.sessions.create(id)}`;
+  let own = await team(SAM); assert.deepEqual([own.name, own.title, own.login, own.first, own.surname], ['Sam T.', 'Support Agent', 'sammy@haki.team', 'Sam', 'taylor']);
+  assert.equal((await team(LOU)).name, 'lou'); // the old name until they add one
+  assert.equal((await post(LOU, 'naming', { first: 'Lou', surname: 'Émond' })).status, 200);
+  assert.deepEqual([(await people(SAM))[LOU], (await people(LOU))[SAM]], ['Lou É.', 'Sam T.']);
+  const seen = JSON.stringify([(await see(LOU)), (await ask(LOU, 'GET', '/api/state')).json]); assert.ok(!seen.includes('taylor')); // the surname stays with them and the person who runs Haki
+  assert.ok((await see(BOSS)).devs.list.some((x) => x.staff === 'Sam T.' && x.surname === 'taylor'));
+  await post(SAM, 'say', { room: 'team', text: 'hello' }); assert.equal((await see(LOU)).chat.at(-1).by, 'Sam T.');
+  await post(SAM, 'naming', { first: '**Sam**\n', surname: '' }); own = await team(SAM); assert.equal(own.name, 'Sam'); assert.equal((await see(LOU)).chat.at(-1).by, 'Sam');
+  // What people read in their ticket doesn't change.
+  await post(OWNER, 'open', { kind: 'question', text: 'a question about names', guildId: '10' }); const { id } = (await see(OWNER)).tickets[0];
+  await post(SAM, 'reply', { id, text: 'an answer' }); assert.equal((await see(OWNER)).tickets.find((x) => x.id === id).messages.at(-1).by, 'sammy');
+  await post(SAM, 'naming', { first: 'Sam', surname: 'Taylor' }); await post(SAM, 'escalate', { id, note: 'help me' });
+  const theirs = JSON.stringify(await see(OWNER)); assert.ok(!theirs.includes('Sam T.') && !theirs.includes('Taylor')); assert.equal((await see(LOU)).tickets.find((x) => x.id === id).notes.at(-1).by, 'Sam T.');
+  // The person who runs Haki has one too, and it leaves their name in tickets alone.
+  await post(BOSS, 'naming', { first: 'Kim', surname: 'Lee' }); await post(BOSS, 'profile', { name: 'Chief', title: 'Founder' });
+  const chief = await team(BOSS); assert.deepEqual([chief.name, chief.title, (await see(BOSS)).me.name], ['Kim L.', 'Founder', 'Chief']);
+  assert.equal((await post(OWNER, 'naming', { first: 'X', surname: 'Y' })).json.code, 'gone');
+  for (const x of [SAM, LOU]) await post(BOSS, 'devremove', { id: x });
 });
 
 test('the team signs in with a code that works once', async () => {

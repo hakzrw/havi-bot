@@ -256,3 +256,4 @@ main p{overflow-wrap:anywhere}
 .pages{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:14px}.whois{display:flex;align-items:center;gap:12px}.whois small{display:block}.deeds{display:flex;flex-wrap:wrap;gap:8px}.check.off{opacity:.55}.order{padding-left:34px;max-height:280px;overflow:auto}.order li{padding:2px 0}.order .swatch{display:inline-block;margin-right:8px;width:10px;height:10px}
 .who4{display:grid;gap:8px}.who4 summary small{font-weight:400}@media(max-width:760px){.finder{grid-template-columns:1fr}}
 #second .acts{justify-content:center;margin-top:10px}
+#server small{display:block;line-height:1.35}#server small[title]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#server div{min-width:0}

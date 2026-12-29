@@ -71,7 +71,7 @@ export class Calls {
   join(user, conn, room, { video, mic, cam }) {
     if (!this.team.inRoom(user.id, room)) throw new UserError('Only the team can do that.', 'gone');
     const before = this.inCall(conn); if (before) this.out(before, conn);
-    let call = this.rooms.get(room); const { name } = this.team.support.profile(user);
+    let call = this.rooms.get(room); const { name } = this.team.support.staff(user);
     if (call && call.people.size >= MAX_PEOPLE) throw new UserError('This call is full.', 'call_full');
     // The same person on another page moves here.
     for (const [other, p] of call?.people ?? []) if (p.userId === user.id) { this.send(other, { what: 'moved' }); call.people.delete(other); this.toAll(call, { what: 'left', from: other }); }

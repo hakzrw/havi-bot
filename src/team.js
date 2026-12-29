@@ -108,7 +108,7 @@ export class Team {
     return this.post(user, { room, text: message, files, ticket: about, ...(head ? { kind: 'note', head } : about ? { kind: 'ticket' } : kind === 'voice' && files.length === 1 ? { kind: 'voice' } : {}) });
   }
   post(user, { room, files, ...rest }, tell = true) {
-    const ids = this.attach(user.id, files, room); const { name, title } = this.support.profile(user);
+    const ids = this.attach(user.id, files, room); const { name, title } = this.support.staff(user);
     const entry = { id: this.data.next, room, userId: user.id, by: name, title, at: Date.now(), ...rest, files: ids };
     this.data.next += 1;
     this.data.chat.push(entry);
@@ -142,12 +142,12 @@ export class Team {
   unread(userId) { return this.support.isDev(userId) ? this.rooms(userId).reduce((n, room) => n + this.fresh(userId, room), 0) : 0; }
   chat(userId, room) {
     if (!this.inRoom(userId, room)) return [];
-    return this.data.chat.filter((x) => x.room === room).slice(-SHOWN).map(({ userId: by, files, room: _, ...x }) => ({ ...x, who: by, mine: by === userId, files: this.about(files) }));
+    return this.data.chat.filter((x) => x.room === room).slice(-SHOWN).map(({ userId: by, files, room: _, ...x }) => ({ ...x, by: this.support.staffName(by) ?? x.by, who: by, mine: by === userId, files: this.about(files) }));
   }
   // Everyone on the team, as the others see them.
   people(userId) {
     return this.support.team().map((id) => {
-      const user = this.support.client.users?.cache?.get(id); const { name, title } = this.support.profile({ id, name: user?.displayName ?? user?.username }); const room = Team.between(userId, id);
+      const user = this.support.client.users?.cache?.get(id); const { name, title } = this.support.staff({ id, name: user?.displayName ?? user?.username }); const room = Team.between(userId, id);
       const last = id === userId ? null : this.data.chat.findLast((x) => x.room === room);
       return { id, name, title, me: id === userId, boss: this.support.ctx.managers.isOperator(id), avatar: user?.displayAvatarURL?.({ size: 64, extension: 'png' }) ?? null, ...this.shift(id), tickets: this.load(id), ...(id === userId ? {} : { room, fresh: this.fresh(userId, room), last: last ? { mine: last.userId === userId, kind: last.kind ?? null, text: (last.head ?? last.text ?? '').slice(0, 60), at: last.at } : null }) };
     });
