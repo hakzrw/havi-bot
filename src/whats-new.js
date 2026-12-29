@@ -2,14 +2,14 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.6.0',
-  title: 'Contact support',
-  intro: 'Everyone who uses the Havi dashboard can now ask for help, and nobody gets into a server without a yes.',
+  version: '3.7.0',
+  title: 'A new Home, and your own portal',
+  intro: 'A lighthouse in the storm replaces the radar, and the person who runs Havi can check everything in one place.',
   items: [
-    ['🎫 Tickets', 'Open **Support** in the dashboard to ask a question, report a problem or request something. Answers arrive here by DM.'],
-    ['🛠️ Havi Dev', 'The person who runs Havi answers tickets on their own page, and sees every server that uses Havi.'],
-    ['🔑 Access with a yes', "Support can open a server only after its owner or an admin allows it, for a few days. They can end it at any time and see what changed."],
-    ['💾 Backup first', 'Changes made by support stay, so the approval page offers a backup first. Support sees whether one was made.'],
+    ['⛈️ Storm window', 'Rain, waves and lightning on Home. The button beside it stops the movement.'],
+    ['💡 Suggestions', 'Home shows what your server could use now, such as raid protection or a log channel. Hide the ones you do not want.'],
+    ['✅ Permission names', 'Move the cursor over a bar in **Everything is ready**, or tap it, to see the permission.'],
+    ['🖥️ Your portal', 'For the person who runs Havi: health, storage, errors, tickets and servers.'],
   ],
 };
 // Everything Havi does, for /new.

@@ -6,6 +6,7 @@ export function supportPages({ h, t, button, field, select, heading, when, count
   };
   const send = async (what, body) => { const r = await post(`/api/support/${what}`, body); await refresh(); redraw(); return r; };
   const quick = async (el, what, body) => { el.disabled = true; try { await send(what, body); toast(t('done')); } catch (e) { toast(e.message); } finally { el.disabled = false; } };
+  const ago = (ms) => { const m = Math.max(0, Math.floor((Date.now() - ms) / 60_000)); return m < 60 ? `${m} min` : m < 2880 ? `${Math.floor(m / 60)} h` : `${Math.floor(m / 1440)} ${t('days')}`; };
   const kinds = () => ['question', 'problem', 'request'].map((k) => [k, t(`s_${k}`)]);
 
   function newTicket() {
@@ -25,7 +26,7 @@ export function supportPages({ h, t, button, field, select, heading, when, count
     openForm(`${t('s_ticket')} ${x.id}: ${t(`s_${x.kind}`)}`, [
       dev ? h('p', { className: 'soft' }, [x.userName, x.guildName].filter(Boolean).join(' · ')) : null, talk, field(t('s_answer'), text),
       x.status === 'fixed' ? h('p', { className: 'soft' }, t('s_reopens')) : button(t(dev ? 's_fix' : 's_close'), async (e) => { const el = e.currentTarget; el.disabled = true; try { await send('status', { id: x.id, fixed: true }); document.getElementById('dialog').close(); toast(t('done')); } catch (err) { toast(err.message); el.disabled = false; } }),
-      dev && x.guildId ? button(t('s_server'), () => { document.getElementById('dialog').close(); go('dev'); }) : null,
+      dev && x.guildId ? button(t('s_server'), () => { document.getElementById('dialog').close(); go('servers'); }) : null,
     ].filter(Boolean), t('s_send'), async () => { told = (await send('reply', { id: x.id, text: text.value })).told; }, false, () => t(told ? 's_answered' : 's_answeredQuiet'));
     talk.scrollTop = talk.scrollHeight;
   }
@@ -58,7 +59,8 @@ export function supportPages({ h, t, button, field, select, heading, when, count
     let sent;
     openForm(`${t('s_ask')}: ${server.name}`, [h('p', {}, t('s_askText')), field(t('s_reason'), reason)], t('s_askSend'), async () => { sent = await send('ask', { guildId: server.id, reason: reason.value }); }, false, () => t(sent.told ? 's_asked' : 's_askedQuiet'));
   }
-  const backupText = (b) => (b.own ? t('s_ownBackup').replace('{d}', when(b.own)) : b.last ? t('s_autoBackup').replace('{d}', when(b.last)) : t('s_noBackup'));
+  // Only talks about a visit when there is one.
+  const backupText = (b, status = 'on') => (b.own ? t('s_ownBackup').replace('{d}', when(b.own)) : b.last ? t(['on', 'asked'].includes(status) ? 's_autoBackup' : 's_lastBackup').replace('{d}', when(b.last)) : t('s_noBackup'));
 
   return {
     refresh, data: () => data,
@@ -74,15 +76,45 @@ export function supportPages({ h, t, button, field, select, heading, when, count
       return [heading(t('support'), button(t('s_new'), newTicket, 'main')), h('p', { className: 'soft' }, t('s_help')), h('br'), g && !g.guest ? accessCard(g.support) : null,
         h('section', { className: 'card' }, h('h2', {}, t('s_mine')), !data ? h('p', {}, t('loading')) : mine.length ? mine.map(row) : h('p', { className: 'soft' }, t('s_none')))];
     },
+    // The portal: an overview, the tickets, the servers and the errors.
     dev() {
-      if (!data?.servers) return [heading('Havi Dev'), h('p', {}, t('loading'))];
+      const x = data?.health;
+      if (!data?.servers) return [heading(t('myPortal')), h('p', {}, t('loading'))];
+      const open = data.tickets.filter((y) => y.status === 'open');
+      const stat = (label, value) => h('div', {}, h('b', {}, String(value)), label);
+      const check = (good, title, text, link) => h('div', { className: 'row' }, h('span', { className: good ? 'lamp' : good === null ? 'lamp off' : 'lamp shut', 'aria-hidden': 'true' }), h('div', { className: 'what' }, h('b', {}, title), h('p', { className: 'soft' }, text)), link && h('div', { className: 'acts' }, h('a', { className: 'btn', href: link[1], target: '_blank', rel: 'noreferrer' }, link[0])));
+      const railway = ['Railway', 'https://railway.com/dashboard']; const portal = [t('portal_discord'), 'https://discord.com/developers/applications'];
+      return [heading(t('myPortal'), button(t('s_tickets'), () => go('tickets'), open.length ? 'main' : '')), h('p', { className: 'soft' }, t('portal_help')), h('br'),
+        x && h('div', { className: 'stats wide' }, stat(t('portal_up'), ago(x.started)), stat(t('version'), x.version), stat(t('s_servers'), x.servers), stat(t('s_openTickets'), open.length)),
+        x && h('section', { className: 'card' }, h('h2', {}, t('portal_checks')),
+          check(x.connected, t('portal_link'), `${t(x.connected ? 'portal_linkOn' : 'portal_linkOff')} ${t('portal_reconnects').replace('{n}', x.reconnects)}`),
+          check(x.keepsData && (x.free === null || x.free > 100), t('portal_storage'), !x.keepsData ? t('portal_storageOff') : `${t('portal_storageOn').replace('{n}', x.data || '<1')}${x.free === null ? '' : ` ${t('portal_free').replace('{n}', x.free)}`}`, x.keepsData ? null : railway),
+          check(x.errors.length === 0, t('portal_errors'), x.errors.length ? t('portal_errorsSome').replace('{n}', count(x.errors.length, 'portal_nErrors')).replace('{d}', when(x.errors[0].at)) : t('portal_errorsNone')),
+          x.unavailable ? check(false, t('s_servers'), t('portal_away').replace('{n}', x.unavailable)) : null,
+          check(x.joins, t('portal_joins'), t(x.joins ? 'portal_joinsOn' : 'portal_joinsOff'), x.joins ? null : portal),
+          check(x.signIn || null, t('portal_signIn'), t(x.signIn ? 'portal_signInOn' : 'portal_signInOff')),
+          check(x.ai || null, t('portal_ai'), t(x.ai ? 'portal_aiOn' : 'portal_aiOff'))),
+        x && h('section', { className: 'card' }, h('h2', {}, t('portal_tech')), h('dl', { className: 'facts' }, [
+          [t('portal_started'), when(x.started)], [t('portal_updated'), x.updated ? when(x.updated) : t('portal_unknown')], [t('portal_memory'), `${x.memory} MB`], [t('portal_cpu'), `${x.cpu}%`],
+          [t('portal_commands'), x.commands], [t('portal_dms'), x.dms], [t('statTimers'), x.timers], ['Node.js', x.node], ['discord.js', x.library],
+        ].map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, String(v))))), h('div', { className: 'acts' }, h('a', { className: 'btn', href: railway[1], target: '_blank', rel: 'noreferrer' }, railway[0]), h('a', { className: 'btn', href: portal[1], target: '_blank', rel: 'noreferrer' }, portal[0])))];
+    },
+    tickets() {
+      if (!data?.servers) return [heading(t('s_tickets')), h('p', {}, t('loading'))];
       const open = data.tickets.filter((x) => x.status === 'open'); const list = all ? data.tickets : open;
-      return [heading('Havi Dev'),
-        h('section', { className: 'card' }, h('div', { className: 'cat flat' }, h('h2', {}, t('s_tickets'), h('small', {}, count(open.length, 's_nOpen'))), data.tickets.length > open.length || all ? button(t(all ? 's_onlyOpen' : 's_all'), () => { all = !all; redraw(); }) : null), list.length ? list.map(row) : h('p', { className: 'soft' }, t('s_noneOpen'))),
-        h('section', { className: 'card' }, h('h2', {}, t('s_servers')), h('p', { className: 'soft' }, t('s_serversHelp')),
-          data.servers.map((s) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, s.name), s.mine ? h('span', { className: 'tag' }, t('s_yours')) : s.status ? h('span', { className: s.status === 'on' ? 'tag good' : s.status === 'refused' ? 'tag shut' : 'tag' }, t(`s_st_${s.status}`)) : null,
-            h('small', {}, `${s.members} ${t('members')}${s.status === 'on' && !s.mine ? ` · ${t('until')} ${when(s.until)}` : ''}`), h('small', {}, backupText(s.backup))),
-          h('div', { className: 'acts' }, s.mine || s.status === 'on' ? button(t('open'), () => choose(s.id), 'main') : s.status === 'asked' ? null : button(t('s_ask'), () => askDialog(s))))))];
+      return [heading(t('s_tickets'), data.tickets.length > open.length || all ? button(t(all ? 's_onlyOpen' : 's_all'), () => { all = !all; redraw(); }) : null),
+        h('section', { className: 'card' }, h('h2', {}, count(open.length, 's_nOpen')), list.length ? list.map(row) : h('p', { className: 'soft' }, t('s_noneOpen')))];
+    },
+    servers() {
+      if (!data?.servers) return [heading(t('s_servers')), h('p', {}, t('loading'))];
+      return [heading(t('s_servers')), h('p', { className: 'soft' }, t('s_serversHelp')), h('br'), h('section', { className: 'card' }, data.servers.map((s) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, s.name), s.mine ? h('span', { className: 'tag' }, t('s_yours')) : s.status ? h('span', { className: s.status === 'on' ? 'tag good' : s.status === 'refused' ? 'tag shut' : 'tag' }, t(`s_st_${s.status}`)) : null,
+        h('small', {}, `${s.members} ${t('members')}${s.status === 'on' && !s.mine ? ` · ${t('until')} ${when(s.until)}` : ''}`), h('small', {}, s.mine && s.backup.last ? t('s_lastBackup').replace('{d}', when(s.backup.last)) : backupText(s.backup, s.status))),
+      h('div', { className: 'acts' }, s.mine || s.status === 'on' ? button(t('open'), () => choose(s.id), 'main') : s.status === 'asked' ? null : button(t('s_ask'), () => askDialog(s))))))];
+    },
+    errors() {
+      const list = data?.health?.errors;
+      return [heading(t('portal_errors'), list?.length ? button(t('portal_clear'), (e) => quick(e.currentTarget, 'clearerrors', {})) : null), h('p', { className: 'soft' }, t('portal_errorsHelp')), h('br'),
+        h('section', { className: 'card' }, !list ? h('p', {}, t('loading')) : list.length ? list.map((x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, when(x.at)), x.crash && h('span', { className: 'tag shut' }, t('portal_crash')), x.n > 1 && h('span', { className: 'tag' }, `×${x.n}`), h('pre', {}, x.text)))) : h('p', { className: 'soft' }, t('portal_errorsNone')))];
     },
   };
 }

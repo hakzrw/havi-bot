@@ -19,7 +19,9 @@
 - **Modération :** avertir, exclure temporairement, expulser, bannir et effacer des messages, avec un historique de chaque cas et un salon de journal facultatif.
 - **AutoMod :** activer des filtres contre le spam, les liens d'invitation, les insultes, les mentions en masse et les mots que tu choisis.
 - **Messages privés :** dire à Havi ce qu'il te faut avec des phrases normales, en français ou en anglais. Il demande ce qui manque.
-- **Assistance :** les personnes qui utilisent Havi ouvrent des tickets dans le tableau de bord. Tu les reçois en message privé et tu réponds dans ta page **Havi Dev**.
+- **Accueil :** un phare dans la tempête, des suggestions pour ton serveur et les prochains salons temporaires à fermer. Passe le curseur sur une barre, ou touche-la, pour voir quelle permission elle représente.
+- **Ton portail :** la personne qui gère Havi vérifie son état, sa version, son stockage, ses erreurs, les tickets et les serveurs au même endroit.
+- **Assistance :** les personnes qui utilisent Havi ouvrent des tickets dans le tableau de bord. Tu les reçois en message privé et tu réponds dans ton portail.
 - **Assistant IA (facultatif) :** avec ta propre clé API Anthropic, demander à Havi des changements ou des conseils avec des mots simples.
 
 Le tableau de bord existe en français et en anglais, fonctionne sur téléphone et a un thème sombre et un thème clair dans un style verre liquide. Il utilise la police d'Apple sur les appareils Apple et [Inter](https://rsms.me/inter/) sur les autres.
@@ -77,9 +79,9 @@ Utilise `/dashboard` dans ton serveur, ou écris `dashboard` à Havi en message 
 
 ### Assistance
 
-Toute personne qui peut ouvrir le tableau de bord peut choisir **Assistance**, puis **Nouveau ticket**, pour une question, un problème ou une demande. La personne qui gère Havi reçoit un message privé, répond dans la page **Havi Dev** et marque le ticket comme réglé. L'auteur reçoit un message privé à chaque réponse.
+Toute personne qui peut ouvrir le tableau de bord peut choisir **Assistance**, puis **Nouveau ticket**, pour une question, un problème ou une demande. La personne qui gère Havi reçoit un message privé, répond dans **Ton portail** et marque le ticket comme réglé. L'auteur reçoit un message privé à chaque réponse.
 
-La page **Havi Dev** montre aussi tous les serveurs qui ont Havi. Pour en ouvrir un, la personne qui gère Havi doit le demander, et le propriétaire ou un admin du serveur doit l'autoriser pour 1, 3 ou 7 jours. La page d'autorisation propose d'abord une sauvegarde, et la page Havi Dev montre si elle a été faite. Les changements faits par l'assistance restent. Le propriétaire et les admins du serveur en voient la liste et peuvent arrêter l'accès à tout moment. L'assistance ne peut pas restaurer une sauvegarde, tout supprimer ni toucher aux rôles admin.
+**Ton portail** ne s'ouvre que pour la personne qui gère Havi. Il montre depuis quand Havi est en ligne, sa version, son stockage, sa mémoire et ses dernières erreurs, sans tokens ni clés. Il montre aussi tous les serveurs qui ont Havi, et ramène à ton propre serveur. Pour en ouvrir un, la personne qui gère Havi doit le demander, et le propriétaire ou un admin du serveur doit l'autoriser pour 1, 3 ou 7 jours. La page d'autorisation propose d'abord une sauvegarde, et le portail montre si elle a été faite. Les changements faits par l'assistance restent. Le propriétaire et les admins du serveur en voient la liste et peuvent arrêter l'accès à tout moment. L'assistance ne peut pas restaurer une sauvegarde, tout supprimer ni toucher aux rôles admin.
 
 ### Messages privés
 

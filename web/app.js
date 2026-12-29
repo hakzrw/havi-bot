@@ -1,6 +1,6 @@
 import { suggestEmojis } from '/emojis.js';
 import { formatName, isJoined, placeOf, planNames, STYLES, UserError, usesEmoji, withNew } from '/names.js';
-import { radar } from '/radar.js';
+import { scene } from '/scene.js';
 import { supportPages } from '/support.js';
 import { CHANNEL_PERMS, GROUPS, pick as word, PRESETS, ROLE_PERMS, TEMPLATES } from '/templates.js';
 import { EN as EN2, FR as FR2 } from '/text.js';
@@ -78,6 +78,8 @@ function h(tag, props = {}, ...children) {
 }
 const ICONS = {
   support: 'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5', dev: 'M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14',
+  tickets: 'M4 7h16v3.500a1.500 1.500 0 000 3V17H4v-3.500a1.500 1.500 0 000-3zM14 7v10', servers: 'M4 5h16v6H4zM4 13h16v6H4zM8 8v.010M8 16v.010', errors: 'M12 4l9 16H3zM12 10v4M12 17v.010',
+  close: 'M6 6l12 12M18 6L6 18',
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', channels: 'M5 9h15M4 15h15M10 4L8 20M16 4l-2 16', temp: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', announce: 'M4 10v4h3l9 5V5l-9 5zM19 9a4 4 0 010 6',
   search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5', plus: 'M12 5v14M5 12h14', setups: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', roles: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.500a3 3 0 010 5M18 14a6 6 0 013 5', guard: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4', moderation: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z', backups: 'M4 12a8 8 0 108-8 8 8 0 00-6 2.700M4 4v4h4M12 8v4l3 2', automod: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9l3 3-3 3-3-3z', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', dark: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z', light: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',
 };
@@ -101,7 +103,6 @@ const about = (c) => (c.expiresAt ? `${t(c.ending === 'delete' ? 'willDelete' : 
 let pingChoice = 'none'; // survives a redraw
 let ping = null;
 const pingText = () => (ping === null ? '' : ` ${t('ping')} ${ping} ms.`);
-let chosenDot = null; // the dot chosen on the radar
 let sift = ''; // the filter on the channels page
 let toastTimer;
 function toast(message) {
@@ -130,7 +131,8 @@ async function post(url, body) {
 }
 
 // Tickets are also only read on their own pages.
-const HELP = new Set(['support', 'dev']);
+const PORTAL = new Set(['dev', 'tickets', 'servers', 'errors']); // only for the person who runs Havi
+const HELP = new Set(['support', ...PORTAL]);
 
 // Cases and AutoMod rules are only read when a page needs them.
 const SAFETY = new Set(['moderation', 'automod']);
@@ -441,30 +443,54 @@ const quickActions = () => [
   ['announce', t('writeNews'), () => go('announce')], ['plus', t('newCategory'), categoryDialog],
 ];
 
+const storm = scene({ h, label: (paused) => t(paused ? 'scenePlay' : 'scenePause') });
+
+// What this server could use now. A hidden one stays away for 30 days, or until it stops being true and comes back.
+const HIDE_TIME = 30 * 86_400_000;
+const hiddenTips = () => { try { return JSON.parse(localStorage.hiddenTips) ?? {}; } catch { return {}; } };
+function hideTip(g, id) { const all = hiddenTips(); all[g.id] = { ...all[g.id], [id]: Date.now() }; localStorage.hiddenTips = JSON.stringify(all); }
+function suggestions(g) {
+  const wrong = planNames(layout(), g.style).length;
+  const all = [
+    ...g.channels.filter((c) => c.expiresAt && c.expiresAt < Date.now() + 86_400_000).sort((a, b) => a.expiresAt - b.expiresAt).slice(0, 1)
+      .map((c) => ({ id: `timer-${c.id}-${c.expiresAt}`, icon: 'temp', title: t('tipTimer').replace('{c}', c.name), text: about(c), label: t('changeTimer'), act: () => timerDialog(c) })),
+    !g.guard.raid.on && { id: 'raid', icon: 'guard', title: t('tipRaid'), text: t('tipRaidText'), label: t(state.joins ? 'turnOn' : 'open'), act: (e) => (state.joins ? run(e.currentTarget, 'guard', { kind: 'raid', on: true }) : go('guard')) },
+    wrong > 0 && { id: 'names', icon: 'channels', title: t('tipNames').replace('{n}', count(wrong, 'nNames')), text: t('tipNamesText'), label: t('namesReview'), act: () => namesDialog(false) },
+    !g.logChannelId && { id: 'log', icon: 'announce', title: t('tipLog'), text: t('tipLogText'), label: t('choose'), act: () => { go('settings'); $('s-log')?.scrollIntoView({ block: 'center' }); $('s-log')?.focus({ preventScroll: true }); } },
+  ].filter(Boolean);
+  const saved = hiddenTips(); const mine = saved[g.id] ?? {};
+  const keep = Object.fromEntries(Object.entries(mine).filter(([id, at]) => at > Date.now() - HIDE_TIME && all.some((x) => x.id === id)));
+  if (Object.keys(keep).length !== Object.keys(mine).length) localStorage.hiddenTips = JSON.stringify({ ...saved, [g.id]: keep });
+  return all.filter((x) => !keep[x.id]);
+}
+
 const views = {
   home(g) {
     const timers = g.channels.filter((c) => c.expiresAt).sort((a, b) => a.expiresAt - b.expiresAt);
-    const have = g.needed - g.missing.length;
+    const have = g.needed.length - g.missing.length;
     const stat = (label, n) => h('div', {}, h('b', {}, String(n)), label);
-    const readout = h('div', { className: 'card readout', role: 'status' });
-    const read = (c) => {
-      readout.className = `card readout${c?.expiresAt ? ' timed' : c?.locked ? ' shut' : ''}`;
-      readout.replaceChildren(...(c ? [h('div', {}, h('b', {}, c.fullName), h('div', { className: 'soft' }, about(c))), button(t('edit'), () => editDialog(c))] : [h('span', { className: 'soft' }, t('emptyCategory'))]));
-    };
-    const groups = [{ name: t('noCategory'), id: null }, ...g.categories].map(({ id, name }) => ({ name, channels: g.channels.filter((c) => c.parentId === id) })).filter((x) => x.channels.length);
-    if (!g.channels.some((c) => c.id === chosenDot)) chosenDot = (timers[0] ?? groups[0]?.channels[0])?.id;
-    const { el: screen, shown: dots } = radar(groups, { picked: chosenDot, label: t('radar'), describe: about, onPick: (c) => { chosenDot = c.id; read(c); } });
-    read(g.channels.find((c) => c.id === chosenDot));
+    storm.show(); // in the language of now
+    const tips = suggestions(g).slice(0, 3);
     return [
       h('section', { className: 'hero' }, h('div', { className: 'say' },
         h('div', {}, h('h1', {}, `${t('hello')}, ${g.owner ?? g.name}`), h('p', { className: 'soft' }, t('watching').replace('{b}', state.bot.name).replace('{n}', count(g.channels.length, 'nChannels')), h('span', { id: 'ping' }, pingText()))),
-        h('div', { className: 'card status' }, h('div', { className: 'top' }, h('h2', {}, t(g.missing.length ? 'notGood' : 'allGood')), h('b', {}, `${have}/${g.needed}`)),
-          h('p', { className: 'soft' }, g.missing.length ? g.missing.join(', ') : t('allGoodText')),
-          h('div', { className: 'bar' }, Array.from({ length: g.needed }, (_, i) => h('i', { className: i < have ? 'on' : '' })))),
+        h('div', { className: 'card status' }, h('div', { className: 'top' }, h('h2', {}, t(g.missing.length ? 'notGood' : 'allGood')), h('b', {}, `${have}/${g.needed.length}`)),
+          h('p', { className: 'soft' }, g.missing.length ? `${t('lacks')} ${g.missing.map((p) => t(`n_${p}`)).join(', ')}` : t('allGoodText')),
+          // One bar for each permission. Its name shows under the cursor, or after a tap.
+          h('div', { className: 'bars' }, g.needed.map((p) => {
+            const on = !g.missing.includes(p); const name = on ? t(`n_${p}`) : `${t('lacks')} ${t(`n_${p}`)}`;
+            return h('button', { type: 'button', className: on ? 'on' : 'off', 'aria-label': on ? `${name}: ${t('on')}` : name, onclick: (e) => e.currentTarget.focus() }, h('i'), h('span', { 'aria-hidden': 'true' }, name));
+          }))),
+
         h('div', { className: 'stats' }, stat(t('statMembers'), g.members), stat(t('statChannels'), g.channels.length), stat(t('statTimers'), timers.length), stat(t('statLocked'), g.channels.filter((c) => c.locked).length))),
-      h('div', { className: 'scan' }, screen, readout, dots < g.channels.length && h('p', { className: 'soft' }, t('radarSome').replace('{n}', dots).replace('{m}', g.channels.length)))),
+      storm.el),
+      h('div', { className: 'pair' },
+        h('section', { className: 'card' }, h('h2', {}, t('tips')), tips.length ? tips.map((x) => h('div', { className: 'row tip' }, icon(x.icon), h('div', { className: 'what' }, h('b', {}, x.title), h('p', { className: 'soft' }, x.text)),
+          h('div', { className: 'acts' }, button(x.label, x.act), h('button', { type: 'button', className: 'bare', 'aria-label': `${t('tipHide')}: ${x.title}`, title: t('tipHide'), onclick: () => { hideTip(g, x.id); render(); } }, icon('close'))))) : h('p', { className: 'soft' }, t('tipsNone'))),
+        h('section', { className: 'card' }, h('div', { className: 'cat flat' }, h('h2', {}, t('tempTitle')), h('button', { type: 'button', className: 'bare add', 'aria-label': t('newTemp'), title: t('newTemp'), onclick: () => createDialog(true) }, icon('plus'))),
+          timers.length ? timers.slice(0, 4).map((c) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, c.fullName), h('small', { className: 'gold' }, about(c))), h('div', { className: 'acts' }, button(t('edit'), () => editDialog(c))))) : h('p', { className: 'soft' }, t('tempEmpty')),
+          timers.length > 4 ? button(t('showAll').replace('{n}', timers.length), () => go('temp')) : null)),
       h('section', {}, h('h2', {}, t('quick')), h('div', { className: 'quick' }, quickActions().map(([i, label, act]) => h('button', { type: 'button', onclick: act }, icon(i), label)))),
-      timers.length > 1 && h('section', { className: 'card' }, h('h2', {}, t('next')), timers.slice(0, 5).map((c) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, c.fullName), h('small', {}, about(c))), h('div', { className: 'acts' }, button(t('changeTimer'), () => timerDialog(c)))))),
     ];
   },
   channels(g) {
@@ -777,11 +803,11 @@ const markdown = (text) => text.split('\n').map((line) => {
 // Switches to another server.
 function choose(id) {
   guildId = localStorage.guild = id; safety = null; members = null; memberQuery = ''; delete localStorage.announceChannel;
-  if (HELP.has(view)) view = 'home';
+  if (HELP.has(view)) { view = 'home'; shown = ''; }
   return load().then(() => { if (SAFETY.has(view)) loadSafety().then(render); });
 }
 const help = supportPages({ h, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw: () => render(), isDialogOpen: () => $('dialog').open });
-views.support = help.support; views.dev = help.dev;
+for (const v of HELP) views[v] = help[v];
 
 function render() {
   document.documentElement.lang = lang;
@@ -796,23 +822,28 @@ function render() {
   if (!state) { $('main').replaceChildren(h('p', {}, t('loading'))); return; }
   const g = guild();
   const pic = g?.icon ?? state.bot.avatar;
-  $('server').replaceChildren(g && !g.icon ? h('span', { className: 'pic' }, g.name[0]) : h('img', { className: 'pic', src: pic, alt: '' }),
+  const portal = PORTAL.has(view);
+  if (portal) $('server').replaceChildren(h('img', { className: 'pic', src: '/icon.svg', alt: '' }), h('div', {}, h('b', {}, 'Havi Dev'), h('small', {}, t('myPortal'))));
+  else $('server').replaceChildren(g && !g.icon ? h('span', { className: 'pic' }, g.name[0]) : h('img', { className: 'pic', src: pic, alt: '' }),
     h('div', {}, state.guilds.length > 1
       ? h('select', { id: 'guild', 'aria-label': 'Server', onchange: (e) => choose(e.target.value) }, state.guilds.map((x) => h('option', { value: x.id, selected: x.id === g.id }, x.name)))
       : h('b', {}, g?.name ?? state.bot.name), g && h('small', {}, `${g.members} ${t('members')}`)));
   const link = (v, label, n = 0) => h('button', { type: 'button', 'aria-current': v === view ? 'page' : 'false', onclick: () => go(v) }, icon(v), label, n > 0 && h('span', { className: 'badge', 'aria-label': `${n} ${t('s_fresh')}` }, String(n)));
-  const helpLinks = state.help ? [link('support', t('support'), state.operator ? 0 : state.help.unread), state.operator && link('dev', 'Havi Dev', state.help.unread)].filter(Boolean) : [];
-  $('nav').replaceChildren(...(g ? [link('home', t('home')), ...helpLinks,
+  const helpLinks = state.help ? [link('support', t('support'), state.operator ? 0 : state.help.unread), state.operator && link('dev', t('myPortal'), state.help.unread)].filter(Boolean) : [];
+  // The portal has its own menu, with a way back to the person's own servers.
+  if (portal) $('nav').replaceChildren(link('dev', t('portal_overview')), link('tickets', t('s_tickets'), state.help?.unread), link('servers', t('s_servers')), link('errors', t('portal_errors')),
+    ...(state.guilds.some((x) => x.mine) ? [h('h2', {}, t('portal_mine')), ...state.guilds.filter((x) => x.mine).map((x) => h('button', { type: 'button', onclick: () => choose(x.id) }, icon('home'), x.name))] : []));
+  else $('nav').replaceChildren(...(g ? [link('home', t('home')), ...helpLinks,
     h('h2', {}, t('g_channels')), link('channels', t('allChannels')), link('temp', t('temp')),
     h('h2', {}, t('g_build')), link('setups', t('setups')), link('roles', t('roles')),
     h('h2', {}, t('g_talk')), link('announce', t('announce')),
     h('h2', {}, t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('backups', t('backups')), link('settings', t('settings'))] : helpLinks));
   $('foot').replaceChildren(h('span', { className: 'live' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); }));
   $('where').textContent = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format();
-  $('find').hidden = !g;
+  $('find').hidden = !g || portal;
   $('main').replaceChildren(...[
-    view !== 'support' && help.notice(g), g && jobNotice(g.job),
-    state.keepsData === false && state.operator && view !== 'backups' && h('div', { className: 'notice' }, t('noVolume')),
+    !HELP.has(view) && help.notice(g), g && !portal && jobNotice(g.job),
+    state.keepsData === false && state.operator && !portal && view !== 'backups' && h('div', { className: 'notice' }, t('noVolume')),
     g?.missing.length && !HELP.has(view) ? h('div', { className: 'notice' }, h('p', {}, t('accessText')), h('a', { className: 'btn', href: g.access, target: '_blank', rel: 'noreferrer' }, t('giveAccess'))) : null,
     ...(g || HELP.has(view) ? views[view](g).flat() : [h('div', { className: 'empty' }, h('h1', {}, t('notIn')), h('p', {}, t('notInText')), h('a', { className: 'btn main', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('add')))]),
   ].filter(Boolean));
@@ -846,7 +877,7 @@ function showSearch() {
   if (!state || problem || !guild()) return;
   const q = plain($('search').value.trim());
   found = [
-    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['setups', 'setups'], ['roles', 'roles'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : [])].map(([v, k]) => [icon(v), t(k), () => go(v)]),
+    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['setups', 'setups'], ['roles', 'roles'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : []), ...(state.help && state.operator ? [['dev', 'myPortal'], ['tickets', 's_tickets'], ['servers', 's_servers'], ['errors', 'portal_errors']] : [])].map(([v, k]) => [icon(v), t(k), () => go(v)]),
     ...quickActions().map(([i, label, act]) => [icon(i), label, act]),
     ...(q ? guild().channels.map((c) => [icon('channels'), c.fullName, () => { go('channels'); editDialog(c); }]) : []),
   ].filter(([, label]) => plain(label).includes(q)).slice(0, 12);
@@ -869,7 +900,7 @@ $('theme').onclick = () => { localStorage.theme = localStorage.theme === 'light'
 if (new URLSearchParams(location.search).get('page') === 'support') { view = 'support'; history.replaceState(null, '', '/'); }
 render();
 await load();
-if (view === 'support' && state?.operator && state.help) go('dev');
+if (view === 'support' && state?.operator && state.help) go('tickets');
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 if (state && zone && state.zone !== zone) post('/api/zone', { zone }).catch(() => {});
 setInterval(() => { if (!document.hidden && !$('dialog').open) load(); }, 5000);

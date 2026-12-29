@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
-import { sectors, spots } from '../web/radar.js';
 import { handle } from '../src/handlers.js';
 import { featuresMessage, lastMessages, NEWS, newsMessage } from '../src/whats-new.js';
 
@@ -21,17 +20,11 @@ test('without storage, earlier messages show what the owner already got', async 
   assert.equal((await look({ embeds: [{ author: { name: newsMessage().embeds[0].toJSON().author.name } }] })).told, true);
   assert.equal((await look({ author: { id: '2' }, content: 'hello' })).any, false);
 });
-
-test('every channel gets its own place inside its category on the radar', () => {
-  for (const sizes of [[], [1], [4, 4, 2], [1, 1, 60], [10, 10, 10, 10, 10, 10, 10, 10]]) {
-    const parts = sectors(sizes.map((n) => ({ channels: Array(n).fill({}) })));
-    if (parts.length) assert.ok(Math.abs(parts.at(-1).end - parts[0].start - 360) < 1e-6);
-    const all = spots(parts);
-    assert.deepEqual(all.map((p) => p.length), sizes);
-    const dots = all.flat();
-    assert.equal(new Set(dots.map(String)).size, dots.length);
-    for (const [x, y] of dots) assert.ok(Math.hypot(x - 50, y - 50) <= 36.01 && Math.hypot(x - 50, y - 50) >= 17.9);
-  }
+test('no word of the dashboard is written twice', async () => {
+  const parts = fs.readFileSync(new URL('../web/text.js', import.meta.url), 'utf8').split('export const FR');
+  const keys = parts.map((p) => [...p.matchAll(/^  (\w+): /gm)].map((m) => m[1]));
+  for (const list of keys) assert.equal(new Set(list).size, list.length);
+  assert.deepEqual([...keys[0]].sort(), [...keys[1]].sort());
 });
 
 test('/new shows the news and every feature, to anyone', async () => {

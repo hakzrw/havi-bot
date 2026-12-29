@@ -9,6 +9,7 @@ import { commands } from './commands.js';
 import { openInBrowser, startDashboard } from './dashboard.js';
 import { closeExpired, handle } from './handlers.js';
 import { makeSignIn, seesJoins } from './discord-sign-in.js';
+import { Health } from './health.js';
 import { greetOwner, handleButton, handleDirectMessage } from './dm.js';
 import { JsonFile } from './json-file.js';
 import { Managers } from './managers.js';
@@ -45,9 +46,11 @@ const ctx = {
   settings: new JsonFile(path.join(dataDir, 'settings.json'), {}),
   assistant: new Assistant(process.env.ANTHROPIC_API_KEY),
   sessions: new Sessions(new JsonFile(path.join(dataDir, 'sessions.json'), {})),
-  online, publicUrl, keepsData,
+  online, publicUrl, keepsData, dataDir,
   seesJoins: await seesJoins(token),
 };
+ctx.health = new Health(new JsonFile(path.join(dataDir, 'errors.json'), []), ctx);
+ctx.health.watch();
 ctx.backups = new Backups(path.join(dataDir, 'backups'), ctx.settings);
 const updater = new Updater(root);
 if (online) updater.source = null; // the host installs new versions from GitHub by itself
@@ -121,10 +124,11 @@ client.once(Events.ClientReady, async () => {
   const problem = updater.confirm(); // set when a new version did not start
   const updated = before ? before !== updater.version : Boolean(past?.any && !past.told);
   if (before !== updater.version) {
+    if (before) ctx.settings.data._updated = Date.now();
     ctx.settings.data._version = updater.version;
     ctx.settings.save();
   }
-  if (online && !keepsData) console.error('No volume is attached, so Havi forgets its settings, history and timers at every update.');
+  if (online && !keepsData) console.warn('No volume is attached, so Havi forgets its settings, history and timers at every update.');
   if (problem || updated) {
     console.log(problem ?? `Updated to version ${updater.version}.`);
     try {
@@ -148,10 +152,13 @@ client.on(Events.GuildCreate, async (guild) => {
   ctx.backups.touch(guild);
   await greetOwner(guild, ctx);
 });
-client.on(Events.MessageCreate, (message) => handleDirectMessage(message, client, ctx));
+client.on(Events.ShardResume, () => { ctx.health.reconnects += 1; });
+client.on(Events.Error, (error) => console.error('Discord connection problem:', error.message));
+client.on(Events.MessageCreate, (message) => { if (!message.guildId && !message.author.bot) ctx.health.dms += 1; return handleDirectMessage(message, client, ctx); });
 client.on(Events.ChannelDelete, (channel) => store.remove(channel.id));
 client.on(Events.InteractionCreate, (i) => {
   if (i.guild && !ctx.serves(i.guild)) return;
+  if (i.isChatInputCommand()) ctx.health.commands += 1;
   const work = i.isButton() && /^(?:dm|talk):/.test(i.customId) ? handleButton(i, client, ctx) : handle(i, store, ctx);
   work.catch((e) => console.error('Could not finish a request:', e.message));
 });

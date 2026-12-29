@@ -22,7 +22,7 @@ const FILES = {
   '/app.js': ['../web/app.js', 'text/javascript'],
   '/style.css': ['../web/style.css', 'text/css'],
   '/fonts.css': ['../web/fonts.css', 'text/css'],
-  '/radar.js': ['../web/radar.js', 'text/javascript'],
+  '/scene.js': ['../web/scene.js', 'text/javascript'],
   '/support.js': ['../web/support.js', 'text/javascript'],
   '/icon.svg': ['../web/icon.svg', 'image/svg+xml'],
   '/login': ['../web/login.html', 'text/html'],
@@ -86,7 +86,7 @@ function describeGuild(guild, by, { store, settings, backups, support }, invite,
     owner: by.name, isOwner: by.id === guild.ownerId, ownerName: ownerIs, groups: readGroups(guild, settings, ownerIs),
     backups: backups?.list(guild.id) ?? [], job: backups?.job(guild.id) ?? null,
     support: support?.forGuild(guild) ?? null, guest: by.support === true,
-    needed: NEEDED.length,
+    needed: NEEDED,
     community: guild.features.includes('COMMUNITY'),
     missing: NEEDED.filter((name) => !guild.members.me.permissions.has(P[name])),
     style: styleOf(guild, settings),
@@ -205,7 +205,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
           bot: { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 64, extension: 'png' }) },
           help: ctx.support ? { unread: ctx.support.unread(userId) } : null,
           invite: invite(), ping: client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
-          guilds: list.map((g) => ({ id: g.id, name: g.name, icon: g.iconURL({ size: 64, extension: 'png' }), ...(by && g === chosen ? describeGuild(g, by, ctx, invite, ownerIs) : {}) })),
+          guilds: list.map((g) => ({ id: g.id, name: g.name, icon: g.iconURL({ size: 64, extension: 'png' }), mine: !own || own.includes(g), ...(by && g === chosen ? describeGuild(g, by, ctx, invite, ownerIs) : {}) })),
           selected: by ? chosen.id : null, version: updates.version, updates: updates.on, online, keepsData, zone: settings.data._zones?.[userId ?? 'local'] ?? null,
         });
       }
@@ -256,8 +256,13 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       if (ctx.support && url.pathname.startsWith('/api/support')) {
         const { support } = ctx;
         const own = await managers.guilds(userId);
-        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), servers: support.isDev(userId) ? support.servers(new Set(own.map((g) => g.id))) : null });
+        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), servers: support.isDev(userId) ? support.servers(new Set(own.map((g) => g.id))) : null, health: support.isDev(userId) ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn) }) ?? null : null });
         const what = url.pathname.slice('/api/support/'.length);
+        if (req.method === 'POST' && what === 'clearerrors') {
+          if (!ours || !support.isDev(userId)) return send(403, 'Forbidden');
+          ctx.health?.clear();
+          return json(200, { ok: true });
+        }
         if (req.method === 'POST' && ['open', 'reply', 'status', 'see', 'ask', 'leave'].includes(what)) {
           if (!ours) return send(403, 'Forbidden');
           const body = await readBody(req);

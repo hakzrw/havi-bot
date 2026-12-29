@@ -133,3 +133,22 @@ test('nobody can flood the developer', async () => {
   let last; for (let n = 0; n < 20; n += 1) last = await post(OTHER, 'reply', { id: 2, text: `m${n}` });
   assert.equal(last.json.code, 'too_many');
 });
+
+test('the portal shows how Havi is doing, only to the person who runs it, and never a secret', async () => {
+  const { Health, hide } = await import('../src/health.js');
+  Object.assign(ctx, { dataDir: dir, seesJoins: false, keepsData: true });
+  ctx.health = new Health(new JsonFile(path.join(dir, 'e.json'), []), ctx);
+  const token = `${'M'.repeat(26)}.abcdef.${'x'.repeat(38)}`;
+  process.env.DISCORD_CLIENT_SECRET = 'very-secret-value';
+  for (let n = 0; n < 2; n += 1) ctx.health.add(['Failed with %s', `${token} very-secret-value sk-ant-api03-abc`, new Error('boom')]);
+  delete process.env.DISCORD_CLIENT_SECRET;
+  assert.equal((await ask(OWNER, 'GET', '/api/support')).json.health, null);
+  const { health } = (await ask(DEVELOPER, 'GET', '/api/support')).json;
+  assert.deepEqual([health.servers, health.joins, health.version, health.errors.length, health.errors[0].n], [2, false, '1.0.0', 1, 2]);
+  assert.match(health.errors[0].text, /Failed with .*boom/);
+  for (const secret of [token, 'very-secret-value', 'sk-ant']) assert.ok(!JSON.stringify(health).includes(secret), secret);
+  assert.equal(hide('login#abc-123'), '[hidden]');
+  assert.equal((await post(OWNER, 'clearerrors')).status, 403);
+  await post(DEVELOPER, 'clearerrors');
+  assert.equal((await ask(DEVELOPER, 'GET', '/api/support')).json.health.errors.length, 0);
+});
