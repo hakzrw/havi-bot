@@ -1,0 +1,214 @@
+// The control page. It listens on this computer only, and every request needs the private key.
+import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ChannelType, PermissionFlagsBits as P, RateLimitError } from 'discord.js';
+import { actions, TYPE_NAMES } from './actions.js';
+import { checkKey } from './assistant.js';
+import { getAutomod } from './moderation.js';
+import { parseName, UserError } from './names.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const FILES = {
+  '/': ['../web/index.html', 'text/html'],
+  '/app.js': ['../web/app.js', 'text/javascript'],
+  '/style.css': ['../web/style.css', 'text/css'],
+  '/icon.svg': ['../web/icon.svg', 'image/svg+xml'],
+  '/scene.svg': ['../web/scene.svg', 'image/svg+xml'],
+  '/names.js': ['names.js', 'text/javascript'],
+};
+const NEEDED = ['ViewChannel', 'ManageChannels', 'ManageRoles', 'SendMessages', 'SendMessagesInThreads', 'CreatePublicThreads', 'MentionEveryone', 'ReadMessageHistory', 'ManageMessages', 'ModerateMembers', 'KickMembers', 'BanMembers', 'ManageGuild', 'Administrator'];
+
+function loadKey(dataDir) {
+  const file = path.join(dataDir, 'dashboard-key');
+  if (fs.existsSync(file)) {
+    const key = fs.readFileSync(file, 'utf8').trim();
+    if (/^[0-9a-f]{48}$/.test(key)) return key;
+  }
+  const key = crypto.randomBytes(24).toString('hex');
+  fs.mkdirSync(dataDir, { recursive: true });
+  fs.writeFileSync(file, key, { mode: 0o600 });
+  return key;
+}
+
+const sameKey = (a, b) => typeof a === 'string' && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+function describe(channel, store) {
+  const everyone = channel.permissionOverwrites.cache.get(channel.guild.roles.everyone.id);
+  const mine = channel.permissionsFor(channel.guild.members.me);
+  const timer = store.get(channel.id);
+  return {
+    id: channel.id,
+    fullName: channel.name,
+    ...parseName(channel.name),
+    type: TYPE_NAMES[channel.type],
+    parentId: channel.parentId ?? null,
+    topic: channel.topic ?? '',
+    locked: everyone?.deny.has(P.SendMessages) ?? false,
+    private: everyone?.deny.has(P.ViewChannel) ?? false,
+    hidden: !mine?.has(P.ViewChannel),
+    canPost: mine?.has([P.ViewChannel, P.SendMessages]) ?? false,
+    expiresAt: timer?.expiresAt ?? null,
+    ending: timer?.action ?? null,
+  };
+}
+
+const owners = new Map();
+async function loadOwners(client) {
+  await Promise.all([...client.guilds.cache.values()].filter((g) => !owners.has(g.id)).map(async (guild) => {
+    owners.set(guild.id, null); // ask Discord once, and greet the server by name if that fails
+    try { owners.set(guild.id, (await guild.fetchOwner()).displayName); } catch { /* keep null */ }
+  }));
+}
+
+function getState(client, { store, settings, assistant }, invite) {
+  return {
+    assistant: assistant.ready,
+    bot: { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 64, extension: 'png' }) },
+    invite: invite(),
+    ping: client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
+    guilds: [...client.guilds.cache.values()].filter((g) => g.available !== false).map((guild) => {
+      const all = [...guild.channels.cache.values()].filter((c) => c.type === ChannelType.GuildCategory || TYPE_NAMES[c.type]);
+      const voice = (c) => (c.type === ChannelType.GuildVoice ? 1 : 0);
+      all.sort((a, b) => voice(a) - voice(b) || a.rawPosition - b.rawPosition);
+      return {
+        id: guild.id,
+        name: guild.name,
+        icon: guild.iconURL({ size: 64, extension: 'png' }),
+        members: guild.memberCount,
+        access: invite(guild.id),
+        logChannelId: settings.data[guild.id]?.logChannelId ?? null,
+        owner: owners.get(guild.id) ?? null,
+        needed: NEEDED.length,
+        community: guild.features.includes('COMMUNITY'),
+        missing: NEEDED.filter((name) => !guild.members.me.permissions.has(P[name])),
+        categories: all.filter((c) => c.type === ChannelType.GuildCategory).map((c) => ({ id: c.id, name: c.name })),
+        channels: all.filter((c) => c.type !== ChannelType.GuildCategory).map((c) => describe(c, store)),
+      };
+    }),
+  };
+}
+
+function explain(error) {
+  if (error instanceof UserError) return [400, { code: error.code, message: error.message }];
+  if (error instanceof RateLimitError) return [429, { code: 'rate_limit', minutes: Math.max(1, Math.ceil(error.retryAfter / 60_000)) }];
+  if (error.code === 50013 || error.code === 50001) return [403, { code: 'bot_permission' }];
+  if (error.code === 10003) return [404, { code: 'gone' }];
+  if (error.code === 50035) return [400, { code: 'rejected', message: error.message.slice(0, 500) }];
+  console.error(error);
+  return [500, { code: 'unknown' }];
+}
+
+async function readBody(req) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 65_536) throw new UserError('That is too long.', 'long_text');
+    chunks.push(chunk);
+  }
+  try {
+    const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (body && typeof body === 'object' && !Array.isArray(body)) return body;
+  } catch { /* handled below */ }
+  throw new UserError('Bad request.');
+}
+
+export async function startDashboard({ client, ctx, invite, dataDir, saveKey, updates, port = Number(process.env.DASHBOARD_PORT) || 3210 }) {
+  const key = loadKey(dataDir);
+  let bound;
+  const server = http.createServer(async (req, res) => {
+    const send = (status, body, headers = {}) => {
+      res.writeHead(status, {
+        'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
+        'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' https://cdn.discordapp.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        ...headers,
+      });
+      res.end(body);
+    };
+    const json = (status, body) => send(status, JSON.stringify(body), { 'Content-Type': 'application/json; charset=utf-8' });
+    try {
+      // Other websites must not be able to reach this page through the browser.
+      const hosts = [`localhost:${bound}`, `127.0.0.1:${bound}`];
+      if (!hosts.includes(req.headers.host)) return send(403, 'Forbidden');
+      const url = new URL(req.url, `http://${req.headers.host}`);
+      const cookieName = `haven_${bound}`;
+      if (req.method === 'GET' && url.pathname === '/' && sameKey(url.searchParams.get('key'), key)) {
+        return send(303, '', { Location: '/', 'Set-Cookie': `${cookieName}=${key}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000` });
+      }
+      const cookie = req.headers.cookie?.split('; ').find((c) => c.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
+      if (!sameKey(cookie, key)) {
+        return send(401, 'Open the dashboard with the link shown in the bot window.\nOuvre le tableau de bord avec le lien affiché dans la fenêtre du bot.', { 'Content-Type': 'text/plain; charset=utf-8' });
+      }
+      if (req.method === 'GET' && Object.hasOwn(FILES, url.pathname)) {
+        const [file, type] = FILES[url.pathname];
+        return send(200, fs.readFileSync(path.join(here, file)), { 'Content-Type': `${type}; charset=utf-8` });
+      }
+      if (req.method === 'GET' && url.pathname === '/api/state') {
+        await loadOwners(client);
+        return json(200, { ...getState(client, ctx, invite), version: updates.version, updates: updates.on });
+      }
+      const safety = req.method === 'GET' && url.pathname.match(/^\/api\/guilds\/(\d+)\/safety$/);
+      if (safety) {
+        const guild = client.guilds.cache.get(safety[1]);
+        if (!guild) return json(404, { code: 'gone' });
+        const cases = ctx.cases.data.filter((c) => c.guildId === guild.id).slice(-100).reverse();
+        const automod = await getAutomod(guild).catch((error) => (explain(error)[1].code === 'bot_permission' ? null : Promise.reject(error)));
+        return json(200, { cases, automod });
+      }
+      const ours = hosts.some((h) => req.headers.origin === `http://${h}`) && req.headers['content-type']?.startsWith('application/json');
+      if (req.method === 'POST' && url.pathname === '/api/key') {
+        if (!ours) return send(403, 'Forbidden');
+        const { key: apiKey } = await readBody(req);
+        if (apiKey) await checkKey(apiKey);
+        saveKey(apiKey || null);
+        return json(200, { ok: true });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/update') {
+        if (!ours) return send(403, 'Forbidden');
+        try { return json(200, { version: await updates.check() }); } catch (error) {
+          console.error('Could not check for updates:', error.message);
+          throw new UserError('Could not check for updates.', 'update');
+        }
+      }
+      const match = url.pathname.match(/^\/api\/guilds\/(\d+)\/([a-z]+)$/);
+      if (req.method === 'POST' && match && Object.hasOwn(actions, match[2])) {
+        if (!ours) return send(403, 'Forbidden');
+        const guild = client.guilds.cache.get(match[1]);
+        if (!guild) return json(404, { code: 'gone' });
+        const by = { id: guild.ownerId, name: owners.get(guild.id) ?? 'Owner' };
+        const result = await actions[match[2]](guild, await readBody(req), { ...ctx, by });
+        return json(200, { ok: true, ...result });
+      }
+      return send(404, 'Not found');
+    } catch (error) {
+      const [status, body] = explain(error);
+      return json(status, body);
+    }
+  });
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await new Promise((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(port === 0 ? 0 : port + attempt, '127.0.0.1', () => { server.off('error', reject); resolve(); });
+      });
+      break;
+    } catch (error) {
+      if (!['EADDRINUSE', 'EACCES'].includes(error.code) || attempt >= 9) throw error;
+    }
+  }
+  bound = server.address().port;
+  startDashboard.server = server;
+  return `http://localhost:${bound}/?key=${key}`;
+}
+
+export function openInBrowser(url) {
+  const [command, args] = process.platform === 'win32' ? ['rundll32', ['url.dll,FileProtocolHandler', url]]
+    : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+  const child = spawn(command, args, { stdio: 'ignore', detached: true });
+  child.on('error', () => {}); // the link is printed as well
+  child.unref();
+}

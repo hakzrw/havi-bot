@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Havi dashboard</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<aside>
+  <div id="server"></div>
+  <nav id="nav"></nav>
+  <div id="foot"></div>
+</aside>
+<div id="page">
+  <header>
+    <b id="where"></b>
+    <div id="find" role="search">
+      <input id="search" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="results">
+      <kbd>Ctrl K</kbd>
+      <div id="results" role="listbox" hidden></div>
+    </div>
+    <button id="theme" type="button"></button>
+  </header>
+  <main id="main"></main>
+</div>
+<dialog id="dialog"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

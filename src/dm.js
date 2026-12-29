@@ -1,0 +1,215 @@
+// Lets the server owner control the server by writing to the bot. Everyone else is ignored.
+import crypto from 'node:crypto';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder } from 'discord.js';
+import { actions, TYPE_NAMES } from './actions.js';
+import { explainAi, TOOL_ACTIONS } from './assistant.js';
+import { explain } from './handlers.js';
+import { findMembers, getAutomod } from './moderation.js';
+import { parseName, UserError } from './names.js';
+
+const CONFIRM = new Set(['delete', 'moderate', 'clear', 'announce']);
+const CONFIRM_TIME = 10 * 60_000;
+const pending = new Map();
+const outcomes = new Map(); // what happened to confirmed actions, for the assistant
+const queues = new Map();
+
+const HELP = `**What you can write to me**
+\`channels\` lists your channels
+\`create 🎬 movie night\` makes a channel
+\`temp 🎂 24h esthers birthday\` makes one that locks after 24 hours
+\`lock general\` · \`unlock general\` · \`delete general\`
+\`rename general > 💬 main chat\`
+\`announce general > Hello everyone!\` posts a message
+\`warn name reason\` · \`timeout name 10m reason\` · \`kick name reason\` · \`ban name reason\`
+I ask you to confirm before I delete, post or punish.`;
+
+const ownedGuild = (client, userId) => client.guilds.cache.find((g) => g.ownerId === userId);
+const plain = (name) => name.toLowerCase().trim().replace(/^#/, '').replace(/\s+/g, '-');
+
+function channelByName(guild, text) {
+  const id = text.match(/^<#(\d+)>$/)?.[1];
+  const list = [...guild.channels.cache.values()].filter((c) => TYPE_NAMES[c.type]);
+  const hits = list.filter((c) => (id ? c.id === id : c.name === text.trim() || parseName(c.name).name.toLowerCase() === plain(text)));
+  if (!hits.length) throw new UserError(`I can't find a channel called "${text.slice(0, 100)}". Write \`channels\` to see them.`);
+  if (hits.length > 1) throw new UserError('Several channels have that name. Rename one of them first, or use the dashboard.');
+  return hits[0];
+}
+
+async function memberByName(guild, text) {
+  const list = await findMembers(guild, text);
+  const exact = list.filter((m) => m.username === text.toLowerCase().replace(/^@/, '') || m.id === text);
+  const pick = exact.length === 1 ? exact[0] : list.length === 1 ? list[0] : null;
+  if (!pick) throw new UserError(list.length ? `Which one? ${list.map((m) => m.username).join(', ')}` : `I can't find a member called "${text.slice(0, 100)}".`);
+  return pick;
+}
+
+const splitEmoji = (text) => {
+  const [emoji, ...rest] = text.trim().split(/\s+/);
+  return { emoji, name: rest.join(' ') };
+};
+
+// Turns a typed command into [action, body], or null if it isn't one.
+export async function parseCommand(guild, text) {
+  const [, word, rest] = text.trim().match(/^!?(\S+)\s*([\s\S]*)$/) ?? [];
+  const arrow = () => { const at = rest.indexOf('>', rest.startsWith('<#') ? rest.indexOf('>') + 1 : 0); return at < 0 ? null : [rest.slice(0, at).trim(), rest.slice(at + 1).trim()]; };
+  switch (word?.toLowerCase()) {
+    case 'create': case 'créer': return ['create', { ...splitEmoji(rest), type: 'text' }];
+    case 'temp': {
+      const m = rest.match(/^(\S+)\s+(\d+)\s*(h|d|j)\s+(.+)$/i);
+      if (!m) throw new UserError('Write it like this: `temp 🎂 24h esthers birthday`');
+      return ['create', { emoji: m[1], name: m[4], expiresAt: Date.now() + m[2] * (m[3].toLowerCase() === 'h' ? 1 : 24) * 3_600_000, ending: 'lock' }];
+    }
+    case 'lock': case 'unlock': case 'delete': return [word.toLowerCase(), { channelId: channelByName(guild, rest).id }];
+    case 'rename': {
+      const parts = arrow();
+      if (!parts) throw new UserError('Write it like this: `rename general > 💬 main chat`');
+      const channel = channelByName(guild, parts[0]);
+      return ['edit', { channelId: channel.id, ...splitEmoji(parts[1]), topic: channel.topic ?? '', categoryId: channel.parentId }];
+    }
+    case 'announce': {
+      const parts = arrow();
+      if (!parts) throw new UserError('Write it like this: `announce general > Hello everyone!`');
+      return ['announce', { channelId: channelByName(guild, parts[0]).id, text: parts[1], ping: 'none' }];
+    }
+    case 'warn': case 'timeout': case 'kick': case 'ban': {
+      const action = word.toLowerCase();
+      const m = rest.match(action === 'timeout' ? /^(\S+)\s+(\d+)\s*(m|h|d|j)\b\s*([\s\S]*)$/i : /^(\S+)()()\s*([\s\S]*)$/);
+      if (!m) throw new UserError(`Write it like this: \`${action} name ${action === 'timeout' ? '10m ' : ''}reason\``);
+      const factor = { m: 1, h: 60, d: 1440, j: 1440 }[m[3].toLowerCase()];
+      return ['moderate', { action, userId: (await memberByName(guild, m[1])).id, reason: m[4], ...(action === 'timeout' ? { minutes: m[2] * factor } : {}) }];
+    }
+    default: return null;
+  }
+}
+
+function listChannels(guild) {
+  const all = [...guild.channels.cache.values()].sort((a, b) => a.rawPosition - b.rawPosition);
+  const names = (id) => all.filter((c) => TYPE_NAMES[c.type] && (c.parentId ?? null) === id).map((c) => c.name);
+  const groups = [['No category', names(null)], ...all.filter((c) => c.type === ChannelType.GuildCategory).map((c) => [c.name, names(c.id)])];
+  return groups.filter(([, n]) => n.length).map(([title, n]) => `**${title}**\n${n.join('\n')}`).join('\n\n') || 'There are no channels yet.';
+}
+
+// Written by this code, not by the AI, so the owner always confirms what will really happen.
+async function describe(guild, action, body) {
+  const name = body.channelId ? `#${guild.channels.cache.get(body.channelId)?.name ?? 'unknown'}` : '';
+  if (action === 'delete') return `Delete **${name}** and all its messages? This can't be undone.`;
+  if (action === 'clear') return `Delete the last ${body.amount} messages in **${name}**${body.userId ? ` from <@${body.userId}>` : ''}? This can't be undone.`;
+  if (action === 'announce') return `Post this in **${name}**${['everyone', 'here'].includes(body.ping) ? ` and notify **@${body.ping}**` : ''}?\n\n${body.text}`;
+  const user = await guild.client.users.fetch(String(body.userId)).catch(() => null);
+  if (!user) throw new UserError("I can't find that person.");
+  return `**${body.action}** ${user.username} (<@${user.id}>)${body.action === 'timeout' ? ` for ${body.minutes} minutes` : ''}?\nReason: ${body.reason || 'No reason given'}`;
+}
+
+function done(action, result, body) {
+  if (action === 'create') return `Created **${result.name}** <#${result.channelId}>.`;
+  if (action === 'announce') return `Posted: ${result.url}`;
+  if (action === 'clear') return `Deleted ${result.deleted} messages.`;
+  if (action === 'moderate') return `${result.userName} was ${result.past}. Case ${result.caseId}.${result.told || body.action.startsWith('un') ? '' : ' I could not send them a DM about it.'}`;
+  return 'Done.';
+}
+
+const withOwner = (guild, user, ctx) => ({ ...ctx, by: { id: guild.ownerId, name: user.username } });
+
+async function perform(guild, user, channel, action, body, ctx) {
+  if (!CONFIRM.has(action)) return done(action, await actions[action](guild, body, withOwner(guild, user, ctx)), body);
+  const id = crypto.randomUUID();
+  const description = (await describe(guild, action, body)).slice(0, 4096);
+  pending.set(id, { userId: user.id, guildId: guild.id, action, body, expires: Date.now() + CONFIRM_TIME });
+  const row = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId(`dm:yes:${id}`).setLabel('Yes, do it').setStyle(ButtonStyle.Danger),
+    new ButtonBuilder().setCustomId(`dm:no:${id}`).setLabel('Cancel').setStyle(ButtonStyle.Secondary),
+  );
+  await channel.send({ embeds: [new EmbedBuilder().setDescription(description).setColor(0x6d28d9)], components: [row] });
+  return null;
+}
+
+export async function handleButton(i, client, ctx) {
+  const [, answer, id] = i.customId.split(':');
+  const item = pending.get(id);
+  pending.delete(id);
+  for (const [key, p] of pending) if (p.expires < Date.now()) pending.delete(key);
+  const finish = async (text) => {
+    if (item) outcomes.set(item.userId, [...(outcomes.get(item.userId) ?? []), `${item.action}: ${text}`].slice(-10));
+    await i.editReply({ content: text, components: [], allowedMentions: { parse: [] } });
+  };
+  await i.deferUpdate();
+  const guild = item && client.guilds.cache.get(item.guildId);
+  if (!item || item.expires < Date.now() || item.userId !== i.user.id || guild?.ownerId !== i.user.id) { await finish('That request has expired. Ask me again.'); return; }
+  if (answer !== 'yes') { await finish('Cancelled.'); return; }
+  try {
+    await finish(done(item.action, await actions[item.action](guild, item.body, withOwner(guild, i.user, ctx)), item.body));
+  } catch (error) { await finish(explain(error)); }
+}
+
+async function serverForAi(guild, ctx) {
+  const all = [...guild.channels.cache.values()];
+  const everyone = guild.roles.everyone.id;
+  return JSON.stringify({
+    name: guild.name, members: guild.memberCount,
+    categories: all.filter((c) => c.type === ChannelType.GuildCategory).map((c) => ({ id: c.id, name: c.name })),
+    channels: all.filter((c) => TYPE_NAMES[c.type]).map((c) => ({
+      id: c.id, ...parseName(c.name), type: TYPE_NAMES[c.type], categoryId: c.parentId ?? '', topic: c.topic ?? '',
+      locked: c.permissionOverwrites.cache.get(everyone)?.deny.has('SendMessages') ?? false, private: c.permissionOverwrites.cache.get(everyone)?.deny.has('ViewChannel') ?? false,
+      closesAt: ctx.store.get(c.id) ? new Date(ctx.store.get(c.id).expiresAt).toString() : null,
+    })),
+    automod: (await getAutomod(guild).catch(() => null))?.features ?? 'unavailable',
+    cases: ctx.cases.data.filter((c) => c.guildId === guild.id).slice(-20),
+  });
+}
+
+async function answer(message, client, ctx) {
+  const guild = ownedGuild(client, message.author.id);
+  const { channel, author } = message;
+  const say = async (text) => { for (let at = 0; at < text.length; at += 1990) await channel.send({ content: text.slice(at, at + 1990), allowedMentions: { parse: [] } }); };
+  const text = message.content.trim();
+  if (!text) return;
+  try {
+    const word = text.replace(/^!/, '').toLowerCase();
+    if (['help', 'aide'].includes(word)) { await say(HELP + (ctx.assistant.ready ? '\nYou can also just tell me what you need. To use one of these commands directly, start it with `!`.' : '')); return; }
+    if (['channels', 'salons'].includes(word)) { await say(listChannels(guild)); return; }
+    if (!ctx.assistant.ready || text.startsWith('!')) {
+      const command = await parseCommand(guild, text);
+      if (!command) { await say(`I didn't understand that. Write \`help\` to see what I can do.${ctx.assistant.ready ? '' : '\nTo talk to me normally, turn on the AI helper in the dashboard, under Settings.'}`); return; }
+      const result = await perform(guild, author, channel, ...command, ctx);
+      if (result) await say(result);
+      return;
+    }
+    await channel.sendTyping().catch(() => {});
+    const typing = setInterval(() => channel.sendTyping().catch(() => {}), 8000);
+    const news = outcomes.get(author.id);
+    outcomes.delete(author.id);
+    try {
+      await say(await ctx.assistant.reply(author.id, `${news ? `[Results of earlier confirmations: ${news.join('; ')}]\n` : ''}${text}`, async (name, input) => {
+        if (name === 'get_server') return serverForAi(guild, ctx);
+        const action = Object.hasOwn(TOOL_ACTIONS, name) ? TOOL_ACTIONS[name] : null;
+        if (!action) throw new Error('Unknown tool.');
+        const body = { ...input };
+        if (action === 'create' && body.closesInHours) { body.expiresAt = Date.now() + body.closesInHours * 3_600_000; delete body.closesInHours; }
+        try {
+          if (action === 'members') return JSON.stringify(await actions.members(guild, body));
+          return await perform(guild, author, channel, action, body, ctx) ?? 'Not done yet. Waiting for the owner to press the confirm button.';
+        } catch (error) { throw new Error(explain(error)); }
+      }));
+    } finally { clearInterval(typing); }
+  } catch (error) {
+    await say(explainAi(error) ?? explain(error)).catch((e) => console.error('Could not answer a DM:', e.message));
+  }
+}
+
+export function handleDirectMessage(message, client, ctx) {
+  if (message.guildId || message.author.bot || !ownedGuild(client, message.author.id)) return Promise.resolve();
+  // One at a time, so quick messages are answered in order.
+  const next = (queues.get(message.author.id) ?? Promise.resolve()).then(() => answer(message, client, ctx)).catch((e) => console.error(e));
+  queues.set(message.author.id, next);
+  return next;
+}
+
+// Writes to the owner once, so the bot appears in their DM list.
+export async function greetOwner(guild, { settings }) {
+  if (settings.data[guild.id]?.greeted) return;
+  try {
+    await (await guild.fetchOwner()).send(`Hi! I'm Havi, your bot for **${guild.name}**. You can manage the server by writing to me here.\n\n${HELP}`);
+    settings.data[guild.id] = { ...settings.data[guild.id], greeted: true };
+    settings.save();
+  } catch (error) { console.error('Could not send the owner a DM:', error.message); }
+}
