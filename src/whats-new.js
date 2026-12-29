@@ -2,14 +2,14 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.4.0',
-  title: 'Backups, role groups and a fresh start',
-  intro: 'Havi now remembers how your server looked, and setting who can use a channel takes one click.',
+  version: '3.5.0',
+  title: 'Just tell Havi what you need',
+  intro: 'Write to Havi the way you would write to a friend. The dashboard also has a new glass look.',
   items: [
-    ['💾 Backups', 'Havi saves your channels, roles and permissions after every change. Open **Backups** in the dashboard to restore one or download it.'],
-    ['👥 Role groups', 'Pick Staff, Event team, Moderators and so on, and all their roles are selected at once. **Roles** can add default roles for every group, including one with your own name.'],
-    ['🧹 Start over', 'Delete every channel and rebuild from a setup, in **Backups**. Only the owner can do it, and Havi makes a backup first.'],
-    ['🆕 The /new command', 'Shows what Havi can do and the latest changes.'],
+    ['💬 Normal sentences', 'Write "I want a channel for my birthday that lasts 24h" here. No command needed, in English or French.'],
+    ['❓ Havi asks', 'If something is missing, such as the name or whether the channel is temporary or permanent, Havi asks you.'],
+    ['✨ Liquid glass', 'Clear, rounded panels over soft colors, in dark and light. The radar stays.'],
+    ['🔤 New letters', "Apple's own font on iPhone, iPad and Mac, and a very close one on other devices."],
   ],
 };
 // Everything Havi does, for /new.
@@ -21,7 +21,7 @@ const FEATURES = [
   ['🔨 Moderation', 'Warn, time out, kick, ban and clear, with a history'],
   ['💾 Backups', 'Automatic after every change, and ready to restore'],
   ['📢 Announcements', 'Write, preview and post, with or without a ping'],
-  ['💬 Direct messages', 'Write `help` to Havi to manage your server from your DMs'],
+  ['💬 Direct messages', 'Tell Havi what you need in normal sentences'],
 ];
 const PICTURE = 'https://raw.githubusercontent.com/hakzrw/havi-bot/main/docs/home.png';
 const heading = () => `What's new in Havi ${NEWS.version.replace(/\.0$/, '')}`;

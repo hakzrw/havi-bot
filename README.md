@@ -18,7 +18,7 @@
 - **Announcements:** write a message, see a preview, and post it with or without a ping.
 - **Moderation:** warn, time out, kick, ban and clear messages, with a history of every case and an optional log channel.
 - **AutoMod:** turn on filters for spam, invite links, bad language, mass mentions and your own blocked words.
-- **Direct messages:** write to Havi to manage the server without opening it.
+- **Direct messages:** tell Havi what you need in normal sentences, in English or French. It asks for what is missing.
 - **AI helper (optional):** with your own Anthropic API key, ask Havi for changes or advice in normal words.
 
 The dashboard is in English and French, works on phones, and has a dark and a light theme.
@@ -75,6 +75,8 @@ Install the LTS version of [Node.js](https://nodejs.org) and download this repos
 Use `/dashboard` in your server, or write `dashboard` to Havi in a direct message. You get a private link that works once, for 10 minutes. Only the owner and admins of a server get one. You stay signed in for 30 days, and **Settings** has a button to sign out everywhere.
 
 ### Direct messages
+
+Write what you want, such as `I want a channel for my birthday that lasts 24h`. If you don't say how long, Havi asks whether the channel is temporary or permanent. The short commands below work too.
 
 Havi writes to the server owner first, so it shows up in their messages. It obeys the owner and admins, each for their own servers, and asks you to confirm before it deletes, posts or punishes.
 

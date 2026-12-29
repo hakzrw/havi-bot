@@ -149,7 +149,7 @@ client.on(Events.MessageCreate, (message) => handleDirectMessage(message, client
 client.on(Events.ChannelDelete, (channel) => store.remove(channel.id));
 client.on(Events.InteractionCreate, (i) => {
   if (i.guild && !ctx.serves(i.guild)) return;
-  const work = i.isButton() && i.customId.startsWith('dm:') ? handleButton(i, client, ctx) : handle(i, store, ctx);
+  const work = i.isButton() && /^(?:dm|talk):/.test(i.customId) ? handleButton(i, client, ctx) : handle(i, store, ctx);
   work.catch((e) => console.error('Could not finish a request:', e.message));
 });
 

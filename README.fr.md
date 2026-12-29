@@ -18,7 +18,7 @@
 - **Annonces :** écrire un message, voir l'aperçu et le publier, avec ou sans notification.
 - **Modération :** avertir, exclure temporairement, expulser, bannir et effacer des messages, avec un historique de chaque cas et un salon de journal facultatif.
 - **AutoMod :** activer des filtres contre le spam, les liens d'invitation, les insultes, les mentions en masse et les mots que tu choisis.
-- **Messages privés :** écrire à Havi pour gérer le serveur sans l'ouvrir.
+- **Messages privés :** dire à Havi ce qu'il te faut avec des phrases normales, en français ou en anglais. Il demande ce qui manque.
 - **Assistant IA (facultatif) :** avec ta propre clé API Anthropic, demander à Havi des changements ou des conseils avec des mots simples.
 
 Le tableau de bord existe en français et en anglais, fonctionne sur téléphone et a un thème sombre et un thème clair.
@@ -76,7 +76,9 @@ Utilise `/dashboard` dans ton serveur, ou écris `dashboard` à Havi en message 
 
 ### Messages privés
 
-Havi écrit en premier au propriétaire du serveur, pour apparaître dans ses messages. Il obéit au propriétaire et aux admins, chacun pour ses serveurs, et demande une confirmation avant de supprimer, publier ou sanctionner. Il répond en anglais, sauf si tu utilises l'assistant IA.
+Écris ce que tu veux, par exemple `Je veux un salon pour mon anniversaire qui dure 24h`. Si tu ne dis pas combien de temps, Havi demande si le salon est temporaire ou permanent. Les commandes courtes ci-dessous marchent aussi.
+
+Havi écrit en premier au propriétaire du serveur, pour apparaître dans ses messages. Il obéit au propriétaire et aux admins, chacun pour ses serveurs, et demande une confirmation avant de supprimer, publier ou sanctionner. Il répond en français aux phrases en français, et en anglais aux commandes courtes.
 
 | Écris | Havi va |
 | --- | --- |

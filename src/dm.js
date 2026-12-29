@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, MessageFlags } from 'discord.js';
 import { actions, TYPE_NAMES } from './actions.js';
 import { explainAi, TOOL_ACTIONS } from './assistant.js';
+import { answerButton, converse, draftGuild, lost } from './converse.js';
 import { explain, styleOf, symbolNote } from './handlers.js';
 import { findMembers, getAutomod } from './moderation.js';
 import { suggestEmojis } from './emojis.js';
@@ -15,7 +16,10 @@ const pending = new Map();
 const outcomes = new Map(); // what happened to confirmed actions, for the assistant
 const queues = new Map();
 
-const HELP = `**What you can write to me**
+const HELP = `**Just tell me what you need**
+"Create a channel for my birthday for 24 hours", "lock general", "make movie night temporary". I ask if something is missing. English and French both work.
+
+**Or use a short command**
 \`dashboard\` sends you a link to the dashboard
 \`servers\` lists your servers, and \`server 2\` switches to the second one
 \`channels\` lists your channels
@@ -59,6 +63,9 @@ const splitEmoji = (text) => {
   const [emoji, ...rest] = text.trim().split(/\s+/);
   return rest.length && !/[\p{L}\p{N}]/u.test(emoji.replace(/^[0-9#*]\ufe0f?\u20e3$/, '')) || emoji.startsWith('<') ? { emoji, name: rest.join(' ') } : { emoji: '', name: text.trim() };
 };
+
+// Short commands are read as before, even when they contain a word such as "channel".
+const isCommand = (text) => text.startsWith('!') || />/.test(text.replace(/<[^>]*>/g, '')) || /^(?:timer\s|(?:create|créer)\s+(?:\p{Extended_Pictographic}|<)|temp\s+(?:\S+\s+)?\d+\s*[hdj]\s)/iu.test(text);
 
 // Turns a typed command into [action, body], or null if it isn't one.
 export async function parseCommand(guild, text, style) {
@@ -149,6 +156,15 @@ async function perform(guild, user, channel, action, body, ctx) {
 }
 
 export async function handleButton(i, client, ctx) {
+  if (i.customId.startsWith('talk:')) {
+    const [, draft, value] = i.customId.split(':');
+    await i.deferUpdate();
+    const guild = client.guilds.cache.get(draftGuild(i.user.id));
+    const send = (m) => i.followUp(m);
+    const close = (picked) => i.editReply({ content: `${i.message?.content?.split('\n')[0] ?? ''}\n**${picked}**`.trim(), components: [], allowedMentions: { parse: [] } });
+    try { await answerButton(talkIo(guild, i.user, null, ctx, send), draft, value, close); } catch (error) { await send({ content: explain(error) }); }
+    return;
+  }
   const [, answer, id] = i.customId.split(':');
   const item = pending.get(id);
   pending.delete(id);
@@ -182,6 +198,16 @@ async function serverForAi(guild, ctx, zone) {
   });
 }
 
+// What a request in everyday words needs from this file.
+const talkIo = (guild, user, channel, ctx, send) => ({
+  guild, user, ctx, send, say: (content) => send({ content, allowedMentions: { parse: [] } }),
+  act: async (action, body) => actions[action](guild, body, await withPerson(guild, user, ctx)),
+  perform: (action, body) => perform(guild, user, { send }, action, body, ctx),
+  member: (who) => memberByName(guild, who),
+  nameOf: async () => (await withPerson(guild, user, ctx)).by.name,
+  rename: async (target, name) => actions.edit(guild, { channelId: target.id, name, emoji: usesEmoji(styleOf(guild, ctx.settings)) ? parseName(target.name, styleOf(guild, ctx.settings)).emoji ?? suggestEmojis(name, TYPE_NAMES[target.type])[0] : '', topic: target.topic ?? '', categoryId: target.parentId }, await withPerson(guild, user, ctx)),
+});
+
 async function answer(message, client, ctx) {
   const { mine, guild } = await currentGuild(message.author.id, ctx);
   if (!guild) return;
@@ -213,9 +239,10 @@ async function answer(message, client, ctx) {
       return;
     }
     if (['channels', 'salons'].includes(word)) { await say(listChannels(guild)); return; }
+    if (!ai && !isCommand(text) && await converse(talkIo(guild, author, channel, ctx, (m) => channel.send(m)), text)) return;
     if (!ai || text.startsWith('!')) {
       const command = await parseCommand(guild, text, styleOf(guild, ctx.settings));
-      if (!command) { await say(`I didn't understand that. Write \`help\` to see what I can do.${ai || !ctx.managers.isOperator(author.id) ? '' : '\nTo talk to me normally, turn on the AI helper in the dashboard, under Settings.'}`); return; }
+      if (!command) { await say(`${lost(text)}${ai || !ctx.managers.isOperator(author.id) ? '' : '\nFor longer or unusual requests, turn on the AI helper in the dashboard, under Settings.'}`); return; }
       const result = await perform(guild, author, channel, ...command, ctx);
       if (result) await say(result);
       return;
