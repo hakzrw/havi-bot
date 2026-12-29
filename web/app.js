@@ -1,3 +1,4 @@
+import { accountPages } from '/account.js';
 import { suggestEmojis } from '/emojis.js';
 import { formatName, isJoined, placeOf, planNames, STYLES, UserError, usesEmoji, withNew } from '/names.js';
 import { scene } from '/scene.js';
@@ -600,6 +601,7 @@ Object.assign(views, {
       state.operator && h('section', { className: 'card' }, h('h2', {}, t('upTitle')), h('p', { className: 'soft' }, t(state.online ? 'upHost' : state.updates ? 'upText' : 'upOff')), h('br'),
         h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, `${t('version')} ${state.version}`)), state.updates && button(t('upCheck'), check))),
       state.online && h('section', { className: 'card' }, h('h2', {}, t('signTitle')), h('p', { className: 'soft' }, t('signText')), h('br'), button(t('signOut'), async () => { try { await post('/api/signout', {}); } finally { location.replace('/login'); } })),
+      account.card(),
       h('section', { className: 'card' }, h('h2', {}, t('logTitle')), h('p', { className: 'soft' }, t('logHelp')), h('br'), field(t('logTitle'), channel)),
       h('section', { className: 'card' }, h('h2', {}, t('dmTitle')), h('p', { className: 'soft' }, t('dmText'))),
       h('section', { className: 'card' }, h('h2', {}, t('inviteTitle')), h('p', { className: 'soft' }, t('inviteText')), h('br'), h('a', { className: 'btn', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('inviteTitle'))),
@@ -806,8 +808,9 @@ function choose(id) {
   if (HELP.has(view)) { view = 'home'; shown = ''; }
   return load().then(() => { if (SAFETY.has(view)) loadSafety().then(render); });
 }
-const help = supportPages({ h, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw: () => render(), isDialogOpen: () => $('dialog').open });
+const help = supportPages({ h, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw: () => render(), isDialogOpen: () => $('dialog').open, state: () => state, account: () => account });
 for (const v of HELP) views[v] = help[v];
+const account = accountPages({ h, t, button, field, when, toast, post, openForm, state: () => state });
 
 function render() {
   document.documentElement.lang = lang;
@@ -842,10 +845,11 @@ function render() {
   $('where').textContent = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format();
   $('find').hidden = !g || portal;
   $('main').replaceChildren(...[
+    account.notice(),
     !HELP.has(view) && help.notice(g), g && !portal && jobNotice(g.job),
     state.keepsData === false && state.operator && !portal && view !== 'backups' && h('div', { className: 'notice' }, t('noVolume')),
     g?.missing.length && !HELP.has(view) ? h('div', { className: 'notice' }, h('p', {}, t('accessText')), h('a', { className: 'btn', href: g.access, target: '_blank', rel: 'noreferrer' }, t('giveAccess'))) : null,
-    ...(g || HELP.has(view) ? views[view](g).flat() : [h('div', { className: 'empty' }, h('h1', {}, t('notIn')), h('p', {}, t('notInText')), h('a', { className: 'btn main', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('add')))]),
+    ...(g || HELP.has(view) ? views[view](g).flat() : [h('div', { className: 'empty' }, h('h1', {}, t('notIn')), h('p', {}, t('notInText')), h('a', { className: 'btn main', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('add'))), account.card()]),
   ].filter(Boolean));
 }
 

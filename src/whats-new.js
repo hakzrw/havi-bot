@@ -2,14 +2,14 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.7.0',
-  title: 'A new Home, and your own portal',
-  intro: 'A lighthouse in the storm replaces the radar, and the person who runs Havi can check everything in one place.',
+  version: '3.8.0',
+  title: 'Accounts and two-factor sign-in',
+  intro: 'Your dashboard is now safer, and people can create an account with their Discord.',
   items: [
-    ['⛈️ Storm window', 'Rain, waves and lightning on Home. The button beside it stops the movement.'],
-    ['💡 Suggestions', 'Home shows what your server could use now, such as raid protection or a log channel. Hide the ones you do not want.'],
-    ['✅ Permission names', 'Move the cursor over a bar in **Everything is ready**, or tap it, to see the permission.'],
-    ['🖥️ Your portal', 'For the person who runs Havi: health, storage, errors, tickets and servers.'],
+    ['🔐 Two-factor sign-in', 'Turn it on under **Settings** with an authenticator app. The dashboard then asks for a code after you sign in.'],
+    ['🧾 Recovery codes', 'You get ten codes for when you lose your phone. Without them, write `lost phone` here.'],
+    ['👤 Accounts with Discord', 'The sign-in page can show **Continue with Discord**. No password, and Havi never sees your email.'],
+    ['🖥️ Your portal', 'It needs two-factor sign-in, because it reaches other servers.'],
   ],
 };
 // Everything Havi does, for /new.

@@ -43,7 +43,8 @@ export class Support {
     this.data.tickets = this.data.tickets.filter((x) => x.status === 'open' || x.updated > old);
     this.file.save();
   }
-  isDev(userId) { return this.ctx.managers.isOperator(userId); }
+  // The portal stays closed until two-factor sign-in is on.
+  isDev(userId) { return this.ctx.managers.isOperator(userId) && this.ctx.twoFactor?.opensPortal(userId) !== false; }
 
   async tell(userId, title, text, lang = 'en') {
     if (!userId) return false;

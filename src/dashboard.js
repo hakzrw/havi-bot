@@ -23,6 +23,7 @@ const FILES = {
   '/style.css': ['../web/style.css', 'text/css'],
   '/fonts.css': ['../web/fonts.css', 'text/css'],
   '/scene.js': ['../web/scene.js', 'text/javascript'],
+  '/account.js': ['../web/account.js', 'text/javascript'],
   '/support.js': ['../web/support.js', 'text/javascript'],
   '/icon.svg': ['../web/icon.svg', 'image/svg+xml'],
   '/login': ['../web/login.html', 'text/html'],
@@ -134,6 +135,13 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
   // Support is a guest: it only gets in while the server allows it, and the server's own people always come first.
   const manager = async (guild, userId) => (online ? await managers.get(guild, userId) ?? ctx.support?.guest(guild, userId) ?? null : guild && local(guild) ? managers.get(guild, guild.ownerId) : null);
   const operator = (userId) => !online || managers.isOperator(userId);
+  const { twoFactor } = ctx;
+  // Starts a session, or a pending one that still needs the second code.
+  const enter = (userId, name) => {
+    const second = twoFactor?.on(userId) ?? false;
+    const session = sessions.create(userId, second);
+    return { second, cookie: `${name}=${session}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${second ? 600 : 2_592_000}` };
+  };
   let bound;
   const server = http.createServer(async (req, res) => {
     const send = (status, body, headers = {}) => {
@@ -169,19 +177,30 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const state = req.headers.cookie?.split('; ').find((c) => c.startsWith('__Host-havi-state='))?.slice(18);
         const code = url.searchParams.get('code');
         const id = code && state && sameKey(url.searchParams.get('state'), state) ? await signIn(code, `${publicUrl}/auth/callback`).catch((e) => { console.error('Discord sign-in failed:', e.message); return null; }) : null;
-        if (!id) return send(303, '', { Location: '/login' });
-        return send(303, '', { Location: '/', 'Set-Cookie': [`${cookieName}=${sessions.create(id)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000`, '__Host-havi-state=; Secure; Path=/; Max-Age=0'] });
+        if (!id) return send(303, '', { Location: '/login?failed=1' });
+        const { second, cookie: started } = enter(id, cookieName);
+        return send(303, '', { Location: second ? '/login?second=1' : '/', 'Set-Cookie': [started, '__Host-havi-state=; Secure; Path=/; Max-Age=0'] });
       }
       if (online && req.method === 'POST' && url.pathname === '/api/login') {
         if (!ours) return send(403, 'Forbidden');
-        const session = sessions.redeem((await readBody(req)).token);
-        if (!session) return json(401, { code: 'link' });
-        return send(200, '{"ok":true}', { 'Content-Type': 'application/json', 'Set-Cookie': `${cookieName}=${session}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000` });
+        const id = sessions.redeem((await readBody(req)).token);
+        if (!id) return json(401, { code: 'link' });
+        const { second, cookie: started } = enter(id, cookieName);
+        return send(200, JSON.stringify({ ok: true, second }), { 'Content-Type': 'application/json', 'Set-Cookie': started });
       }
       if (!online && req.method === 'GET' && url.pathname === '/' && sameKey(url.searchParams.get('key'), key)) {
         return send(303, '', { Location: '/', 'Set-Cookie': `${cookieName}=${key}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000` });
       }
       const cookie = req.headers.cookie?.split('; ').find((c) => c.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
+      if (online && twoFactor && req.method === 'POST' && url.pathname === '/api/second') {
+        if (!ours) return send(403, 'Forbidden');
+        const id = sessions.pending(cookie);
+        if (!id) return json(401, { code: 'session' });
+        twoFactor.check(id, (await readBody(req)).code);
+        sessions.drop(cookie); // a new one, so the old value is worth nothing
+        twoFactor.keep(id);
+        return send(200, '{"ok":true}', { 'Content-Type': 'application/json', 'Set-Cookie': `${cookieName}=${sessions.create(id)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000` });
+      }
       const userId = online ? sessions.user(cookie) : null;
       if (online && !userId) {
         if (req.method === 'GET' && url.pathname === '/') return send(303, '', { Location: '/login' });
@@ -203,6 +222,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         return json(200, {
           assistant: ctx.assistant.ready, operator: operator(userId), joins: ctx.seesJoins === true,
           bot: { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 64, extension: 'png' }) },
+          two: twoFactor && online ? twoFactor.status(userId) : null, address: online && operator(userId) ? publicUrl : null,
           help: ctx.support ? { unread: ctx.support.unread(userId) } : null,
           invite: invite(), ping: client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
           guilds: list.map((g) => ({ id: g.id, name: g.name, icon: g.iconURL({ size: 64, extension: 'png' }), mine: !own || own.includes(g), ...(by && g === chosen ? describeGuild(g, by, ctx, invite, ownerIs) : {}) })),
@@ -223,6 +243,22 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         if (!guild || !await manager(guild, userId)) return json(404, { code: 'gone' });
         const { data, at } = ctx.backups.get(guild.id, download[2]);
         return send(200, JSON.stringify(data), { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="havi-backup-${new Date(at).toISOString().slice(0, 16).replace(/[T:]/g, '-')}.json"` });
+      }
+      if (online && twoFactor && req.method === 'POST' && url.pathname.startsWith('/api/two/')) {
+        if (!ours) return send(403, 'Forbidden');
+        const { code } = await readBody(req);
+        switch (url.pathname.slice('/api/two/'.length)) {
+          case 'start': return json(200, twoFactor.start(userId, await client.users.fetch(userId).then((u) => u.username, () => 'Discord')));
+          case 'finish': {
+            const codes = twoFactor.finish(userId, code);
+            sessions.signOut(userId); // other devices sign in again, with a code
+            return send(200, JSON.stringify({ ok: true, codes }), { 'Content-Type': 'application/json', 'Set-Cookie': `${cookieName}=${sessions.create(userId)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000` });
+          }
+          case 'codes': return json(200, { ok: true, codes: twoFactor.renew(userId, code) });
+          case 'off': twoFactor.off(userId, code); return json(200, { ok: true });
+          case 'keep': twoFactor.keep(userId); return json(200, { ok: true });
+          default: return send(404, 'Not found');
+        }
       }
       if (req.method === 'POST' && url.pathname === '/api/zone') {
         if (!ours) return send(403, 'Forbidden');
@@ -256,7 +292,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       if (ctx.support && url.pathname.startsWith('/api/support')) {
         const { support } = ctx;
         const own = await managers.guilds(userId);
-        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), servers: support.isDev(userId) ? support.servers(new Set(own.map((g) => g.id))) : null, health: support.isDev(userId) ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn) }) ?? null : null });
+        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), servers: support.isDev(userId) ? support.servers(new Set(own.map((g) => g.id))) : null, locked: operator(userId) && !support.isDev(userId), health: support.isDev(userId) ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn) }) ?? null : null });
         const what = url.pathname.slice('/api/support/'.length);
         if (req.method === 'POST' && what === 'clearerrors') {
           if (!ours || !support.isDev(userId)) return send(403, 'Forbidden');

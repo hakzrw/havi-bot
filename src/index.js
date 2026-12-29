@@ -18,6 +18,7 @@ import { onJoin } from './protect.js';
 import { Sessions } from './sessions.js';
 import { TempStore } from './store.js';
 import { Support } from './support.js';
+import { TwoFactor } from './two-factor.js';
 import { Updater } from './updater.js';
 import { lastMessages, newsMessage } from './whats-new.js';
 
@@ -70,6 +71,12 @@ const client = new Client({
 
 ctx.serves = makeServes(client, ctx.settings);
 ctx.managers = new Managers(client, ctx);
+const SAFETY_NEWS = {
+  on: 'Two-factor sign-in is now **on** for your Havi dashboard. Not you? Someone has access to your Discord account: change your Discord password.',
+  off: 'Two-factor sign-in is now **off** for your Havi dashboard. Not you? Change your Discord password, then turn it on again under **Settings**.',
+  recovery: 'Someone signed in to your Havi dashboard, or changed two-factor sign-in, with one of your **recovery codes**. Not you? Change your Discord password.',
+};
+if (online) ctx.twoFactor = new TwoFactor(new JsonFile(path.join(dataDir, 'two-factor.json'), {}), { keepsData, tell: (id, key) => client.users.send(id, SAFETY_NEWS[key]).catch((e) => console.error('Could not send a security message:', e.message)) });
 if (online) ctx.support = new Support(new JsonFile(path.join(dataDir, 'support.json'), {}), client, ctx);
 const register = (guild) => guild.commands.set(commands)
   .then(() => console.log(`Commands are ready in ${guild.name}.`))

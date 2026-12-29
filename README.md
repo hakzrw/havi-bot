@@ -57,7 +57,7 @@ Everything happens in the browser. These steps use [Railway](https://railway.com
 
 Optional:
 
-- **Sign in with Discord:** on the **OAuth2** page of the Developer Portal, add the redirect `https://your-address/auth/callback`, copy the client secret, and add it in Railway as `DISCORD_CLIENT_SECRET`.
+- **Accounts with Discord:** lets anyone create an account with the **Continue with Discord** button, without a password. On the **OAuth2** page of the [Developer Portal](https://discord.com/developers/applications), add the redirect `https://your-address/auth/callback` and copy the client secret. Add it in Railway, under **Variables**, as `DISCORD_CLIENT_SECRET`. Without it, people sign in with a private link from Havi.
 - **Keep Havi to yourself:** add the variable `HAVI_PRIVATE` with the value `1`. Havi then serves only your own servers.
 
 Discord asks a bot to be verified before it can join more than 100 servers.
@@ -83,6 +83,12 @@ Anyone who can open the dashboard can press **Support**, then **New ticket**, fo
 
 **Your portal** opens only for the person who runs Havi. It shows how long Havi has been online, its version, storage, memory and latest errors, without tokens or keys. It also lists every server with Havi, and leads back to your own server. To open one, the person who runs Havi has to ask, and the server's owner or an admin has to allow it for 1, 3 or 7 days. The approval page offers a backup first, and the portal shows whether one was made. Changes made by support stay. The server's owner and admins see a list of them, and can end the access at any time. Support can't restore a backup, delete everything or touch admin roles.
 
+### Two-factor sign-in
+
+Every user can turn it on under **Settings**. Scan the picture with an authenticator app, type the code, and save the ten recovery codes. From then on, the dashboard asks for a code after each sign-in. Commands on Discord don't.
+
+If you lose your phone, use a recovery code. Without one, write `lost phone` to Havi: it turns two-factor off after three days, and `keep phone` stops that. The portal of the person who runs Havi needs two-factor sign-in. All of this needs storage.
+
 ### Direct messages
 
 Write what you want, such as `I want a channel for my birthday that lasts 24h`. If you don't say how long, Havi asks whether the channel is temporary or permanent. The short commands below work too.
@@ -94,6 +100,7 @@ Havi writes to the server owner first, so it shows up in their messages. It obey
 | `help` | List everything you can write |
 | `news` | Shows what's new in this version |
 | `support` | Tells you how to open a ticket |
+| `lost phone` | Helps if you can't get your two-factor code |
 | `servers`, `server 2` | List your servers, and switch to the second one |
 | `channels` | List your channels |
 | `create 🎬 movie night` | Create a channel |
@@ -128,6 +135,7 @@ The person who runs Havi can add an Anthropic API key in the dashboard, under **
 ## Good to know
 
 - Channel names look like `🎬・movie-night`. Each server can choose another style, or write its own format, under **Ready-made setups**. In connected styles, the symbol follows the channel's place in its category: `╭・📜・rules`, `├・💬・general`, `╰・🎵・music`. Havi suggests an emoji from the name, and shows you the new names before it renames a channel you already have. The first server of the person who runs Havi starts with `├・🎬・movie-night`.
+- For two-factor sign-in, Havi keeps each person's key and scrambled recovery codes in its storage. Accounts hold only the Discord user ID, no email or password.
 - Havi keeps support tickets with their author's name, server and messages. Fixed tickets are deleted after 90 days. The person who runs Havi can read all tickets, and can see the name, member count and backup dates of every server that uses it.
 - For each server, Havi keeps its settings, channel timers, backups and moderation history. It deletes the settings, backups and history when it is removed from the server.
 - Temporary channels lock by default, which keeps their messages. Voice channels can only be deleted. If Havi is off when the time comes, it closes them when it next starts.

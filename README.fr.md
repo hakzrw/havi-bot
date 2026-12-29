@@ -57,7 +57,7 @@ Tout se passe dans le navigateur. Ces étapes utilisent [Railway](https://railwa
 
 Facultatif :
 
-- **Connexion avec Discord :** sur la page **OAuth2** du portail développeur, ajoute la redirection `https://ton-adresse/auth/callback`, copie le client secret et ajoute-le dans Railway sous le nom `DISCORD_CLIENT_SECRET`.
+- **Comptes avec Discord :** chacun peut créer un compte avec le bouton **Continuer avec Discord**, sans mot de passe. Sur la page **OAuth2** du [portail développeur](https://discord.com/developers/applications), ajoute la redirection `https://ton-adresse/auth/callback` et copie le client secret. Ajoute-le dans Railway, sous **Variables**, avec le nom `DISCORD_CLIENT_SECRET`. Sans lui, on se connecte avec un lien privé de Havi.
 - **Garder Havi pour toi :** ajoute la variable `HAVI_PRIVATE` avec la valeur `1`. Havi ne s'occupe alors que de tes serveurs.
 
 Discord demande qu'un bot soit vérifié pour rejoindre plus de 100 serveurs.
@@ -83,6 +83,12 @@ Toute personne qui peut ouvrir le tableau de bord peut choisir **Assistance**, p
 
 **Ton portail** ne s'ouvre que pour la personne qui gère Havi. Il montre depuis quand Havi est en ligne, sa version, son stockage, sa mémoire et ses dernières erreurs, sans tokens ni clés. Il montre aussi tous les serveurs qui ont Havi, et ramène à ton propre serveur. Pour en ouvrir un, la personne qui gère Havi doit le demander, et le propriétaire ou un admin du serveur doit l'autoriser pour 1, 3 ou 7 jours. La page d'autorisation propose d'abord une sauvegarde, et le portail montre si elle a été faite. Les changements faits par l'assistance restent. Le propriétaire et les admins du serveur en voient la liste et peuvent arrêter l'accès à tout moment. L'assistance ne peut pas restaurer une sauvegarde, tout supprimer ni toucher aux rôles admin.
 
+### Double authentification
+
+Chacun peut l'activer dans les **Réglages**. Scanne l'image avec une application d'authentification, tape le code et garde les dix codes de secours. Ensuite, le tableau de bord demande un code après chaque connexion. Les commandes sur Discord n'en demandent pas.
+
+Si tu perds ton téléphone, utilise un code de secours. Sans code, écris `téléphone perdu` à Havi : il désactive la double authentification après trois jours, et `keep phone` annule. Le portail de la personne qui gère Havi demande la double authentification. Tout cela a besoin du stockage.
+
 ### Messages privés
 
 Écris ce que tu veux, par exemple `Je veux un salon pour mon anniversaire qui dure 24h`. Si tu ne dis pas combien de temps, Havi demande si le salon est temporaire ou permanent. Les commandes courtes ci-dessous marchent aussi.
@@ -94,6 +100,7 @@ Havi écrit en premier au propriétaire du serveur, pour apparaître dans ses me
 | `aide` | Montrer tout ce que tu peux écrire |
 | `news` | Montre les nouveautés de cette version |
 | `assistance` | T'explique comment ouvrir un ticket |
+| `téléphone perdu` | T'aide si tu n'as plus ton code |
 | `servers`, `server 2` | Lister tes serveurs, et passer au deuxième |
 | `salons` | Lister tes salons |
 | `créer 🎬 soirée film` | Créer un salon |
@@ -128,6 +135,7 @@ La personne qui fait tourner Havi peut ajouter une clé API Anthropic dans le ta
 ## Bon à savoir
 
 - Les noms de salons ressemblent à `🎬・soirée-film`. Chaque serveur peut choisir un autre style, ou écrire son propre format, sous **Modèles prêts**. Dans les styles reliés, le symbole suit la place du salon dans sa catégorie : `╭・📜・règles`, `├・💬・général`, `╰・🎵・musique`. Havi propose un emoji d'après le nom, et te montre les nouveaux noms avant de renommer un salon existant. Le premier serveur de la personne qui fait tourner Havi commence avec `├・🎬・soirée-film`.
+- Pour la double authentification, Havi garde la clé de chaque personne et ses codes de secours brouillés dans son stockage. Un compte contient seulement l'identifiant Discord, sans email ni mot de passe.
 - Havi garde les tickets d'assistance avec le nom de leur auteur, son serveur et ses messages. Les tickets réglés sont supprimés après 90 jours. La personne qui gère Havi peut lire tous les tickets, et voit le nom, le nombre de membres et les dates de sauvegarde de chaque serveur qui l'utilise.
 - Pour chaque serveur, Havi garde ses réglages, les minuteurs des salons, les sauvegardes et l'historique de modération. Il efface les réglages, les sauvegardes et l'historique quand on le retire du serveur.
 - Les salons temporaires se verrouillent par défaut, ce qui garde leurs messages. Les salons vocaux ne peuvent être que supprimés. Si Havi est éteint au moment prévu, il les ferme à son prochain démarrage.

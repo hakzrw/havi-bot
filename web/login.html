@@ -16,6 +16,13 @@
   <p id="text"></p>
   <a id="discord" class="btn main" href="/auth/start" hidden></a>
   <button id="go" type="button" class="main" hidden></button>
+  <form id="second" hidden>
+    <label for="code" id="ask"></label>
+    <input id="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="20" required>
+    <p id="wrong" class="error" role="alert" hidden></p>
+    <button type="submit" class="main" id="enter"></button>
+  </form>
+  <p id="more" class="soft"></p>
 </main>
 <script type="module" src="/login.js"></script>
 </body>

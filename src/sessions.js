@@ -2,6 +2,7 @@
 import crypto from 'node:crypto';
 
 const LINK_TIME = 10 * 60_000;
+const PENDING_TIME = 10 * 60_000; // to type the second code
 const SESSION_TIME = 30 * 24 * 3_600_000;
 const hash = (value) => crypto.createHash('sha256').update(String(value)).digest('hex');
 const secret = () => crypto.randomBytes(32).toString('base64url');
@@ -17,26 +18,30 @@ export class Sessions {
     this.links.set(hash(token), { userId, expires: Date.now() + LINK_TIME });
     return token;
   }
-  // Each link works once.
+  // Each link works once. Returns who it was for.
   redeem(token) {
     const key = hash(token);
     const link = this.links.get(key);
     this.links.delete(key);
     if (!link || link.expires < Date.now()) return null;
-    return this.create(link.userId);
+    return link.userId;
   }
-  create(userId) {
+  // A pending session only allows typing the second code.
+  create(userId, pending = false) {
     const session = secret();
     for (const [k, s] of Object.entries(this.file.data)) if (s.expires < Date.now()) delete this.file.data[k];
-    this.file.data[hash(session)] = { userId, expires: Date.now() + SESSION_TIME };
+    this.file.data[hash(session)] = { userId, expires: Date.now() + (pending ? PENDING_TIME : SESSION_TIME), ...(pending ? { pending } : {}) };
     this.file.save();
     return session;
   }
-  user(session) {
+  find(session, pending) {
     if (!session) return null;
     const found = Object.hasOwn(this.file.data, hash(session)) ? this.file.data[hash(session)] : null;
-    return found && found.expires > Date.now() ? found.userId : null;
+    return found && found.expires > Date.now() && Boolean(found.pending) === pending ? found.userId : null;
   }
+  user(session) { return this.find(session, false); }
+  pending(session) { return this.find(session, true); }
+  drop(session) { delete this.file.data[hash(session)]; this.file.save(); }
   signOut(userId) {
     for (const [k, s] of Object.entries(this.file.data)) if (s.userId === userId) delete this.file.data[k];
     this.links.forEach((link, k) => { if (link.userId === userId) this.links.delete(k); });

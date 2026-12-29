@@ -157,3 +157,8 @@ nav .badge{margin-left:auto;min-width:22px;padding:0 7px;border-radius:11px;back
 .bars .off span{background:var(--shut);color:light-dark(#fff,#1b0a00)}
 .bars button:hover span,.bars button:focus span{visibility:visible;z-index:6}.bars:hover button:focus:not(:hover) span{visibility:hidden}
 .bars button:nth-child(-n+4) span{left:3px;transform:none}.bars button:nth-last-child(-n+4) span{left:auto;right:3px;transform:none}
+.qr{display:block;width:min(220px,70vw);margin:0 auto;border-radius:18px;background:#fff}.qr path{fill:#15112b}
+.key{font-size:15px;letter-spacing:.04em;overflow-wrap:anywhere;color:var(--ink)}.codes{columns:2;font:600 16px/1.9 ui-monospace,Menlo,Consolas,monospace;margin:0;white-space:pre}
+.stack h2 .tag{margin-left:8px}
+#second{display:grid;gap:12px;width:100%}#second[hidden]{display:none}#code{text-align:center;font-size:20px;letter-spacing:.12em}.login .soft{font-size:14px;margin:0}
+#enter{justify-content:center}.empty+.card{margin-top:16px}

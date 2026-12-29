@@ -31,6 +31,7 @@ const HELP = `**Just tell me what you need**
 \`announce general > Hello everyone!\` posts a message
 \`warn name reason\` · \`timeout name 10m reason\` · \`kick name reason\` · \`ban name reason\`
 \`news\` shows what's new in this version
+\`lost phone\` helps if you can't get your two-factor code
 \`support\` tells you how to contact the person who runs me
 I ask you to confirm before I delete, post or punish.`;
 
@@ -211,6 +212,15 @@ const talkIo = (guild, user, channel, ctx, send) => ({
 
 async function answer(message, client, ctx) {
   const { mine, guild } = await currentGuild(message.author.id, ctx);
+  // Works without a server too, because it is about the person's own sign-in.
+  const first = message.content.trim().replace(/^!/, '').toLowerCase();
+  const tell = (content) => message.channel.send({ content, allowedMentions: { parse: [] } });
+  if (['lost phone', 'lost my phone', 'téléphone perdu', 'keep phone'].includes(first) && ctx.twoFactor) {
+    if (first === 'keep phone') { await tell(ctx.twoFactor.keep(message.author.id) ? 'Stopped. Two-factor sign-in stays on.' : 'There is nothing to stop.'); return; }
+    const at = ctx.twoFactor.lose(message.author.id);
+    await tell(at ? `Do you still have a recovery code? Use it instead of the app's code, and you're in right away.\n\nWithout one, two-factor sign-in goes off <t:${Math.floor(at / 1000)}:R>. I wait three days in case someone else wrote this. To stop it, write \`keep phone\` or sign in with a code.` : 'Two-factor sign-in is not on for you.');
+    return;
+  }
   if (!guild) return;
   const ai = ctx.assistant.ready && ctx.managers.isOperator(message.author.id); // the AI key is the operator's
   const { channel, author } = message;
