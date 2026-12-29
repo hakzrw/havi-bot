@@ -1,5 +1,6 @@
 import { suggestEmojis } from '/emojis.js';
 import { formatName, isJoined, placeOf, planNames, STYLES, UserError, usesEmoji, withNew } from '/names.js';
+import { radar } from '/radar.js';
 import { CHANNEL_PERMS, pick as word, PRESETS, ROLE_PERMS, TEMPLATES } from '/templates.js';
 import { EN as EN2, FR as FR2 } from '/text.js';
 
@@ -76,7 +77,7 @@ function h(tag, props = {}, ...children) {
 }
 const ICONS = {
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', channels: 'M5 9h15M4 15h15M10 4L8 20M16 4l-2 16', temp: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', announce: 'M4 10v4h3l9 5V5l-9 5zM19 9a4 4 0 010 6',
-  plus: 'M12 5v14M5 12h14', setups: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', roles: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.500a3 3 0 010 5M18 14a6 6 0 013 5', guard: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4', moderation: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z', automod: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9l3 3-3 3-3-3z', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', dark: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z', light: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',
+  search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5', plus: 'M12 5v14M5 12h14', setups: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', roles: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.500a3 3 0 010 5M18 14a6 6 0 013 5', guard: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4', moderation: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z', automod: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9l3 3-3 3-3-3z', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', dark: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z', light: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',
 };
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -85,14 +86,21 @@ function icon(name) {
   path.setAttribute('d', ICONS[name]); svg.append(path);
   return svg;
 }
-const go = (v) => { view = v; render(); window.scrollTo(0, 0); if (SAFETY.has(v)) loadSafety().then(render); };
+const go = (v) => { view = v; sift = ''; render(); window.scrollTo(0, 0); if (SAFETY.has(v)) loadSafety().then(render); };
 const button = (label, onclick, cls = '') => h('button', { type: 'button', className: cls, onclick }, label);
 const field = (label, input) => h('label', {}, label, input);
 const select = (id, options, value) => h('select', { id }, options.map(([v, label]) => h('option', { value: v, selected: v === value }, label)));
 
+// A number with its word, such as "1 channel". French also uses the singular for 0.
+const count = (n, key) => { const [one, more] = t(key).split('|'); return `${n} ${n === 1 || (n === 0 && lang === 'fr') ? one : more}`; };
+const plain = (x) => x.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+const about = (c) => (c.expiresAt ? `${t(c.ending === 'delete' ? 'willDelete' : 'willLock')}${lang === 'fr' ? ' : ' : ': '}${when(c.expiresAt)}` : c.hidden ? t('hidden') : c.locked ? t('lockedText') : c.topic || t(c.type));
+
 let pingChoice = 'none'; // survives a redraw
 let ping = null;
-const pingText = () => (ping === null ? '' : `· ${t('ping')} ${ping} ms`);
+const pingText = () => (ping === null ? '' : ` ${t('ping')} ${ping} ms.`);
+let chosenDot = null; // the dot chosen on the radar
+let sift = ''; // the filter on the channels page
 let toastTimer;
 function toast(message) {
   $('toast').textContent = message;
@@ -301,7 +309,7 @@ function editDialog(channel) {
   const after = () => (moved() ? withNew(layout(), me()) : layout());
   const near = neighbours(() => (moved() ? planNames(after(), guild().style).filter((r) => r.id !== channel.id) : []));
   const n = nameFields(channel, undefined, { place: () => placeOf(after(), me()), after: near.show });
-  category.onchange = n.show;
+  category.onchange = n.show; n.show();
   const topic = h('input', { id: 'f-topic', maxLength: 1024, value: channel.topic });
   const extra = extraFields(channel);
   openForm(t('editChannel'), [n.els, field(t('category'), category), near.el, isVoice(channel.type) ? null : field(t('topic'), topic), extra.els].flat().filter(Boolean), t('save'),
@@ -337,14 +345,14 @@ function renameCategory(cat) {
 
 function channelRow(c) {
   return h('div', { className: 'row' },
-    h('span', { className: 'em' }, c.emoji ?? (isVoice(c.type) ? '🔊' : '#')),
-    h('div', { className: 'what' }, h('b', {}, c.name),
-      c.type !== 'text' && h('span', { className: 'tag' }, t(c.type)), c.private && h('span', { className: 'tag' }, t('private')), c.locked && h('span', { className: 'tag' }, t('locked')), c.hidden && h('span', { className: 'tag' }, t('hidden')),
+    h('span', { className: c.locked ? 'lamp shut' : 'lamp', 'aria-hidden': 'true' }),
+    h('div', { className: 'what' }, h('b', {}, c.fullName),
+      c.type !== 'text' && h('span', { className: 'tag' }, t(c.type)), c.private && h('span', { className: 'tag' }, t('private')), c.locked && h('span', { className: 'tag shut' }, t('locked')), c.hidden && h('span', { className: 'tag' }, t('hidden')),
       c.expiresAt && h('span', { className: 'tag time' }, when(c.expiresAt)),
       c.topic && h('small', {}, c.topic)),
     h('div', { className: 'acts' }, button(t('edit'), () => editDialog(c)),
       button(t('access'), () => accessDialog(c)),
-      c.locked && !isVoice(c.type) && button(t('unlock'), (e) => run(e.currentTarget, 'unlock', { channelId: c.id })),
+      !isVoice(c.type) && button(t(c.locked ? 'unlock' : 'lock'), (e) => run(e.currentTarget, c.locked ? 'unlock' : 'lock', { channelId: c.id })),
       button(t(c.expiresAt ? 'changeTimer' : 'makeTemp'), () => timerDialog(c)),
       button(t('del'), () => deleteDialog(c), 'danger')));
 }
@@ -386,37 +394,54 @@ const views = {
   home(g) {
     const timers = g.channels.filter((c) => c.expiresAt).sort((a, b) => a.expiresAt - b.expiresAt);
     const have = g.needed - g.missing.length;
-    const stat = (label, n) => h('div', { className: 'card' }, label, h('b', {}, String(n)));
+    const stat = (label, n) => h('div', {}, h('b', {}, String(n)), label);
+    const readout = h('div', { className: 'card readout', role: 'status' });
+    const read = (c) => {
+      readout.className = `card readout${c?.expiresAt ? ' timed' : c?.locked ? ' shut' : ''}`;
+      readout.replaceChildren(...(c ? [h('div', {}, h('b', {}, c.fullName), h('div', { className: 'soft' }, about(c))), button(t('edit'), () => editDialog(c))] : [h('span', { className: 'soft' }, t('emptyCategory'))]));
+    };
+    const groups = [{ name: t('noCategory'), id: null }, ...g.categories].map(({ id, name }) => ({ name, channels: g.channels.filter((c) => c.parentId === id) })).filter((x) => x.channels.length);
+    if (!g.channels.some((c) => c.id === chosenDot)) chosenDot = (timers[0] ?? groups[0]?.channels[0])?.id;
+    const { el: screen, shown: dots } = radar(groups, { picked: chosenDot, label: t('radar'), describe: about, onPick: (c) => { chosenDot = c.id; read(c); } });
+    read(g.channels.find((c) => c.id === chosenDot));
     return [
-      h('section', { className: 'hero' }, h('img', { className: 'scene', src: '/scene.svg', alt: '' }), h('div', { className: 'say' },
-        h('p', { className: 'soft' }, new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format()),
-        h('h1', {}, `${t('hello')}, ${g.owner ?? g.name}`),
-        h('p', { className: 'live' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`, h('span', { id: 'ping' }, pingText())),
-        h('div', { className: 'status' }, h('p', { className: 'soft' }, t('status')), h('h2', {}, t(g.missing.length ? 'notGood' : 'allGood')),
+      h('section', { className: 'hero' }, h('div', { className: 'say' },
+        h('div', {}, h('h1', {}, `${t('hello')}, ${g.owner ?? g.name}`), h('p', { className: 'soft' }, t('watching').replace('{b}', state.bot.name).replace('{n}', count(g.channels.length, 'nChannels')), h('span', { id: 'ping' }, pingText()))),
+        h('div', { className: 'card status' }, h('div', { className: 'top' }, h('h2', {}, t(g.missing.length ? 'notGood' : 'allGood')), h('b', {}, `${have}/${g.needed}`)),
           h('p', { className: 'soft' }, g.missing.length ? g.missing.join(', ') : t('allGoodText')),
-          h('div', { className: 'bar' }, Array.from({ length: g.needed }, (_, i) => h('i', { className: i < have ? 'on' : '' })), h('b', {}, `${have}/${g.needed}`))))),
-      h('div', { className: 'stats' }, stat(t('statMembers'), g.members), stat(t('statChannels'), g.channels.length), stat(t('statTimers'), timers.length), stat(t('statLocked'), g.channels.filter((c) => c.locked).length)),
-      h('div', { className: 'halves' },
-        h('section', { className: 'card' }, h('h2', {}, t('quick')), h('div', { className: 'quick' }, quickActions().map(([i, label, act]) => h('button', { type: 'button', onclick: act }, icon(i), label)))),
-        h('section', { className: 'card' }, h('h2', {}, t('next')), timers.length ? timers.slice(0, 5).map((c) => h('div', { className: 'row' }, h('span', { className: 'em' }, c.emoji ?? '#'), h('div', { className: 'what' }, h('b', {}, c.name), h('small', {}, when(c.expiresAt))))) : h('p', { className: 'soft' }, t('tempEmpty')))),
+          h('div', { className: 'bar' }, Array.from({ length: g.needed }, (_, i) => h('i', { className: i < have ? 'on' : '' })))),
+        h('div', { className: 'stats' }, stat(t('statMembers'), g.members), stat(t('statChannels'), g.channels.length), stat(t('statTimers'), timers.length), stat(t('statLocked'), g.channels.filter((c) => c.locked).length))),
+      h('div', { className: 'scan' }, screen, readout, dots < g.channels.length && h('p', { className: 'soft' }, t('radarSome').replace('{n}', dots).replace('{m}', g.channels.length)))),
+      h('section', {}, h('h2', {}, t('quick')), h('div', { className: 'quick' }, quickActions().map(([i, label, act]) => h('button', { type: 'button', onclick: act }, icon(i), label)))),
+      timers.length > 1 && h('section', { className: 'card' }, h('h2', {}, t('next')), timers.slice(0, 5).map((c) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, c.fullName), h('small', {}, about(c))), h('div', { className: 'acts' }, button(t('changeTimer'), () => timerDialog(c)))))),
     ];
   },
   channels(g) {
-    const group = (title, id) => {
-      const list = g.channels.filter((c) => c.parentId === id);
-      if (!id && !list.length) return null;
+    const group = (title, id, q) => {
+      const all = g.channels.filter((c) => c.parentId === id);
+      const list = q && !plain(title).includes(q) ? all.filter((c) => plain(c.fullName).includes(q)) : all;
+      if ((!id || q) && !list.length) return null;
       const cat = g.categories.find((c) => c.id === id);
-      return h('section', { className: 'card' }, h('div', { className: 'cat' }, h('h2', {}, title), cat && h('div', { className: 'acts' }, button(t('rename'), () => renameCategory(cat)), button(t('access'), () => accessDialog(cat, true)), button(t('del'), () => openForm(t('deleteCat'), [h('p', { className: 'result' }, h('b', {}, cat.name)), h('p', {}, t('deleteCatText'))], t('del'), () => call('catdelete', { channelId: cat.id }), true), 'danger'))), list.length ? list.map(channelRow) : h('p', { className: 'soft' }, t('emptyCategory')));
+      return h('section', { className: 'card group' }, h('div', { className: 'cat' }, h('h2', {}, title, h('small', {}, count(list.length, 'nChannels'))), cat && h('div', { className: 'acts' }, button(t('rename'), () => renameCategory(cat)), button(t('access'), () => accessDialog(cat, true)), button(t('del'), () => openForm(t('deleteCat'), [h('p', { className: 'result' }, h('b', {}, cat.name)), h('p', {}, t('deleteCatText'))], t('del'), () => call('catdelete', { channelId: cat.id }), true), 'danger'))), list.length ? list.map(channelRow) : h('p', { className: 'soft' }, t('emptyCategory')));
     };
-    return [heading(t('channels'), button(t('newCategory'), categoryDialog), button(t('newChannel'), () => createDialog(false), 'main')),
-      planNames(layout(), g.style).length ? h('div', { className: 'notice' }, h('p', {}, t('namesWrong')), button(t('namesReview'), () => namesDialog(false), 'btn')) : null,
-      group(t('noCategory'), null), ...g.categories.map((c) => group(c.name, c.id))];
+    const box = h('div');
+    const filter = h('input', { id: 'c-filter', type: 'search', className: 'sift', autocomplete: 'off', value: sift, placeholder: t('sift'), 'aria-label': t('sift') });
+    const draw = () => {
+      sift = filter.value; const q = plain(sift.trim());
+      const found = [group(t('noCategory'), null, q), ...g.categories.map((c) => group(c.name, c.id, q))].filter(Boolean);
+      box.replaceChildren(...(found.length || !q ? found : [h('div', { className: 'empty' }, t('siftNone'))]));
+    };
+    filter.oninput = draw; draw();
+    const locked = g.channels.filter((c) => c.locked).length; const timed = g.channels.filter((c) => c.expiresAt).length;
+    return [h('div', { className: 'head' }, h('h1', {}, t('channels')), filter, h('div', {}, button(t('newCategory'), categoryDialog), button(t('newChannel'), () => createDialog(false), 'main'))),
+      h('p', { className: 'soft' }, t('summary').replace('{n}', count(g.channels.length, 'nChannels')).replace('{c}', count(g.categories.length, 'nCategories')).replace('{l}', count(locked, 'nLocked')).replace('{t}', count(timed, 'nTimed'))), h('br'),
+      planNames(layout(), g.style).length ? h('div', { className: 'notice' }, h('p', {}, t('namesWrong')), button(t('namesReview'), () => namesDialog(false), 'btn')) : null, box];
   },
   temp(g) {
     const list = g.channels.filter((c) => c.expiresAt).sort((a, b) => a.expiresAt - b.expiresAt);
     return [heading(t('temp'), button(t('useExisting'), () => timerDialog()), button(t('newTemp'), () => createDialog(true), 'main')), h('p', { className: 'soft' }, t('tempHelp')), h('br'),
-      list.length ? h('section', { className: 'card' }, list.map((c) => h('div', { className: 'row' }, h('span', { className: 'em' }, c.emoji ?? '#'),
-        h('div', { className: 'what' }, h('b', {}, c.name), h('small', {}, `${t(c.ending === 'delete' ? 'willDelete' : 'willLock')} : ${when(c.expiresAt)}`)),
+      list.length ? h('section', { className: 'card' }, list.map((c) => h('div', { className: 'row' }, h('span', { className: c.locked ? 'lamp shut' : 'lamp', 'aria-hidden': 'true' }),
+        h('div', { className: 'what' }, h('b', {}, c.fullName), h('small', {}, about(c))),
         h('div', { className: 'acts' }, button(t('changeTimer'), () => timerDialog(c)), button(t('keep'), (e) => run(e.currentTarget, 'keep', { channelId: c.id })), button(t('del'), () => deleteDialog(c), 'danger')))))
         : h('div', { className: 'empty' }, t('tempEmpty'))];
   },
@@ -640,7 +665,7 @@ const markdown = (text) => text.split('\n').map((line) => {
 
 function render() {
   document.documentElement.lang = lang;
-  const dark = localStorage.theme === 'dark';
+  const dark = localStorage.theme !== 'light';
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   $('theme').replaceChildren(icon(dark ? 'light' : 'dark'));
   $('theme').title = t(dark ? 'light' : 'dark'); $('theme').setAttribute('aria-label', $('theme').title);
@@ -656,13 +681,13 @@ function render() {
       ? h('select', { id: 'guild', 'aria-label': 'Server', onchange: (e) => { guildId = localStorage.guild = e.target.value; safety = null; members = null; memberQuery = ''; delete localStorage.announceChannel; load().then(() => { if (SAFETY.has(view)) loadSafety().then(render); }); } }, state.guilds.map((x) => h('option', { value: x.id, selected: x.id === g.id }, x.name)))
       : h('b', {}, g?.name ?? state.bot.name), g && h('small', {}, `${g.members} ${t('members')}`)));
   const link = (v, label) => h('button', { type: 'button', 'aria-current': v === view ? 'page' : 'false', onclick: () => go(v) }, icon(v), label);
-  $('nav').replaceChildren(...(g ? [h('p', { className: 'online' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), link('home', t('home')),
-    h('h2', {}, icon('channels'), t('g_channels')), link('channels', t('allChannels')), link('temp', t('temp')),
-    h('h2', {}, icon('setups'), t('g_build')), link('setups', t('setups')), link('roles', t('roles')),
-    h('h2', {}, icon('announce'), t('g_talk')), link('announce', t('announce')),
-    h('h2', {}, icon('moderation'), t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('settings', t('settings'))] : []));
-  $('foot').replaceChildren(h('img', { src: state.bot.avatar, alt: '' }), h('span', {}, state.bot.name), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); }));
-  $('where').textContent = g ? t(view) : '';
+  $('nav').replaceChildren(...(g ? [link('home', t('home')),
+    h('h2', {}, t('g_channels')), link('channels', t('allChannels')), link('temp', t('temp')),
+    h('h2', {}, t('g_build')), link('setups', t('setups')), link('roles', t('roles')),
+    h('h2', {}, t('g_talk')), link('announce', t('announce')),
+    h('h2', {}, t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('settings', t('settings'))] : []));
+  $('foot').replaceChildren(h('span', { className: 'live' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); }));
+  $('where').textContent = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format();
   $('find').hidden = !g;
   $('main').replaceChildren(...[
     
@@ -684,7 +709,7 @@ async function load() {
   const now = JSON.stringify([state, problem]);
   if (now === shown) return;
   // Redrawing would interrupt typing, so the composer keeps its cursor.
-  if (document.activeElement?.id === 's-key' || document.activeElement?.id === 'm-find') return; // drawn again on the next change
+  if (['s-key', 'm-find', 'c-filter'].includes(document.activeElement?.id)) return; // drawn again on the next change
   const typing = document.activeElement?.id === 'a-text' ? document.activeElement.selectionStart : null;
   shown = now;
   render();
@@ -696,7 +721,6 @@ function closeSearch() { $('results').hidden = true; $('search').setAttribute('a
 function pick(i) { const item = found[i]; if (!item) return; $('search').value = ''; $('search').blur(); closeSearch(); item[2](); }
 function showSearch() {
   if (!state || problem || !guild()) return;
-  const plain = (x) => x.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
   const q = plain($('search').value.trim());
   found = [
     ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['setups', 'setups'], ['roles', 'roles'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['settings', 'settings']].map(([v, k]) => [icon(v), t(k), () => go(v)]),
@@ -708,6 +732,7 @@ function showSearch() {
   $('results').hidden = false; $('search').setAttribute('aria-expanded', 'true');
   $('search').setAttribute('aria-activedescendant', found.length ? `r${picked}` : '');
 }
+$('find').prepend(icon('search'));
 $('search').oninput = () => { picked = 0; showSearch(); };
 $('search').onfocus = () => { picked = 0; showSearch(); };
 $('search').onblur = closeSearch;
@@ -716,7 +741,7 @@ $('search').onkeydown = (e) => {
   else if (e.key === 'Enter') { e.preventDefault(); pick(picked); } else if (e.key === 'Escape') $('search').blur();
 };
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !$('dialog').open) { e.preventDefault(); $('search').focus(); } });
-$('theme').onclick = () => { localStorage.theme = localStorage.theme === 'dark' ? 'light' : 'dark'; render(); };
+$('theme').onclick = () => { localStorage.theme = localStorage.theme === 'light' ? 'dark' : 'light'; render(); };
 render();
 await load();
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;

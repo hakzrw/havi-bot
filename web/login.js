@@ -6,7 +6,7 @@ const go = document.getElementById('go');
 const token = location.hash.slice(1);
 history.replaceState(null, '', '/login');
 document.documentElement.lang = fr ? 'fr' : 'en';
-document.documentElement.dataset.theme = localStorage.theme === 'dark' ? 'dark' : 'light';
+document.documentElement.dataset.theme = localStorage.theme === 'light' ? 'light' : 'dark';
 const help = say('To sign in, use /dashboard in your server, or write "dashboard" to Havi in a Discord DM. You get a private link.', 'Pour te connecter, utilise /dashboard sur ton serveur, ou écris « dashboard » à Havi en message privé sur Discord. Tu reçois un lien privé.');
 text.textContent = token ? say('Open the dashboard of your server?', 'Ouvrir le tableau de bord de ton serveur ?') : help;
 go.textContent = say('Sign in', 'Se connecter');

@@ -19,7 +19,7 @@
 - **Direct messages:** write to Havi to manage the server without opening it.
 - **AI helper (optional):** with your own Anthropic API key, ask Havi for changes or advice in normal words.
 
-The dashboard is in English and French, works on phones, and has a dark theme.
+The dashboard is in English and French, works on phones, and has a dark and a light theme.
 
 ![Channels in the dashboard](docs/channels.png)
 
@@ -79,6 +79,7 @@ Havi writes to the server owner first, so it shows up in their messages. It obey
 | Write | Havi will |
 | --- | --- |
 | `help` | List everything you can write |
+| `news` | Shows what's new in this version |
 | `servers`, `server 2` | List your servers, and switch to the second one |
 | `channels` | List your channels |
 | `create 🎬 movie night` | Create a channel |

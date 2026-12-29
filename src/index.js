@@ -16,11 +16,10 @@ import { onJoin } from './protect.js';
 import { Sessions } from './sessions.js';
 import { TempStore } from './store.js';
 import { Updater } from './updater.js';
+import { lastMessages, newsMessage } from './whats-new.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { online, dataDir, keepsData, publicUrl, port, envFile } = place(root);
-
-const readNews = () => { try { return `\n${JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).news ?? ''}`; } catch { return ''; } };
 
 async function getToken() {
   if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
@@ -108,19 +107,23 @@ client.once(Events.ClientReady, async () => {
   };
   await tick();
   setInterval(tick, 30_000);
-  for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) await greetOwner(guild, ctx);
-  let news = updater.confirm();
+  const owner = client.application.owner?.ownerId ?? client.application.owner?.id;
   const { _version: before } = ctx.settings.data;
+  // Without storage, the messages Havi sent earlier are its only memory.
+  const past = !keepsData && !before && owner ? await lastMessages(client, owner).catch((e) => { console.error('Could not read earlier messages:', e.message); return null; }) : null;
+  for (const guild of client.guilds.cache.values()) if (ctx.serves(guild) && !(past?.greeted && guild.ownerId === owner)) await greetOwner(guild, ctx);
+  const problem = updater.confirm(); // set when a new version did not start
+  const updated = before ? before !== updater.version : Boolean(past?.any && !past.told);
   if (before !== updater.version) {
     ctx.settings.data._version = updater.version;
     ctx.settings.save();
-    if (online && before) news = `I updated myself to version ${updater.version}.${readNews()}`;
   }
   if (online && !keepsData) console.error('No volume is attached, so Havi forgets its settings, history and timers at every update.');
-  if (news) {
-    console.log(news);
-    const id = client.application.owner?.ownerId ?? client.application.owner?.id;
-    if (id) await client.users.send(id, news).catch((e) => console.error('Could not send the update news:', e.message));
+  if (problem || updated) {
+    console.log(problem ?? `Updated to version ${updater.version}.`);
+    try {
+      if (owner) await client.users.send(owner, problem ?? newsMessage({ avatar: client.user.displayAvatarURL({ size: 64 }), url: publicUrl }));
+    } catch (e) { console.error('Could not send the update news:', e.message); }
   }
   const look = () => checkForUpdate().catch((e) => console.error('Could not check for updates:', e.message));
   if (updater.source) { setTimeout(look, 15_000); setInterval(look, 5 * 60_000); }

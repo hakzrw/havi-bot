@@ -1,6 +1,6 @@
 {
   "name": "havi-bot",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "private": true,
   "description": "Havi, a Discord bot that sets up and looks after servers",
   "type": "module",
@@ -15,6 +15,5 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
     "discord.js": "^14.29.0"
-  },
-  "news": "Channel names can now be connected, like ╭ ├ ╰, and I suggest an emoji from the name. In the dashboard, press New channel to try it, or open Ready-made setups to use a style on the channels you already have."
+  }
 }

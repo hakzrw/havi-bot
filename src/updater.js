@@ -80,12 +80,12 @@ export class Updater {
     }
   }
 
-  // Called when Havi is running well. Returns news for the owner after an update.
+  // Called when Havi is running well. Returns a text for the owner if a new version did not start.
   confirm() {
-    const { pending, notes, failed, bad } = this.state();
+    const { pending, failed, bad } = this.state();
     if (!pending && !failed) return null;
     this.save({ bad });
-    if (pending === this.version) return `I updated myself to version ${pending}.${notes ? `\n${notes}` : ''}`;
+    if (pending === this.version) return null;
     return `Version ${failed ?? pending} did not start, so I went back to version ${this.version}.`;
   }
 }

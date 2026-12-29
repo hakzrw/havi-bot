@@ -19,7 +19,7 @@
 - **Messages privés :** écrire à Havi pour gérer le serveur sans l'ouvrir.
 - **Assistant IA (facultatif) :** avec ta propre clé API Anthropic, demander à Havi des changements ou des conseils avec des mots simples.
 
-Le tableau de bord existe en français et en anglais, fonctionne sur téléphone et a un thème sombre.
+Le tableau de bord existe en français et en anglais, fonctionne sur téléphone et a un thème sombre et un thème clair.
 
 ![Les salons dans le tableau de bord](docs/channels-fr.png)
 
@@ -79,6 +79,7 @@ Havi écrit en premier au propriétaire du serveur, pour apparaître dans ses me
 | Écris | Havi va |
 | --- | --- |
 | `aide` | Montrer tout ce que tu peux écrire |
+| `news` | Montre les nouveautés de cette version |
 | `servers`, `server 2` | Lister tes serveurs, et passer au deuxième |
 | `salons` | Lister tes salons |
 | `créer 🎬 soirée film` | Créer un salon |

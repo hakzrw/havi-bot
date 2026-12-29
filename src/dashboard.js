@@ -19,8 +19,9 @@ const FILES = {
   '/': ['../web/index.html', 'text/html'],
   '/app.js': ['../web/app.js', 'text/javascript'],
   '/style.css': ['../web/style.css', 'text/css'],
+  '/fonts.css': ['../web/fonts.css', 'text/css'],
+  '/radar.js': ['../web/radar.js', 'text/javascript'],
   '/icon.svg': ['../web/icon.svg', 'image/svg+xml'],
-  '/scene.svg': ['../web/scene.svg', 'image/svg+xml'],
   '/login': ['../web/login.html', 'text/html'],
   '/login.js': ['../web/login.js', 'text/javascript'],
   '/templates.js': ['templates.js', 'text/javascript'],
@@ -68,7 +69,7 @@ function describe(channel, store, style) {
   };
 }
 
-const PUBLIC_FILES = new Set(['/login', '/login.js', '/style.css', '/icon.svg']);
+const PUBLIC_FILES = new Set(['/login', '/login.js', '/style.css', '/fonts.css', '/icon.svg']);
 
 // Full details of one server only; the others are just names to switch to.
 function describeGuild(guild, by, { store, settings }, invite) {
@@ -132,7 +133,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
     const send = (status, body, headers = {}) => {
       res.writeHead(status, {
         'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
-        'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' https://cdn.discordapp.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src data:; connect-src 'self'; img-src 'self' https://cdn.discordapp.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
         ...(online ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}), ...headers,
       });
       res.end(body);

@@ -7,6 +7,7 @@ import { explain, styleOf, symbolNote } from './handlers.js';
 import { findMembers, getAutomod } from './moderation.js';
 import { suggestEmojis } from './emojis.js';
 import { parseName, UserError, usesEmoji } from './names.js';
+import { newsMessage } from './whats-new.js';
 
 const CONFIRM = new Set(['delete', 'moderate', 'clear', 'announce']);
 const CONFIRM_TIME = 10 * 60_000;
@@ -25,6 +26,7 @@ const HELP = `**What you can write to me**
 \`rename general > 💬 main chat\`
 \`announce general > Hello everyone!\` posts a message
 \`warn name reason\` · \`timeout name 10m reason\` · \`kick name reason\` · \`ban name reason\`
+\`news\` shows what's new in this version
 I ask you to confirm before I delete, post or punish.`;
 
 // The server this person is talking about: the one they picked, or their first.
@@ -191,6 +193,7 @@ async function answer(message, client, ctx) {
   try {
     const word = text.replace(/^!/, '').toLowerCase();
     if (['help', 'aide'].includes(word)) { await say(HELP + (ai ? '\nYou can also just tell me what you need. To use one of these commands directly, start it with `!`.' : '')); return; }
+    if (['news', 'nouveautés'].includes(word)) { await channel.send(newsMessage({ avatar: client.user?.displayAvatarURL({ size: 64 }), url: ctx.publicUrl })); return; }
     if (word === 'servers') { await say(mine.map((g, n) => `${n + 1}. ${g.name}${g.id === guild.id ? ' (current)' : ''}`).join('\n')); return; }
     const choice = word.match(/^server (\d+)$/);
     if (choice) {
