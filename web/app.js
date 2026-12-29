@@ -13,8 +13,8 @@ import { CHANNEL_PERMS, GROUPS, pick as word, PRESETS, ROLE_PERMS, TEMPLATES } f
 import { EN as EN2, FR as FR2 } from '/text.js';
 
 const EN = {
-  upHost: 'Havi runs online. New versions install themselves.', noVolume: 'Havi has no storage yet, so it forgets its settings, history and timers at every update. In Railway, add a volume to the havi-bot service.', signOut: 'Sign out on all devices', signTitle: 'Sign-in',signText: 'To sign in, use /dashboard in a server you own or manage, or write "dashboard" to Havi. Each person sees only the servers where they are the owner or an admin.',
-  upTitle: 'Updates', upText: 'Havi looks for a new version every 5 minutes, installs it and restarts by itself. Your token and data stay as they are.', upOff: 'Automatic updates aren\'t set up in this copy.', upCheck: 'Check now', upNone: 'You have the latest version.', upYes: 'Version {v} is being installed. This page reconnects by itself.', version: 'Version', e_update: 'Couldn\'t check for updates. Try again later.',
+  upHost: 'Haki runs online. New versions install themselves.', noVolume: 'Haki has no storage yet, so it forgets its settings, history and timers at every update. In Railway, add a volume to the havi-bot service.', signOut: 'Sign out on all devices', signTitle: 'Sign-in',signText: 'To sign in, use /dashboard in a server you own or manage, or write "dashboard" to Haki. Each person sees only the servers where they are the owner or an admin.',
+  upTitle: 'Updates', upText: 'Haki looks for a new version every 5 minutes, installs it and restarts by itself. Your token and data stay as they are.', upOff: 'Automatic updates aren\'t set up in this copy.', upCheck: 'Check now', upNone: 'You have the latest version.', upYes: 'Version {v} is being installed. This page reconnects by itself.', version: 'Version', e_update: 'Couldn\'t check for updates. Try again later.',
   g_protect: 'Protect', moderation: 'Moderation', automod: 'AutoMod', settings: 'Settings', hidden: 'Hidden from the bot', giveAccess: 'Give the bot full access', accessText: 'The bot needs the Administrator permission to see hidden channels and do everything on this page. The button opens Discord, where you approve it.',
   findTitle: 'Find a member', findHelp: 'Type the start of a name, or paste a user ID.', find: 'Find', noMember: 'Nobody found.', a_warn: 'Warn', a_timeout: 'Timeout', a_untimeout: 'End timeout', a_kick: 'Kick', a_ban: 'Ban', a_unban: 'Unban', reason: 'Reason (the person sees it)', minutes: 'How long', m10: '10 minutes', h1: '1 hour', d1: '1 day', d7: '1 week', wipe: 'Also delete their messages', w0: 'No', w1: 'From the last hour', w24: 'From the last day', w168: 'From the last week',
   history: 'History', noCases: 'No warnings or punishments yet.', by: 'by', notTold: 'Done, but the bot couldn\'t send them a DM about it.', timedOut: 'Timed out', banId: 'Ban by user ID',
@@ -28,17 +28,17 @@ const EN = {
   locked: 'Locked', private: 'Private', voice: 'Voice', announcement: 'Announcement', text: 'Text', name: 'Name', emoji: 'Emoji', type: 'Type', category: 'Category', topic: 'Topic (optional)',
   isPrivate: 'Private: only the people you choose can see it', result: 'It will be named', editChannel: 'Edit channel', deleteTitle: 'Delete this channel?',
   deleteText: 'Every message in it is erased too. This can\'t be undone.', newTemp: 'New temporary channel', tempEmpty: 'No channel has a timer right now.', tempHelp: 'These channels close by themselves. The bot has to be running when the time comes. If it is off, it closes them when it next starts.',
-  until: 'Open until', ending: 'When the time is up', endLock: 'Lock it and keep the messages', endDelete: 'Delete it and its messages', keep: 'Remove timer', makeTemp: 'Make temporary', changeTimer: 'Change timer', useExisting: 'Use an existing channel', whichChannel: 'Channel', oldToo: 'Every message in this channel will be deleted at that time, including the old ones.', timerNote: 'Havi posts the closing time in the channel. You can cancel the timer until then.', willLock: 'Locks', willDelete: 'Deleted',
+  until: 'Open until', ending: 'When the time is up', endLock: 'Lock it and keep the messages', endDelete: 'Delete it and its messages', keep: 'Remove timer', makeTemp: 'Make temporary', changeTimer: 'Change timer', useExisting: 'Use an existing channel', whichChannel: 'Channel', oldToo: 'Every message in this channel will be deleted at that time, including the old ones.', timerNote: 'Haki posts the closing time in the channel. You can cancel the timer until then.', willLock: 'Locks', willDelete: 'Deleted',
   postIn: 'Post in', message: 'Message', placeholder: '# Title\n\nYour message', notify: 'Notify', nobody: 'Nobody', everyone: '@everyone', here: '@here (online now)', post: 'Post', postPing: 'Post and notify', preview: 'Preview', noPost: 'The bot can\'t post in any text channel yet.',
   quiet: 'Nobody will be notified, even though your text mentions them. To notify people, choose it under Notify.',
   done: 'Done.', posted: 'Posted.', notIn: 'The bot isn\'t in a server yet', notInText: 'Add it, then come back to this page.', add: 'Add to my server', offline: 'The bot isn\'t running. Start it again, and this page will reconnect.', session: 'This page was opened without its private link. Use the link in the bot window.',
   loading: 'Loading…',
-  e_custom_emoji: 'Discord doesn\'t allow custom server emojis in channel names. Pick a standard one.', e_one_emoji: 'Pick exactly one emoji.', e_empty_name: 'Give it a name with letters or numbers.', e_long_name: 'That name is too long.', e_long_text: 'That text is too long.', e_empty_text: 'Write something first.', e_voice_lock: 'A voice channel can only be deleted when the time is up.', e_no_access: 'Havi can\'t manage that channel. Give its role access first.', e_needed_channel: 'Discord needs that channel for your Community server, so it can\'t be deleted.', e_bad_time: 'Pick a closing time in the future, within a year.', e_gone: 'That no longer exists. The page has been refreshed.',
+  e_custom_emoji: 'Discord doesn\'t allow custom server emojis in channel names. Pick a standard one.', e_one_emoji: 'Pick exactly one emoji.', e_empty_name: 'Give it a name with letters or numbers.', e_long_name: 'That name is too long.', e_long_text: 'That text is too long.', e_empty_text: 'Write something first.', e_voice_lock: 'A voice channel can only be deleted when the time is up.', e_no_access: 'Haki can\'t manage that channel. Give its role access first.', e_needed_channel: 'Discord needs that channel for your Community server, so it can\'t be deleted.', e_bad_time: 'Pick a closing time in the future, within a year.', e_gone: 'That no longer exists. The page has been refreshed.',
   e_rate_limit: 'Discord only allows a couple of changes per channel every 10 minutes. Try again in {n} min.', e_bot_permission: 'Discord says the bot doesn\'t have permission for that.', e_rejected: 'Discord didn\'t accept that.', e_unknown: 'Something went wrong. The details are in the bot window.', e_invalid: 'That didn\'t work.',
 };
 const FR = {
-  upHost: 'Havi tourne en ligne. Les nouvelles versions s\'installent toutes seules.', noVolume: 'Havi n\'a pas encore de stockage, donc il oublie ses réglages, son historique et ses minuteurs à chaque mise à jour. Dans Railway, ajoute un espace de stockage (« Volume ») au service havi-bot.', signOut: 'Se déconnecter partout', signTitle: 'Connexion', signText: 'Pour te connecter, utilise /dashboard sur un serveur que tu possèdes ou gères, ou écris « tableau de bord » à Havi. Chacun ne voit que les serveurs dont il est propriétaire ou admin.',
-  upTitle: 'Mises à jour', upText: 'Havi cherche une nouvelle version toutes les 5 minutes, l\'installe et redémarre tout seul. Ton jeton et tes données ne changent pas.', upOff: 'Les mises à jour automatiques ne sont pas configurées dans cette copie.', upCheck: 'Vérifier maintenant', upNone: 'Tu as la dernière version.', upYes: 'La version {v} s\'installe. Cette page se reconnecte toute seule.', version: 'Version', e_update: 'Impossible de vérifier les mises à jour. Réessaie plus tard.',
+  upHost: 'Haki tourne en ligne. Les nouvelles versions s\'installent toutes seules.', noVolume: 'Haki n\'a pas encore de stockage, donc il oublie ses réglages, son historique et ses minuteurs à chaque mise à jour. Dans Railway, ajoute un espace de stockage (« Volume ») au service havi-bot.', signOut: 'Se déconnecter partout', signTitle: 'Connexion', signText: 'Pour te connecter, utilise /dashboard sur un serveur que tu possèdes ou gères, ou écris « tableau de bord » à Haki. Chacun ne voit que les serveurs dont il est propriétaire ou admin.',
+  upTitle: 'Mises à jour', upText: 'Haki cherche une nouvelle version toutes les 5 minutes, l\'installe et redémarre tout seul. Ton jeton et tes données ne changent pas.', upOff: 'Les mises à jour automatiques ne sont pas configurées dans cette copie.', upCheck: 'Vérifier maintenant', upNone: 'Tu as la dernière version.', upYes: 'La version {v} s\'installe. Cette page se reconnecte toute seule.', version: 'Version', e_update: 'Impossible de vérifier les mises à jour. Réessaie plus tard.',
   g_protect: 'Protection', moderation: 'Modération', automod: 'AutoMod', settings: 'Réglages', hidden: 'Caché au bot', giveAccess: 'Donner l\'accès complet au bot', accessText: 'Le bot a besoin de la permission Administrateur pour voir les salons cachés et tout faire sur cette page. Le bouton ouvre Discord, où tu l\'autorises.',
   findTitle: 'Trouver un membre', findHelp: 'Tape le début d\'un nom ou colle un identifiant.', find: 'Chercher', noMember: 'Personne trouvé.', a_warn: 'Avertir', a_timeout: 'Exclure temporairement', a_untimeout: 'Lever l\'exclusion', a_kick: 'Expulser', a_ban: 'Bannir', a_unban: 'Débannir', reason: 'Raison (la personne la voit)', minutes: 'Durée', m10: '10 minutes', h1: '1 heure', d1: '1 jour', d7: '1 semaine', wipe: 'Supprimer aussi ses messages', w0: 'Non', w1: 'De la dernière heure', w24: 'Du dernier jour', w168: 'De la dernière semaine',
   history: 'Historique', noCases: 'Aucun avertissement ni sanction pour le moment.', by: 'par', notTold: 'C\'est fait, mais le bot n\'a pas pu lui envoyer de message privé.', timedOut: 'Exclu temporairement', banId: 'Bannir par identifiant',
@@ -52,12 +52,12 @@ const FR = {
   locked: 'Verrouillé', private: 'Privé', voice: 'Vocal', announcement: 'Annonces', text: 'Texte', name: 'Nom', emoji: 'Emoji', type: 'Type', category: 'Catégorie', topic: 'Sujet (facultatif)',
   isPrivate: 'Privé : seules les personnes choisies le voient', result: 'Il s\'appellera', editChannel: 'Modifier le salon', deleteTitle: 'Supprimer ce salon ?',
   deleteText: 'Tous ses messages seront effacés aussi. C\'est définitif.', newTemp: 'Nouveau salon temporaire', tempEmpty: 'Aucun salon n\'a de minuteur pour le moment.', tempHelp: 'Ces salons se ferment tout seuls. Le bot doit être allumé à ce moment-là. S\'il est éteint, il les ferme à son prochain démarrage.',
-  until: 'Ouvert jusqu\'au', ending: 'À la fin', endLock: 'Le verrouiller et garder les messages', endDelete: 'Le supprimer avec ses messages', keep: 'Retirer le minuteur', makeTemp: 'Rendre temporaire', changeTimer: 'Changer le minuteur', useExisting: 'Utiliser un salon existant', whichChannel: 'Salon', oldToo: 'Tous les messages de ce salon seront supprimés à ce moment-là, même les anciens.', timerNote: 'Havi publie l\'heure de fermeture dans le salon. Tu peux annuler le minuteur jusque-là.', willLock: 'Verrouillage', willDelete: 'Suppression',
+  until: 'Ouvert jusqu\'au', ending: 'À la fin', endLock: 'Le verrouiller et garder les messages', endDelete: 'Le supprimer avec ses messages', keep: 'Retirer le minuteur', makeTemp: 'Rendre temporaire', changeTimer: 'Changer le minuteur', useExisting: 'Utiliser un salon existant', whichChannel: 'Salon', oldToo: 'Tous les messages de ce salon seront supprimés à ce moment-là, même les anciens.', timerNote: 'Haki publie l\'heure de fermeture dans le salon. Tu peux annuler le minuteur jusque-là.', willLock: 'Verrouillage', willDelete: 'Suppression',
   postIn: 'Publier dans', message: 'Message', placeholder: '# Titre\n\nTon message', notify: 'Notifier', nobody: 'Personne', everyone: '@everyone', here: '@here (en ligne)', post: 'Publier', postPing: 'Publier et notifier', preview: 'Aperçu', noPost: 'Le bot ne peut encore écrire dans aucun salon textuel.',
   quiet: 'Personne ne sera notifié, même si ton texte les mentionne. Pour notifier, choisis-le dans Notifier.',
   done: 'C\'est fait.', posted: 'C\'est publié.', notIn: 'Le bot n\'est encore dans aucun serveur', notInText: 'Ajoute-le, puis reviens sur cette page.', add: 'Ajouter à mon serveur', offline: 'Le bot est éteint. Relance-le et cette page se reconnectera.', session: 'Cette page a été ouverte sans son lien privé. Utilise le lien affiché dans la fenêtre du bot.',
   loading: 'Chargement…',
-  e_custom_emoji: 'Discord n\'accepte pas les emojis personnalisés dans les noms de salon. Choisis un emoji standard.', e_one_emoji: 'Choisis un seul emoji.', e_empty_name: 'Donne-lui un nom avec des lettres ou des chiffres.', e_long_name: 'Ce nom est trop long.', e_long_text: 'Ce texte est trop long.', e_empty_text: 'Écris d\'abord un message.', e_voice_lock: 'Un salon vocal ne peut être que supprimé à la fin.', e_no_access: 'Havi ne peut pas gérer ce salon. Donne d\'abord l\'accès à son rôle.', e_needed_channel: 'Discord a besoin de ce salon pour ton serveur Communauté, il ne peut donc pas être supprimé.', e_bad_time: 'Choisis une heure de fermeture à venir, dans l\'année.', e_gone: 'Ça n\'existe plus. La page a été actualisée.',
+  e_custom_emoji: 'Discord n\'accepte pas les emojis personnalisés dans les noms de salon. Choisis un emoji standard.', e_one_emoji: 'Choisis un seul emoji.', e_empty_name: 'Donne-lui un nom avec des lettres ou des chiffres.', e_long_name: 'Ce nom est trop long.', e_long_text: 'Ce texte est trop long.', e_empty_text: 'Écris d\'abord un message.', e_voice_lock: 'Un salon vocal ne peut être que supprimé à la fin.', e_no_access: 'Haki ne peut pas gérer ce salon. Donne d\'abord l\'accès à son rôle.', e_needed_channel: 'Discord a besoin de ce salon pour ton serveur Communauté, il ne peut donc pas être supprimé.', e_bad_time: 'Choisis une heure de fermeture à venir, dans l\'année.', e_gone: 'Ça n\'existe plus. La page a été actualisée.',
   e_rate_limit: 'Discord limite les modifications à quelques-unes par salon toutes les 10 minutes. Réessaie dans {n} min.', e_bot_permission: 'Discord indique que le bot n\'a pas la permission de faire ça.', e_rejected: 'Discord a refusé.', e_unknown: 'Un problème est survenu. Les détails sont dans la fenêtre du bot.', e_invalid: 'Ça n\'a pas marché.',
 };
 const EMOJIS = ['💬', '📢', '🎂', '🎉', '🙏', '📖', '🎮', '🎬', '🎵', '📸', '🍿', '❓', '📌', '👋', '🔊', '🌙', '💡', '❤️'];
@@ -154,7 +154,7 @@ async function post(url, body) {
 }
 
 // Tickets are also only read on their own pages.
-const PORTAL = new Set(['dev', 'tickets', 'servers', 'errors', 'chat', 'devs', 'updates', 'me']); // only for the person who runs Havi and their devs
+const PORTAL = new Set(['dev', 'tickets', 'servers', 'errors', 'chat', 'devs', 'updates', 'me']); // only for the person who runs Haki and their devs
 const HELP = new Set(['support', ...PORTAL]);
 
 // Cases and AutoMod rules are only read when a page needs them.
@@ -751,7 +751,7 @@ Object.assign(views, {
       const plan = TEMPLATES[key]; let made;
       const lines = plan.categories.map(([title, , channels]) => h('div', { className: 'plan' }, h('b', {}, word(title, lang)),
         channels.map(([kind, emoji, name], n) => h('div', {}, formatName(emoji, word(name, lang), g.style, isVoice(kind), n === 0 ? 'first' : n === channels.length - 1 ? 'last' : 'middle'), h('span', { className: 'tag' }, t(!g.community && ['forum', 'announcement'].includes(kind) ? 'text' : kind))))));
-      // Existing members can only be let in by Havi when it sees who is there.
+      // Existing members can only be let in by Haki when it sees who is there.
       const door = h('input', { id: 'f-door', type: 'checkbox', checked: g.door.on || state.joins || g.members < 5 });
       const safe = h('p', { className: 'notice bad', hidden: state.joins || g.door.on || !door.checked }, t('door_everyone')); door.onchange = () => { safe.hidden = state.joins || g.door.on || !door.checked; };
       openForm(`${plan.emoji} ${word(plan.name, lang)}`, [h('p', {}, t('setupAsk')), h('p', { className: 'result' }, h('b', {}, `${t('roles')}: `), plan.roles.map(([r]) => word(r, lang)).join(', ')), h('p', { className: 'soft' }, t('setupTop')), h('label', { className: 'check' }, door, t('setupDoor')), safe, ...lines, !g.community && h('p', { className: 'soft' }, t('noForum'))].filter(Boolean), t('useSetup'),
@@ -894,11 +894,11 @@ const alerts = noticeArea({ h, t, $, icon, post, when, state: () => state, open:
 } });
 function showNews() {
   const n = state.news[lang === 'fr' ? 'fr' : 'en'];
-  openForm(`Havi ${state.news.version.replace(/\.0$/, '')}: ${n.title}`, [h('p', {}, n.intro), h('ul', { className: 'plain' }, n.items.map((x) => h('li', {}, inline(x))))], t('two_done'), async () => {}, false, () => '');
+  openForm(`Haki ${state.news.version.replace(/\.0$/, '')}: ${n.title}`, [h('p', {}, n.intro), h('ul', { className: 'plain' }, n.items.map((x) => h('li', {}, inline(x))))], t('two_done'), async () => {}, false, () => '');
 }
 
 function render() {
-  document.documentElement.lang = lang; document.title = `Havi · ${t('title')}`;
+  document.documentElement.lang = lang; document.title = `Haki · ${t('title')}`;
   const dark = localStorage.theme !== 'light';
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   $('theme').replaceChildren(icon(dark ? 'light' : 'dark'));
@@ -911,9 +911,9 @@ function render() {
   const g = guild();
   const pic = g?.icon ?? state.bot.avatar;
   const portal = PORTAL.has(view);
-  $('menu').replaceChildren(icon('menu'), h('span', {}, portal ? 'Havi Dev' : g?.name ?? state.bot.name)); $('menu').setAttribute('aria-label', t('menu'));
+  $('menu').replaceChildren(icon('menu'), h('span', {}, portal ? 'Haki Dev' : g?.name ?? state.bot.name)); $('menu').setAttribute('aria-label', t('menu'));
   $('look').replaceChildren(icon('search')); $('look').setAttribute('aria-label', t('search')); $('look').hidden = !g || portal;
-  if (portal) $('server').replaceChildren(h('img', { className: 'pic', src: '/icon.svg', alt: '' }), h('div', {}, h('b', {}, 'Havi Dev'), h('small', {}, t('myPortal'))));
+  if (portal) $('server').replaceChildren(h('img', { className: 'pic', src: '/icon.svg', alt: '' }), h('div', {}, h('b', {}, 'Haki Dev'), h('small', {}, t('myPortal'))));
   else $('server').replaceChildren(g && !g.icon ? h('span', { className: 'pic' }, g.name[0]) : h('img', { className: 'pic', src: pic, alt: '' }),
     h('div', {}, state.guilds.length > 1
       ? h('select', { id: 'guild', 'aria-label': t('aServer'), onchange: (e) => choose(e.target.value) }, state.guilds.map((x) => h('option', { value: x.id, selected: x.id === g.id }, x.name)))
@@ -1001,14 +1001,14 @@ $('search').onkeydown = (e) => {
 };
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !$('dialog').open) { e.preventDefault(); $('search').focus(); } });
 $('theme').onclick = () => { localStorage.theme = localStorage.theme === 'light' ? 'dark' : 'light'; render(); };
-// Links in Havi's messages open the support page.
+// Links in Haki's messages open the support page.
 const page = new URLSearchParams(location.search).get('page');
 if (['support', 'dev'].includes(page)) { view = page; history.replaceState(null, '', '/'); }
 render();
 await load();
 if (view === 'support' && state?.operator && state.help) go('tickets');
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-// Havi writes to this person in the language of the page.
+// Haki writes to this person in the language of the page.
 function tellLang() { if (state && !problem && zone) post('/api/zone', { zone, lang }).catch(() => {}); }
 if (state && (state.zone !== zone || state.lang !== lang)) tellLang();
 setInterval(() => { if (!document.hidden && !$('dialog').open) load(); }, 5000);

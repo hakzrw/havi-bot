@@ -61,7 +61,7 @@ const TOPICS = [
   ['ticket tickets', ['Open a ticket and the team answers you in private.|Ouvre un ticket et l\'équipe te répond en privé.']],
   ['giveaway giveaways concours', ['Press the button to take part. Good luck!|Appuie sur le bouton pour participer. Bonne chance !']],
   ['staff', ['Only the team sees this.|Seule l\'équipe voit ce salon.']],
-  ['logs log journal', ['What Havi did and noticed.|Ce que Havi a fait et remarqué.']],
+  ['logs log journal', ['What Haki did and noticed.|Ce que Haki a fait et remarqué.']],
 ];
 const words = (text) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const ANY = { community: 'A place to talk about {n}.|Un endroit pour parler de {n}.', support: 'Questions and help about {n}.|Questions et aide sur {n}.', gaming: '{n}: tips, teams and good games.|{n} : astuces, équipes et bonnes parties.', friends: 'Everything about {n}, just for us.|Tout sur {n}, rien que pour nous.', study: 'Learn about {n} together.|Apprendre ensemble : {n}.', faith: 'Grow together in {n}.|Grandir ensemble : {n}.', business: 'Ask us about {n}.|Demande-nous tout sur {n}.' };

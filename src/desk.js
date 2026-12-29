@@ -1,5 +1,5 @@
 // What members use themselves in a server: tickets for its team, and menus to pick their own roles.
-// The buttons carry what they need and tickets live in their channel, so both still work if Havi loses its settings.
+// The buttons carry what they need and tickets live in their channel, so both still work if Haki loses its settings.
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, LabelBuilder, MessageFlags, ModalBuilder, PermissionFlagsBits as P, TextInputBuilder, TextInputStyle } from 'discord.js';
 import { checkRole, findRoles, planAccess } from './build.js';
 import { DANGER } from './door.js';

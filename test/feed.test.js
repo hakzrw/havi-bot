@@ -33,7 +33,7 @@ test('a TikTok link is checked and cleaned', () => {
 test('a video goes to the chosen channel, pings only when asked, and other accounts are refused', async () => {
   const { guild } = fakeClient(); const settings = file(); const ctx = { settings, by: { id: '1', name: 'x' } };
   const run = (action, body) => actions[action](guild, body, ctx);
-  const url = 'https://www.tiktok.com/@havi/video/7300000000000000000';
+  const url = 'https://www.tiktok.com/@haki/video/7300000000000000000';
   await assert.rejects(run('tiktok', { url }), { code: 'no_tiktok_channel' });
   const channel = await guild.channels.create({ name: '🎬・tiktok', type: 0 });
   await run('tiktok', { url, text: 'Part 1\nHello @everyone' });
@@ -41,8 +41,8 @@ test('a video goes to the chosen channel, pings only when asked, and other accou
   assert.match(sent.content, /^🎬 \*\*Part 1\*\*\nHello @everyone\nhttps:/); assert.deepEqual(sent.allowedMentions, { parse: [] });
   assert.equal(sent.components[0].toJSON().components[0].url, url);
   await assert.rejects(run('tiktoksave', { account: 'not a name!', channelId: channel.id }), { code: 'bad_tiktok' });
-  await run('tiktoksave', { account: 'https://www.tiktok.com/@Havi?lang=fr', channelId: channel.id, ping: 'everyone' });
-  assert.equal(settings.data[guild.id].tiktok.account, 'havi');
+  await run('tiktoksave', { account: 'https://www.tiktok.com/@Haki?lang=fr', channelId: channel.id, ping: 'everyone' });
+  assert.equal(settings.data[guild.id].tiktok.account, 'haki');
   await run('tiktok', { url }); assert.deepEqual(guild.sent.at(-1)[1].allowedMentions, { parse: ['everyone'] });
-  await assert.rejects(run('tiktok', { url: url.replace('@havi', '@other') }), { code: 'other_tiktok' });
+  await assert.rejects(run('tiktok', { url: url.replace('@haki', '@other') }), { code: 'other_tiktok' });
 });

@@ -1,11 +1,13 @@
 <p align="center"><img src="web/icon.svg" alt="" width="96"></p>
-<h1 align="center">Havi</h1>
+<h1 align="center">Haki</h1>
 <p align="center"><b>Ton serveur Discord, sans prise de tête.</b></p>
 <p align="center"><a href="README.md">English</a> · <b>Français</b></p>
 
-![Le tableau de bord de Havi](docs/home-fr.png)
+![Le tableau de bord de Haki](docs/home-fr.png)
 
-Gérer un serveur devrait ressembler à une fête, pas à une déclaration d'impôts. Havi s'occupe de la partie ennuyeuse, et toi, tu profites de la fête. 🎉
+*Havi s'appelle maintenant Haki. Nouveau nom, même phare.* 🗼
+
+Gérer un serveur devrait ressembler à une fête, pas à une déclaration d'impôts. Haki s'occupe de la partie ennuyeuse, et toi, tu profites de la fête. 🎉
 
 - 🏗️ **Il construit** ton serveur en quelques minutes, d'une pièce vide à un endroit chaleureux.
 - 💬 **Il écoute.** Dis « je veux un salon pour mon anniversaire », et il est là.
@@ -21,11 +23,11 @@ Il tient aussi la porte d'entrée : pas de robots, chaussures enlevées, règles
 
 Il parle français ou anglais, une langue à la fois, et il tient dans ta poche : la version téléphone est faite pour les pouces. 👍
 
-## Tu veux Havi sur ton serveur ?
+## Tu veux Haki sur ton serveur ?
 
-### [➕ Ajouter Havi à Discord](https://havi-bot-production.up.railway.app/invite)
+### [➕ Ajouter Haki à Discord](https://havi-bot-production.up.railway.app/invite)
 
-Choisis ton serveur, puis écris `/dashboard` dedans. Havi s'occupe du reste.
+Choisis ton serveur, puis écris `/dashboard` dedans. Haki s'occupe du reste.
 
 Tu veux juste regarder ? [Passe dire bonjour à l'entrée](https://havi-bot-production.up.railway.app).
 
@@ -33,4 +35,4 @@ Un souci ou une idée ? Regarde les [réponses rapides](https://havi-bot-product
 
 ---
 
-© 2026 Havi. Tous droits réservés. Merci de ne pas copier le code ni le design.
+© 2026 Haki. Tous droits réservés. Merci de ne pas copier le code ni le design.

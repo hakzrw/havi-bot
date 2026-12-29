@@ -1,6 +1,6 @@
 import { AutoModerationActionType as Act, AutoModerationRuleEventType, AutoModerationRuleKeywordPresetType as Preset, AutoModerationRuleTriggerType as Trigger, PermissionFlagsBits as P } from 'discord.js';
 import { inGuild, langOfGuild, translate, FR } from './lang.js';
-import { UserError } from './names.js';
+import { oldName, UserError } from './names.js';
 
 export const ACTIONS = {
   warn: { permission: P.ModerateMembers, past: 'warned' },
@@ -87,14 +87,14 @@ export async function clearMessages(guild, channel, { amount, userId }, by, { se
 // AutoMod uses Discord's own rules, so it keeps working while the bot is off.
 const INVITES = ['*discord.gg/*', '*discord.com/invite/*', '*discordapp.com/invite/*'];
 export const AUTOMOD = {
-  invites: { name: 'Havi: server invites', triggerType: Trigger.Keyword, metadata: () => ({ keywordFilter: INVITES }) },
-  words: { name: 'Havi: blocked words', triggerType: Trigger.Keyword, metadata: (words) => ({ keywordFilter: words }) },
-  profanity: { name: 'Havi: bad language', triggerType: Trigger.KeywordPreset, single: true, metadata: () => ({ presets: [Preset.Profanity, Preset.SexualContent, Preset.Slurs] }) },
-  spam: { name: 'Havi: spam', triggerType: Trigger.Spam, single: true, metadata: () => undefined },
-  mentions: { name: 'Havi: mass mentions', triggerType: Trigger.MentionSpam, single: true, metadata: () => ({ mentionTotalLimit: 8 }) },
+  invites: { name: 'Haki: server invites', triggerType: Trigger.Keyword, metadata: () => ({ keywordFilter: INVITES }) },
+  words: { name: 'Haki: blocked words', triggerType: Trigger.Keyword, metadata: (words) => ({ keywordFilter: words }) },
+  profanity: { name: 'Haki: bad language', triggerType: Trigger.KeywordPreset, single: true, metadata: () => ({ presets: [Preset.Profanity, Preset.SexualContent, Preset.Slurs] }) },
+  spam: { name: 'Haki: spam', triggerType: Trigger.Spam, single: true, metadata: () => undefined },
+  mentions: { name: 'Haki: mass mentions', triggerType: Trigger.MentionSpam, single: true, metadata: () => ({ mentionTotalLimit: 8 }) },
 };
 
-const isOurs = (guild, rule, feature) => rule.creatorId === guild.client.user.id && [feature.name, FR[feature.name]].includes(rule.name);
+const isOurs = (guild, rule, feature) => rule.creatorId === guild.client.user.id && [feature.name, FR[feature.name]].some((x) => x && [x, oldName(x)].includes(rule.name));
 
 export async function getAutomod(guild) {
   const rules = [...(await guild.autoModerationRules.fetch()).values()];

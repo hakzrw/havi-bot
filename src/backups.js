@@ -1,4 +1,4 @@
-// Backups of a server's roles, channels, permissions and Havi settings. Messages and members are not part of them.
+// Backups of a server's roles, channels, permissions and Haki settings. Messages and members are not part of them.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -78,7 +78,7 @@ export function checkFile(raw) {
         };
       }),
     };
-  } catch { throw new UserError('That is not a Havi backup file.', 'bad_file'); }
+  } catch { throw new UserError('That is not a Haki backup file.', 'bad_file'); }
 }
 
 export class Backups {
@@ -222,7 +222,7 @@ export async function restore(guild, snap, { settings }, by, job) {
     else { if (!live.editable) throw new Error('the role is above mine'); await live.edit({ ...changes, reason }); }
     result.changed += 1;
   });
-  // The roles swap places among themselves, so none moves past a role that Havi can't touch.
+  // The roles swap places among themselves, so none moves past a role that Haki can't touch.
   try {
     const mine = snap.roles.filter((r) => !r.everyone).sort((a, b) => a.position - b.position).map((r) => roles.get(r.id)).filter((r) => r && r.editable && !r.managed);
     const places = mine.map((r) => r.position).sort((a, b) => a - b);

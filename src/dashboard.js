@@ -156,7 +156,7 @@ async function readBody(req, max = 65_536) {
 export async function startDashboard({ client, ctx, invite, dataDir, saveKey, updates, signIn = null, publicUrl = null, online = false, keepsData = true, port = Number(process.env.DASHBOARD_PORT) || 3210 }) {
   const key = online ? null : loadKey(dataDir);
   const { sessions, settings, serves, managers } = ctx;
-  // On the owner's own computer there is no sign-in, so the page shows only the servers of the person who runs Havi.
+  // On the owner's own computer there is no sign-in, so the page shows only the servers of the person who runs Haki.
   const local = (guild) => serves(guild) && managers.isOperator(guild.ownerId);
   // Support is a guest: it only gets in while the server allows it, and the server's own people always come first.
   const manager = async (guild, userId) => (online ? await managers.get(guild, userId) ?? ctx.support?.guest(guild, userId) ?? null : guild && local(guild) ? managers.get(guild, guild.ownerId) : null);
@@ -190,7 +190,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
     };
     const json = (status, body) => send(status, JSON.stringify(body), { 'Content-Type': 'application/json; charset=utf-8' });
     try {
-      // The host checks this to see that Havi is running. It says nothing else.
+      // The host checks this to see that Haki is running. It says nothing else.
       if (online && req.method === 'GET' && req.url === '/health') return send(200, 'ok', { 'Content-Type': 'text/plain' });
       // Other websites must not be able to reach this page through the browser.
       const origins = online ? [publicUrl] : [`http://localhost:${bound}`, `http://127.0.0.1:${bound}`];
@@ -269,7 +269,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         return json(401, { code: 'session' });
       }
       if (!online && !sameKey(cookie, key)) {
-        return send(401, /^fr/i.test(req.headers['accept-language'] ?? '') ? 'Ouvre le tableau de bord avec le lien affiché dans la fenêtre de Havi.' : 'Open the dashboard with the link shown in the bot window.', { 'Content-Type': 'text/plain; charset=utf-8' });
+        return send(401, /^fr/i.test(req.headers['accept-language'] ?? '') ? 'Ouvre le tableau de bord avec le lien affiché dans la fenêtre de Haki.' : 'Open the dashboard with the link shown in the bot window.', { 'Content-Type': 'text/plain; charset=utf-8' });
       }
       if (req.method === 'GET' && Object.hasOwn(FILES, url.pathname)) {
         const [file, type] = FILES[url.pathname];
@@ -305,7 +305,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const guild = client.guilds.cache.get(download[1]);
         if (!guild || !await manager(guild, userId)) return json(404, { code: 'gone' });
         const { data, at } = ctx.backups.get(guild.id, download[2]);
-        return send(200, JSON.stringify(data), { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="havi-backup-${new Date(at).toISOString().slice(0, 16).replace(/[T:]/g, '-')}.json"` });
+        return send(200, JSON.stringify(data), { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="haki-backup-${new Date(at).toISOString().slice(0, 16).replace(/[T:]/g, '-')}.json"` });
       }
       if (online && twoFactor && req.method === 'POST' && url.pathname.startsWith('/api/two/')) {
         if (!ours) return send(403, 'Forbidden');
@@ -364,7 +364,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const own = await managers.guilds(userId);
         if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), dev: support.isDev(userId), ai: ctx.assistant.ready, chat: support.isDev(userId) ? support.chat(userId) : null, lessons: support.isDev(userId) ? support.lessons() : null, me: support.isBoss(userId) ? support.profile({ id: userId, name: own[0] ? (await managers.get(own[0], userId))?.name : await client.users.fetch(userId).then((u) => u.username, () => '') }) : null, servers: support.can(userId, 'servers') ? support.servers(new Set(own.map((g) => g.id))) : null, locked: support.onTeam(userId) && !support.isDev(userId), devs: support.isBoss(userId) && ctx.devs ? { list: ctx.devs.list(), log: ctx.devs.log(), possible: ctx.devs.keepsData } : null, health: support.can(userId, 'status') ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
         const what = url.pathname.slice('/api/support/'.length);
-        // The full history says how Havi was made, so devs don't get it either.
+        // The full history says how Haki was made, so devs don't get it either.
         if (req.method === 'GET' && what === 'updates') return support.isBoss(userId) ? json(200, { version: updates.version, list: HISTORY }) : send(403, 'Forbidden');
         if (req.method === 'POST' && what === 'clearerrors') {
           if (!ours || !support.isBoss(userId)) return send(403, 'Forbidden');

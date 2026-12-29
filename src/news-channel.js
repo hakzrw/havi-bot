@@ -1,11 +1,12 @@
-// Posts what's new in Havi in a channel that a server chose. It is the public text, never the part for the person who runs Havi.
+// Posts what's new in Haki in a channel that a server chose. It is the public text, never the part for the person who runs Haki.
 import { ChannelType } from 'discord.js';
 import { postable } from './desk.js';
 import { langOfGuild } from './lang.js';
+import { oldName } from './names.js';
 import { NEWS, newsMessage } from './whats-new.js';
 
-// This word in the footer shows Havi, even after it lost its settings, where its news goes and which version it told last.
-const MARK = ' · Havi News'; const NAMES = /updates?|mises?-?à-?jour|news|nouveaut|announce|annonce/i;
+// This word in the footer shows Haki, even after it lost its settings, where its news goes and which version it told last.
+const MARK = ' · Haki News'; const MARKS = [MARK, oldName(MARK)]; const NAMES = /updates?|mises?-?à-?jour|news|nouveaut|announce|annonce/i;
 const save = (settings, guild, news) => { settings.data[guild.id] = { ...settings.data[guild.id], news }; settings.save(); };
 export const readNews = (settings, guild) => ({ on: false, channelId: null, told: null, ...settings.data[guild.id]?.news });
 
@@ -15,17 +16,17 @@ async function post(guild, channel, ctx) {
   await channel.send({ ...message, allowedMentions: { parse: [] } });
   save(ctx.settings, guild, { on: true, channelId: channel.id, told: NEWS.version });
 }
-const marked = async (guild, channel) => [...((await channel.messages?.fetch({ limit: 50 }).catch(() => null))?.values() ?? [])].filter((m) => m.author?.id === guild.client.user.id && m.embeds?.[0]?.footer?.text?.endsWith(MARK)); // newest first
+const marked = async (guild, channel) => [...((await channel.messages?.fetch({ limit: 50 }).catch(() => null))?.values() ?? [])].filter((m) => m.author?.id === guild.client.user.id && MARKS.some((x) => m.embeds?.[0]?.footer?.text?.endsWith(x))); // newest first
 
 export async function setNews(guild, { on, channelId }, ctx) {
   const now = readNews(ctx.settings, guild);
   if (on) { const channel = postable(guild, channelId); if (!now.on || now.channelId !== channel.id) { await forget(guild, now); await post(guild, channel, ctx); } return; }
   await forget(guild, now); save(ctx.settings, guild, { on: false, channelId: now.channelId, told: now.told });
 }
-// Takes the mark off, so Havi doesn't start again by itself.
+// Takes the mark off, so Haki doesn't start again by itself.
 async function forget(guild, { channelId }) {
   const channel = guild.channels.cache.get(channelId); if (!channel) return;
-  for (const m of await marked(guild, channel)) { const embed = { ...m.embeds[0].toJSON(), footer: { text: m.embeds[0].footer.text.slice(0, -MARK.length) } }; if (embed.image) embed.image = { url: 'attachment://havi.png' }; await m.edit({ embeds: [embed] }).catch(() => {}); }
+  for (const m of await marked(guild, channel)) { const embed = { ...m.embeds[0].toJSON(), footer: { text: m.embeds[0].footer.text.slice(0, -MARK.length) } }; if (embed.image) embed.image = { url: `attachment://${m.attachments?.first?.()?.name ?? 'haki.png'}` }; await m.edit({ embeds: [embed] }).catch(() => {}); }
 }
 // After each start: tells the new version once.
 export async function tellNews(client, ctx) {

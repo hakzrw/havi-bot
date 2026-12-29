@@ -1,7 +1,7 @@
-// The team that helps the person who runs Havi. A dev only answers tickets, unless they get more.
+// The team that helps the person who runs Haki. A dev only answers tickets, unless they get more.
 import { UserError } from './names.js';
 
-export const RIGHTS = ['servers', 'status', 'ai']; // ask to open servers; see how Havi is doing; AI drafts, paid by the owner's key
+export const RIGHTS = ['servers', 'status', 'ai']; // ask to open servers; see how Haki is doing; AI drafts, paid by the owner's key
 const MAX = 20;
 const MAX_LOG = 300;
 const rights = (can) => Object.fromEntries(RIGHTS.map((r) => [r, can?.[r] === true]));
@@ -15,7 +15,7 @@ export class Devs {
   ids() { return Object.keys(this.file.data.list); }
   list() { return Object.entries(this.file.data.list).map(([id, x]) => ({ id, ...x, two: this.ctx.twoFactor?.on(id) ?? false })); }
 
-  // A user ID, or the exact username of someone in a server of the person who runs Havi.
+  // A user ID, or the exact username of someone in a server of the person who runs Haki.
   async find(who) {
     const text = String(who ?? '').trim().replace(/^@/, '').replace(/^<@!?(\d+)>$/, '$1').toLowerCase();
     if (/^\d{17,20}$/.test(text)) return this.client.users.fetch(text).catch(() => null);
@@ -28,7 +28,7 @@ export class Devs {
     return null;
   }
   async add({ who, can }) {
-    if (!this.keepsData) throw new UserError('Havi needs storage first.', 'no_storage');
+    if (!this.keepsData) throw new UserError('Haki needs storage first.', 'no_storage');
     if (this.ids().length >= MAX) throw new UserError('That is a lot of devs. Remove one first.', 'too_many_devs');
     const user = await this.find(who);
     if (!user || user.bot) throw new UserError('Nobody found with that name.', 'no_person');
@@ -51,7 +51,7 @@ export class Devs {
     delete this.file.data.list[id];
     this.file.save();
   }
-  // What each dev did, for the person who runs Havi. Their own steps are not listed.
+  // What each dev did, for the person who runs Haki. Their own steps are not listed.
   note(userId, what, detail = '') {
     const dev = this.get(userId);
     if (!dev) return;

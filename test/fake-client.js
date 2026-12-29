@@ -15,7 +15,7 @@ export function fakeMember(guild, id, username, { position = 1, can = true, admi
 
 export function fakeClient() {
   let next = 100;
-  const client = { ws: { ping: 42 }, user: { id: '1', username: 'Havi', displayAvatarURL: () => '/icon.svg' }, guilds: { cache: new Collection() } };
+  const client = { ws: { ping: 42 }, user: { id: '1', username: 'Haki', displayAvatarURL: () => '/icon.svg' }, guilds: { cache: new Collection() } };
   const guild = {
     id: '10', name: "Hakz's Haven", memberCount: 14, features: ['COMMUNITY'], iconURL: () => null, client, sent: [], fetchOwner: async () => ({ displayName: 'hakz', roles: { add: async (r) => { guild.ownerRole = r.name; } } }),
     members: { me: { id: '1', permissions: new PermissionsBitField(Object.values(P)) } },

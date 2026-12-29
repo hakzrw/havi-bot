@@ -12,7 +12,7 @@ const PERM = w('permanent(?:e|ly)?|perm|forever|pour toujours|not temporary|pas 
 const PRIVATE = w('private|hidden|secret|priv[ée]e?|cach[ée]e?');
 const CREATE = w('create|creat|make|add|open|set ?up|build|start|new|want|wanna|need|like|cr[ée]{1,2}[rs]?|cr[ée]ez|fais|faire|ajoute[rz]?|ouvre|ouvrir|veux|voudrais|aimerais|besoin|nouveau|nouvel(?:le)?');
 const FRENCH = w("je|j['’]\\S+|tu|un|une|le|la|les|des|du|mon|ma|mes|salons?|cr[ée]e[rz]?|supprime[rz]?|verrouille[rz]?|d[ée]verrouille[rz]?|renomme[rz]?|pour|pendant|heures?|jours?|semaines?|ferme[rz]?|ouvre|bonjour|salut|merci|oui|non|sauvegarde[rz]?|bannis|expulse[rz]?|temporaire|cat[ée]gorie");
-const POLITE = all(w("please|pls|plz|thanks?(?: you)?|thx|s['’]il (?:te|vous) pla[iî]t|stp|svp|merci|hey|hi|hello|havi|bonjour|salut|ok(?:ay)?"));
+const POLITE = all(w("please|pls|plz|thanks?(?: you)?|thx|s['’]il (?:te|vous) pla[iî]t|stp|svp|merci|hey|hi|hello|haki|havi|bonjour|salut|ok(?:ay)?"));
 const NOW = all(w('start(?:ing|s)?(?: from| for)?(?: right)? now|from now(?: on)?|right now|now|[àa] partir de maintenant|d[èe]s maintenant|tout de suite|maintenant'));
 const LATER = w("(?:start(?:ing|s)?|open(?:ing|s)?|from|beginning|[àa] partir d[eu]|d[èe]s|qui commence|commen[cç]ant)(?: (?:on|at|le|[àa]))? (?:tomorrow|tonight|next|mon|tues?|wednes|thurs?|fri|satur|sun|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|\\d+\\S*|demain|ce soir|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|noon|midi|midnight|minuit)");
 const NOT = w("don['’]?t|do not|never|ne|n['’](?=\\S)|jamais");

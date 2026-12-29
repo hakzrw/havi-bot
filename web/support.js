@@ -1,6 +1,6 @@
 import { FAQ } from '/faq-text.js';
 
-// The Support page, and the page of the person who runs Havi.
+// The Support page, and the page of the person who runs Haki.
 export function supportPages({ h, charts, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw, isDialogOpen, state, account }) {
   let data = null; let tab = 'active'; let mineTab = 'active'; let query = ''; let past = null;
   const STATUSES = ['open', 'progress', 'waiting', 'escalated', 'resolved', 'closed'];
@@ -16,7 +16,7 @@ export function supportPages({ h, charts, t, button, field, select, heading, whe
   const send = async (what, body) => { const r = await post(`/api/support/${what}`, body); await refresh(); redraw(); return r; };
   const quick = async (el, what, body) => { el.disabled = true; try { await send(what, body); toast(t('done')); } catch (e) { toast(e.message); } finally { el.disabled = false; } };
   const ago = (ms) => { const m = Math.max(0, Math.floor((Date.now() - ms) / 60_000)); return m < 60 ? `${m} min` : m < 2880 ? `${Math.floor(m / 60)} h` : `${Math.floor(m / 1440)} ${t('days')}`; };
-  // The positions Havi starts with are translated. One that someone typed stays as it is.
+  // The positions Haki starts with are translated. One that someone typed stays as it is.
   const POSITIONS = { 'Founder, Owner & Dev': 'pos_boss', Dev: 'pos_dev' };
   const position = (title) => (Object.hasOwn(POSITIONS, title) ? t(POSITIONS[title]) : title);
   const typed = (value, was) => (value === position(was) ? was : value);
@@ -88,10 +88,10 @@ export function supportPages({ h, charts, t, button, field, select, heading, whe
     if (!s) return null;
     const act = (el, action) => { el.disabled = true; call(action, {}).then(() => toast(t('done')), (e) => toast(e.message)).finally(() => { el.disabled = false; }); };
     return h('section', { className: 'card stack' }, h('h2', {}, t('s_accessTitle')),
-      h('p', { className: 'soft' }, t(`s_is_${s.status}`).replace('{d}', s.until ? when(s.until) : '').replace('{b}', s.by ?? '').replace('{w}', s.who ?? 'Havi Dev')),
+      h('p', { className: 'soft' }, t(`s_is_${s.status}`).replace('{d}', s.until ? when(s.until) : '').replace('{b}', s.by ?? '').replace('{w}', s.who ?? 'Haki Dev')),
       ['asked', 'on'].includes(s.status) ? h('p', { className: 'result' }, h('b', {}, `${t('s_reason')} `), s.reason) : null,
       h('div', { className: 'acts' }, s.status === 'asked' && button(t('s_allowOpen'), allowDialog, 'main'), s.status === 'asked' && button(t('s_refuse'), (e) => act(e.currentTarget, 'refuse')), s.status === 'on' && button(t('s_end'), (e) => act(e.currentTarget, 'endsupport'), 'danger')),
-      s.log.length ? h('details', {}, h('summary', {}, `${t('s_log')} (${s.log.length})`), s.log.map((l) => h('div', { className: 'line' }, `${when(l.at)} · ${l.who && l.who !== 'Havi Dev' ? `${l.who} · ` : ''}${t(`did_${l.action}`)}${l.what ? `: ${l.what}` : ''}`))) : null);
+      s.log.length ? h('details', {}, h('summary', {}, `${t('s_log')} (${s.log.length})`), s.log.map((l) => h('div', { className: 'line' }, `${when(l.at)} · ${l.who && l.who !== 'Haki Dev' ? `${l.who} · ` : ''}${t(`did_${l.action}`)}${l.what ? `: ${l.what}` : ''}`))) : null);
   };
 
   const RIGHTS = ['servers', 'status', 'ai'];
@@ -123,7 +123,7 @@ export function supportPages({ h, charts, t, button, field, select, heading, whe
     return h('section', { className: 'card stack' }, h('h2', {}, t('pass_title')), h('p', {}, h('code', { className: 'key' }, own.login)), h('p', { className: own.expired ? 'notice bad' : 'soft' }, t(own.expired ? 'pass_over' : 'pass_until').replace('{d}', when(own.until))), own.made && !own.expired ? h('p', { className: 'notice' }, t('pass_made')) : null, h('p', { className: 'soft' }, t('pass_notMail')), h('div', { className: 'acts' }, button(t('pass_change'), change, own.expired || own.made ? 'main' : '')));
   }
 
-  // How the person who runs Havi appears in tickets.
+  // How the person who runs Haki appears in tickets.
   function positionCard() {
     if (!data?.me) return null;
     const change = () => {
@@ -165,7 +165,7 @@ export function supportPages({ h, charts, t, button, field, select, heading, whe
       const s = g?.support;
       if (g?.guest) return h('div', { className: s.backup.own ? 'notice' : 'notice bad' }, h('p', {}, `${t('s_guest').replace('{g}', g.name).replace('{d}', when(s.until))} ${backupText(s.backup)}`), button(t('s_leave'), (e) => quick(e.currentTarget, 'leave', { guildId: g.id }), 'btn'));
       if (!s || !['asked', 'on'].includes(s.status)) return null;
-      return h('div', { className: 'notice' }, h('p', {}, t(`s_is_${s.status}`).replace('{d}', s.until ? when(s.until) : '').replace('{b}', s.by ?? '').replace('{w}', s.who ?? 'Havi Dev')), button(t('s_look'), () => go('support'), 'btn'));
+      return h('div', { className: 'notice' }, h('p', {}, t(`s_is_${s.status}`).replace('{d}', s.until ? when(s.until) : '').replace('{b}', s.by ?? '').replace('{w}', s.who ?? 'Haki Dev')), button(t('s_look'), () => go('support'), 'btn'));
     },
     support(g) {
       const mine = data?.tickets.filter((x) => x.mine);
@@ -228,7 +228,7 @@ export function supportPages({ h, charts, t, button, field, select, heading, whe
         h('small', {}, `${s.members} ${t('members')}${s.status === 'on' && !s.mine ? ` · ${t('until')} ${when(s.until)}` : ''}`), h('small', {}, s.mine && s.backup.last ? t('s_lastBackup').replace('{d}', when(s.backup.last)) : backupText(s.backup, s.status))),
       h('div', { className: 'acts' }, s.mine || s.status === 'on' ? button(t('open'), () => choose(s.id), 'main') : s.status === 'asked' ? null : button(t('s_ask'), () => askDialog(s))))))];
     },
-    // The devs, and what they did. Only for the person who runs Havi.
+    // The devs, and what they did. Only for the person who runs Haki.
     devs() {
       if (data?.locked) return locked();
       if (!data?.devs) return [heading(t('devs')), h('p', {}, t('loading'))];
@@ -239,7 +239,7 @@ export function supportPages({ h, charts, t, button, field, select, heading, whe
           h('small', {}, x.last ? t('devs_last').replace('{d}', when(x.last)) : t('devs_never'))), h('div', { className: 'acts' }, button(t('edit'), () => devDialog(x))))) : h('p', { className: 'soft' }, t('devs_none'))),
         h('section', { className: 'card' }, h('h2', {}, t('devs_log')), log.length ? log.map((l) => h('div', { className: 'line' }, `${when(l.at)} · ${l.by} · ${t(`devs_did_${l.what}`)}${l.detail ? ` ${l.detail.replace(/: ([a-z]+)(?=,|$)/, (all, a) => (t(`did_${a}`) === `did_${a}` ? all : `: ${t(`did_${a}`)}`))}` : ''}`)) : h('p', { className: 'soft' }, t('devs_logNone')))];
     },
-    // Every version of Havi. Only for the person who runs it.
+    // Every version of Haki. Only for the person who runs it.
     updates() {
       if (data?.locked) return locked();
       if (!past) fetch('/api/support/updates').then((r) => (r.ok ? r.json() : null)).then((r) => { if (r) { past = r; if (!isDialogOpen()) redraw(); } }).catch(() => {});

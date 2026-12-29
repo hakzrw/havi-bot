@@ -1,4 +1,4 @@
-// One language at a time: everything Havi writes on Discord is English or French, never a mix.
+// One language at a time: everything Haki writes on Discord is English or French, never a mix.
 // The English text in the code is the key. {0}, {1}... stand for the values in it.
 import { languageOf } from './talk.js';
 
@@ -42,7 +42,7 @@ export function translate(message, lang) {
   return 'Ça n\'a pas marché.';
 }
 
-// A single word or name that Havi chose. Anything else stays as it was written.
+// A single word or name that Haki chose. Anything else stays as it was written.
 export const wordIn = (text, lang) => (lang === 'fr' && Object.hasOwn(FR, text) ? FR[text] : text);
 
 export const FR = {
@@ -81,7 +81,7 @@ export const FR = {
   'The dashboard is open on the computer where I run.': 'Le tableau de bord est ouvert sur l\'ordinateur où je tourne.',
   // Notes in Discord's audit log
   'Requested by {0}': 'Demandé par {0}',
-  'Requested in the Havi dashboard': 'Demandé dans le tableau de bord de Havi',
+  'Requested in the Haki dashboard': 'Demandé dans le tableau de bord de Haki',
   'Changed by {0}': 'Modifié par {0}',
   'Access changed by {0}': 'Accès modifié par {0}',
   'Permissions changed by {0}': 'Permissions modifiées par {0}',
@@ -124,7 +124,7 @@ export const FR = {
   '{0} cleared {1} messages in <#{2}> from <@{3}>.': '{0} a effacé {1} messages de <@{3}> dans <#{2}>.',
   'Deleted {0} messages.': 'J\'ai supprimé {0} messages.',
   'Nothing to delete. Pinned messages and messages older than 14 days are kept.': 'Rien à supprimer. Les messages épinglés et ceux de plus de 14 jours restent.',
-  'Havi: server invites': 'Havi : invitations', 'Havi: blocked words': 'Havi : mots interdits', 'Havi: bad language': 'Havi : grossièretés', 'Havi: spam': 'Havi : messages indésirables', 'Havi: mass mentions': 'Havi : mentions en masse',
+  'Haki: server invites': 'Haki : invitations', 'Haki: blocked words': 'Haki : mots interdits', 'Haki: bad language': 'Haki : grossièretés', 'Haki: spam': 'Haki : messages indésirables', 'Haki: mass mentions': 'Haki : mentions en masse',
   // Protection
   '🤖 I removed the bot {0}. <@{1}> added it, and only the owner may add bots.': '🤖 J\'ai retiré le bot {0}. <@{1}> l\'a ajouté, et seul le propriétaire peut ajouter des bots.',
   '🤖 I removed the bot {0}. I could not see who added it, and only the owner may add bots.': '🤖 J\'ai retiré le bot {0}. Je n\'ai pas pu voir qui l\'a ajouté, et seul le propriétaire peut ajouter des bots.',
@@ -190,9 +190,9 @@ export const FR = {
   'You asked me to delete every channel in **{0}** and rebuild it. This file is a backup from just before. To undo the rebuild, open **Backups** in the dashboard and restore it. Messages can\'t be brought back.': 'Tu m\'as demandé de supprimer tous les salons de **{0}** et de le reconstruire. Ce fichier est une sauvegarde faite juste avant. Pour revenir en arrière, ouvre **Sauvegardes** dans le tableau de bord et restaure-la. Les messages ne peuvent pas revenir.',
   'Version {0} did not start, so I went back to version {1}.': 'La version {0} n\'a pas démarré, donc je suis revenu à la version {1}.',
   // Security messages
-  'Two-factor sign-in is now **on** for your Havi dashboard. Not you? Someone has access to your Discord account: change your Discord password.': 'La double authentification est maintenant **activée** pour ton tableau de bord Havi. Ce n\'est pas toi ? Quelqu\'un a accès à ton compte Discord : change ton mot de passe Discord.',
-  'Two-factor sign-in is now **off** for your Havi dashboard. Not you? Change your Discord password, then turn it on again under **Settings**.': 'La double authentification est maintenant **désactivée** pour ton tableau de bord Havi. Ce n\'est pas toi ? Change ton mot de passe Discord, puis réactive-la sous **Réglages**.',
-  'Someone signed in to your Havi dashboard, or changed two-factor sign-in, with one of your **recovery codes**. Not you? Change your Discord password.': 'Quelqu\'un s\'est connecté à ton tableau de bord Havi, ou a modifié la double authentification, avec un de tes **codes de secours**. Ce n\'est pas toi ? Change ton mot de passe Discord.',
+  'Two-factor sign-in is now **on** for your Haki dashboard. Not you? Someone has access to your Discord account: change your Discord password.': 'La double authentification est maintenant **activée** pour ton tableau de bord Haki. Ce n\'est pas toi ? Quelqu\'un a accès à ton compte Discord : change ton mot de passe Discord.',
+  'Two-factor sign-in is now **off** for your Haki dashboard. Not you? Change your Discord password, then turn it on again under **Settings**.': 'La double authentification est maintenant **désactivée** pour ton tableau de bord Haki. Ce n\'est pas toi ? Change ton mot de passe Discord, puis réactive-la sous **Réglages**.',
+  'Someone signed in to your Haki dashboard, or changed two-factor sign-in, with one of your **recovery codes**. Not you? Change your Discord password.': 'Quelqu\'un s\'est connecté à ton tableau de bord Haki, ou a modifié la double authentification, avec un de tes **codes de secours**. Ce n\'est pas toi ? Change ton mot de passe Discord.',
   // For the team
   'Founder, Owner & Dev': 'Fondateur, propriétaire et développeur',
   Dev: 'Développeur',
@@ -213,18 +213,18 @@ export const FR = {
   'Your access to {0} ended': 'Ton accès à {0} est terminé',
   '{0} ended it.': '{0} y a mis fin.',
   // News
-  'What\'s new in Havi {0}': 'Les nouveautés de Havi {0}',
+  'What\'s new in Haki {0}': 'Les nouveautés de Haki {0}',
   'Just for you': 'Rien que pour toi',
   'Version {0}': 'Version {0}',
   'Open the dashboard': 'Ouvrir le tableau de bord',
-  'Meet Havi': 'Voici Havi',
+  'Meet Haki': 'Voici Haki',
   // What can go wrong
   'You don\'t have permission to do that in {0}.': 'Tu n\'as pas la permission de faire ça dans {0}.',
   'You don\'t have permission to use that command.': 'Tu n\'as pas la permission d\'utiliser cette commande.',
   'Discord only allows a couple of name or topic changes per channel every 10 minutes. Try again {0}.': 'Discord n\'accepte que quelques changements de nom ou de sujet par salon toutes les 10 minutes. Réessaie {0}.',
   'Discord says I don\'t have permission for that. Check that my role has the permissions from the setup guide and that I can see the channel.': 'Discord dit que je n\'ai pas la permission de faire ça. Vérifie que mon rôle a toutes les permissions et que je peux voir le salon.',
   'Discord didn\'t accept that: {0}': 'Discord a refusé.',
-  'Something went wrong. The details are in the window where the bot is running.': 'Un problème est survenu. Les détails sont dans le journal de Havi.',
+  'Something went wrong. The details are in the window where the bot is running.': 'Un problème est survenu. Les détails sont dans le journal de Haki.',
   'A voice channel can only be deleted when the time is up, not locked.': 'Un salon vocal peut seulement être supprimé à la fin, pas verrouillé.',
   'I can\'t manage that channel, so I couldn\'t close it. Give my role access to it first.': 'Je ne peux pas gérer ce salon, donc je ne pourrais pas le fermer. Donne d\'abord l\'accès à mon rôle.',
   'Discord needs that channel for your Community server, so it cannot be deleted.': 'Discord a besoin de ce salon pour ton serveur Communauté, donc il ne peut pas être supprimé.',
@@ -340,7 +340,7 @@ export const FR = {
   '📨 {0} joined, invited by {1} (invites: {2}).': '📨 {0} est là, sur invitation de {1} (invitations : {2}).',
   '📨 {0} joined. I couldn\'t see which invite they used.': '📨 {0} est là. Je n\'ai pas pu voir quelle invitation a servi.',
   '📨 {0} brought {1} people here. {2} left again.': '📨 Personnes invitées par {0} : {1}. Reparties : {2}.',
-  '🎂 Saved: {0}. Havi will celebrate you.': '🎂 C\'est noté : {0}. Havi fêtera ton anniversaire.',
+  '🎂 Saved: {0}. Haki will celebrate you.': '🎂 C\'est noté : {0}. Haki fêtera ton anniversaire.',
   '🎂 Saved: {0}. This server doesn\'t announce birthdays yet.': '🎂 C\'est noté : {0}. Ce serveur n\'annonce pas encore les anniversaires.',
   'Your birthday is removed.': 'Ton anniversaire est supprimé.',
   '🎂 Next birthdays': '🎂 Prochains anniversaires',

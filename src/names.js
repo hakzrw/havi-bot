@@ -4,6 +4,10 @@
 // The dashboard page uses this file too.
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u;
 
+// Until 3.21 the bot had another name. Rules, messages and files from then still carry it.
+export const OLD_NAME = 'Havi';
+export const oldName = (text) => text.replaceAll('Haki', OLD_NAME);
+
 export class UserError extends Error {
   constructor(message, code = 'invalid') {
     super(message);

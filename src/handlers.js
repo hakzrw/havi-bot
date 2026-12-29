@@ -323,7 +323,7 @@ export async function closeExpired(client, store) {
       }
       store.remove(id);
     } catch (error) {
-      // Someone already deleted it, or Havi is no longer in that server.
+      // Someone already deleted it, or Haki is no longer in that server.
       if (error.code === 10003 || (error.code === 50001 && !client.channels.cache?.has(id))) store.remove(id);
       else console.error(`Could not close channel ${id}, will try again:`, error.message);
     }

@@ -135,7 +135,7 @@ async function go(io, draft) {
 }
 
 const CANCEL = /^(?:cancel|stop|never ?mind|forget it|annuler?|laisse tomber|arr[êe]te)[ .!]*$/i;
-const HELLO = /^(?:hi|hey|hello|yo|bonjour|salut|coucou)(?:\s+havi)?[ .!]*$/i;
+const HELLO = /^(?:hi|hey|hello|yo|bonjour|salut|coucou)(?:\s+ha[kv]i)?[ .!]*$/i;
 const THANKS = /^(?:thanks?|thank you|thx|merci)(?:\s+.{0,20})?$/i;
 
 // Returns false if the text isn't something this file understands.

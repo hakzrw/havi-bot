@@ -1,7 +1,7 @@
 // Publishes a new version: raise "version" in package.json, then run
 //   node make-update.mjs
-// src/whats-new.js holds what Havi tells the owner.
-// and push. Every running Havi picks it up within minutes.
+// src/whats-new.js holds what Haki tells the owner.
+// and push. Every running Haki picks it up within minutes.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { NEWS, newsText } from './src/whats-new.js';

@@ -1,4 +1,4 @@
-// Looks for a new version online, checks it, and puts it in place. launcher.js then restarts Havi.
+// Looks for a new version online, checks it, and puts it in place. launcher.js then restarts Haki.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -80,7 +80,7 @@ export class Updater {
     }
   }
 
-  // Called when Havi is running well. Returns a text for the owner if a new version did not start.
+  // Called when Haki is running well. Returns a text for the owner if a new version did not start.
   confirm() {
     const { pending, failed, bad } = this.state();
     if (!pending && !failed) return null;

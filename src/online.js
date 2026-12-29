@@ -25,7 +25,7 @@ export function setEnvLine(file, name, value) {
 }
 
 // Remembers the first server, whose channel names keep the ├・emoji・name style.
-// Everyone may add Havi, unless HAVI_PRIVATE is set: then it serves only servers of the home server's owner.
+// Everyone may add Haki, unless HAVI_PRIVATE is set: then it serves only servers of the home server's owner.
 export function makeServes(client, settings, env = process.env) {
   return (guild) => {
     if (!guild) return false;

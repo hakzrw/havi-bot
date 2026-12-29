@@ -34,7 +34,7 @@ export function planAccess(channel, mode, roleIds) {
   everyone.deny = (everyone.deny & ~managed) | (mode === 'private' ? P.ViewChannel : mode === 'readonly' ? talk : 0n);
   if (mode !== 'open') {
     for (const id of roleIds) { const o = entry(id); o.allow |= managed; o.deny &= ~managed; }
-    const me = entry(channel.guild.members.me.id, OverwriteType.Member); // Havi must not lock itself out
+    const me = entry(channel.guild.members.me.id, OverwriteType.Member); // Haki must not lock itself out
     me.allow |= P.ViewChannel | P.SendMessages; me.deny &= ~(P.ViewChannel | P.SendMessages);
   }
   return [...map.values()].filter((o) => o.allow || o.deny);

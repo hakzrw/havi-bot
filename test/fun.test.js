@@ -84,9 +84,9 @@ test('the news goes to the chosen channel, once for each version, also after the
   const { client, guild, ctx } = await setup(); const channel = await guild.channels.create({ name: 'updates', type: ChannelType.GuildText }); const posted = [];
   channel.send = async (m) => { const embed = m.embeds[0].toJSON(); posted.unshift({ author: { id: '1' }, embeds: [{ ...embed, toJSON: () => embed }], edit: async (d) => { posted[0].embeds = d.embeds; } }); return {}; };
   channel.messages = { fetch: async () => new Collection(posted.map((x, n) => [String(n), x])) };
-  await actions.news(guild, { on: true, channelId: channel.id }, ctx); assert.equal(posted.length, 1); assert.match(posted[0].embeds[0].footer.text, new RegExp(`${NEWS.version.replaceAll('.', '\\.')}.*Havi News$`)); assert.doesNotMatch(JSON.stringify(posted), /Just for you/);
+  await actions.news(guild, { on: true, channelId: channel.id }, ctx); assert.equal(posted.length, 1); assert.match(posted[0].embeds[0].footer.text, new RegExp(`${NEWS.version.replaceAll('.', '\\.')}.*Haki News$`)); assert.doesNotMatch(JSON.stringify(posted), /Just for you/);
   await tellNews(client, ctx); assert.equal(posted.length, 1);
   ctx.settings.data = {}; await tellNews(client, ctx); assert.equal(posted.length, 1); assert.equal(readNews(ctx.settings, guild).channelId, channel.id);
-  ctx.settings.data = {}; posted[0].embeds[0].footer.text = 'Version 1.0.0 · Havi News'; await tellNews(client, ctx); assert.equal(posted.length, 2);
+  ctx.settings.data = {}; posted[0].embeds[0].footer.text = 'Version 1.0.0 · Haki News'; await tellNews(client, ctx); assert.equal(posted.length, 2);
   await actions.news(guild, { on: false }, ctx); ctx.settings.data = {}; posted.length = 1; await tellNews(client, ctx); assert.equal(posted.length, 1); assert.equal(readNews(ctx.settings, guild).on, false);
 });

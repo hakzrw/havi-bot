@@ -28,7 +28,7 @@ const MONTHS = [['January', 'janvier'], ['February', 'février'], ['March', 'mar
 
 const built = [
   // Everyone may use this one.
-  new SlashCommandBuilder().setName('new').setDescription("See what Havi can do and what's new").setContexts(InteractionContextType.Guild),
+  new SlashCommandBuilder().setName('new').setDescription("See what Haki can do and what's new").setContexts(InteractionContextType.Guild),
   open('ticket', 'Open a private ticket for the team of this server'),
   open('birthday', 'Birthdays on this server')
     .addSubcommand((s) => s.setName('set').setDescription('Save your birthday, without the year')
@@ -107,7 +107,7 @@ export const FRENCH = {
   'Short description shown at the top': 'Courte description affichée en haut', 'Category to put it in': 'Catégorie où le mettre', 'Hide it from everyone except you and admins': 'Le cacher à tout le monde, sauf toi et les admins', 'Which channel': 'Quel salon',
   'How many hours it stays open': 'Combien d\'heures il reste ouvert', 'What happens at the end. Lock if you leave this out': 'Ce qui se passe à la fin. Verrouillé si tu ne choisis rien', 'Lock it and keep the messages': 'Le verrouiller et garder les messages', 'Delete it and its messages': 'Le supprimer avec ses messages',
   'Who. You can also paste a user ID': 'Qui. Tu peux aussi coller un identifiant', 'Why. The person sees this': 'Pourquoi. La personne le voit',
-  "See what Havi can do and what's new": 'Voir ce que Havi sait faire et les nouveautés', 'Get a private link to set up and manage this server': 'Recevoir un lien privé pour configurer et gérer ce serveur',
+  "See what Haki can do and what's new": 'Voir ce que Haki sait faire et les nouveautés', 'Get a private link to set up and manage this server': 'Recevoir un lien privé pour configurer et gérer ce serveur',
   'Create and manage channels': 'Créer et gérer les salons', 'Create a channel': 'Créer un salon', 'Text if you leave this out': 'Textuel si tu ne choisis rien', Text: 'Textuel', Voice: 'Vocal', Announcement: 'Annonces', Forum: 'Forum', Stage: 'Conférence',
   'Rename a channel': 'Renommer un salon', 'New emoji. Leave out to keep the current one': 'Nouvel emoji. Sans réponse, l\'actuel reste', 'Change the description of a channel': 'Changer la description d\'un salon', 'Move a channel to another category': 'Déplacer un salon dans une autre catégorie',
   'Stop members from posting in a channel': 'Empêcher les membres d\'écrire dans un salon', 'Let members post in a channel again': 'Laisser de nouveau les membres écrire dans un salon', 'Delete a channel, after asking you to confirm': 'Supprimer un salon, après ta confirmation',

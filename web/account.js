@@ -2,9 +2,9 @@
 export function accountPages({ h, t, button, field, when, toast, post, openForm, state }) {
   const code = () => h('input', { id: 'f-code', required: true, maxLength: 20, autocomplete: 'one-time-code', spellcheck: false });
   function showCodes(codes) {
-    const text = `Havi: ${t('two_codes')}\n\n${codes.join('\n')}\n`;
+    const text = `Haki: ${t('two_codes')}\n\n${codes.join('\n')}\n`;
     const saved = h('input', { id: 'f-saved', type: 'checkbox', required: true });
-    const file = h('a', { className: 'btn', download: 'havi-recovery-codes.txt', href: URL.createObjectURL(new Blob([text], { type: 'text/plain' })) }, t('download'));
+    const file = h('a', { className: 'btn', download: 'haki-recovery-codes.txt', href: URL.createObjectURL(new Blob([text], { type: 'text/plain' })) }, t('download'));
     openForm(t('two_codes'), [h('p', {}, t('two_codesText')), h('pre', { className: 'result codes' }, codes.join('\n')),
       h('div', { className: 'acts' }, button(t('two_copy'), () => navigator.clipboard.writeText(text).then(() => toast(t('two_copied')), () => toast(t('two_copyNo')))), file), h('label', { className: 'check' }, saved, t('two_saved'))], t('two_done'), async () => {});
   }
@@ -34,7 +34,7 @@ export function accountPages({ h, t, button, field, when, toast, post, openForm,
         !two.possible ? h('p', { className: 'notice' }, t(state().operator ? 'two_storageDev' : 'e_no_storage'))
           : h('div', { className: 'acts' }, two.on ? [button(t('two_new'), () => withCode(t('two_new'), t('two_newText'), t('two_new'), 'codes', (r) => showCodes(r.codes))), button(t('turnOff'), () => withCode(t('two_off'), t('two_offText'), t('turnOff'), 'off'), 'danger')] : button(t('turnOn'), turnOn, 'main')));
     },
-    // Someone wrote "lost phone" to Havi.
+    // Someone wrote "lost phone" to Haki.
     notice() {
       const two = state()?.two;
       if (!two?.resetAt) return null;

@@ -1,4 +1,4 @@
-// Tells a server about new YouTube videos and Twitch streams. Havi looks every few minutes. TikTok has no such feed, see tiktok.js.
+// Tells a server about new YouTube videos and Twitch streams. Haki looks every few minutes. TikTok has no such feed, see tiktok.js.
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import { clean, postable } from './desk.js';
 import { announcement } from './handlers.js';
@@ -37,7 +37,7 @@ async function findYoutube(value) {
   return { key: channelId, name, seen: seen?.videos.map((v) => v.id) ?? [] };
 }
 
-// Twitch. It needs a free app of the person who runs Havi.
+// Twitch. It needs a free app of the person who runs Haki.
 export const twitchReady = () => Boolean(process.env.TWITCH_CLIENT_ID && process.env.TWITCH_CLIENT_SECRET);
 let pass = null;
 async function twitch(path) {
@@ -101,7 +101,7 @@ export async function checkAlerts(client, ctx) {
     for (const key of new Set(jobs.filter((j) => j.alert.kind === 'youtube').map((j) => j.alert.key))) {
       const found = await feed(key).catch(() => null); if (!found) continue; // it is tried again at the next look
       for (const job of jobs.filter((j) => j.alert.kind === 'youtube' && j.alert.key === key)) {
-        // Older videos are not news, also when Havi forgot what it announced.
+        // Older videos are not news, also when Haki forgot what it announced.
         for (const v of [...found.videos].reverse()) if (isNew(job, v.id) && v.at > Math.max(job.alert.since - 60_000, Date.now() - DAY)) await safe(post(job.guild, job.alert, { title: v.title, url: `https://www.youtube.com/watch?v=${v.id}`, label: (t) => t`Watch on YouTube` }), job.alert.name);
       }
     }

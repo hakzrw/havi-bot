@@ -1,9 +1,9 @@
-// Contact support: tickets from the dashboard, and the access that a server gives to the person who runs Havi.
+// Contact support: tickets from the dashboard, and the access that a server gives to the person who runs Haki.
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, PermissionFlagsBits as P } from 'discord.js';
 import { langOfUser, teller, wordIn } from './lang.js';
-import { UserError } from './names.js';
+import { oldName, UserError } from './names.js';
 
-export const DEV = 'Havi Dev';
+export const DEV = 'Haki Dev';
 export const KINDS = ['question', 'problem', 'request'];
 export const STATUSES = ['open', 'progress', 'waiting', 'escalated', 'resolved', 'closed'];
 const over = (x) => ['resolved', 'closed'].includes(x.status);
@@ -53,6 +53,9 @@ export class Support {
   constructor(file, client, ctx) {
     this.file = file; this.client = client; this.ctx = ctx;
     file.data = { next: 1, tickets: [], access: {}, lessons: [], me: null, chat: [], nextChat: 1, ...file.data };
+    // The team had the old name before 3.21.
+    const named = (x) => (typeof x === 'string' && x.startsWith(oldName(DEV)) ? DEV + x.slice(DEV.length) : x);
+    for (const x of Object.values(this.data.access)) { x.who = named(x.who); for (const l of x.log ?? []) l.who = named(l.who); }
     for (const x of this.data.tickets) { // from before 3.14
       if (x.status === 'fixed') x.status = 'resolved';
       x.steps ??= [{ status: 'open', at: x.at }, ...(x.status === 'open' ? [] : [{ status: x.status, at: x.updated }])]; x.notes ??= [];
@@ -64,7 +67,7 @@ export class Support {
     this.data.tickets = this.data.tickets.filter((x) => !over(x) || x.updated > old);
     this.file.save();
   }
-  // The person who runs Havi, and the devs they added.
+  // The person who runs Haki, and the devs they added.
   onTeam(userId) { return this.ctx.managers.isOperator(userId) || (this.ctx.devs?.has(userId) ?? false); }
   // The portal stays closed until two-factor sign-in is on.
   isDev(userId) { return this.onTeam(userId) && this.ctx.twoFactor?.opensPortal(userId) !== false; }
@@ -72,7 +75,7 @@ export class Support {
   can(userId, right) { return this.isDev(userId) && (this.ctx.managers.isOperator(userId) || this.ctx.devs.can(userId, right)); }
   nameOf({ id }) { const dev = this.ctx.devs?.get(id); return dev && !this.ctx.managers.isOperator(id) ? `${DEV} (${dev.name})` : DEV; }
 
-  // How people on the team appear in tickets: a name and a position. Only the person who runs Havi sets these.
+  // How people on the team appear in tickets: a name and a position. Only the person who runs Haki sets these.
   profile({ id, name }) {
     if (this.ctx.managers.isOperator(id)) return { name: this.data.me?.name || name || DEV, title: this.data.me?.title || BOSS_TITLE };
     const dev = this.ctx.devs?.get(id);
@@ -102,8 +105,8 @@ export class Support {
     this.ctx.sessions.signOut(userId);
     const day = `<t:${Math.floor(until / 1000)}:D>`;
     const [title, text] = lang === 'fr'
-      ? [welcome ? 'Bienvenue dans l\'équipe Havi Dev' : 'Ta connexion Havi Dev', `${welcome ? 'Tu peux maintenant répondre aux tickets d\'assistance.\n\n' : ''}**Identifiant :** \`${login}\`\n**Mot de passe :** ||\`${password}\`||\n\nIl marche jusqu'au ${day}. Ensuite, tu en choisis un nouveau.\n\nL'identifiant n'est pas une adresse e-mail : personne ne peut y écrire. Ne partage ce message avec personne. À la connexion, tu peux choisir ton propre mot de passe. Perdu ? Écris-moi \`mot de passe\`.`]
-      : [welcome ? 'Welcome to the Havi Dev team' : 'Your Havi Dev login', `${welcome ? 'You can now answer support tickets.\n\n' : ''}**Login:** \`${login}\`\n**Password:** ||\`${password}\`||\n\nIt works until ${day}. After that, you choose a new one.\n\nThe login is not a real email address, so nobody can write to it. Don't share this message with anyone. When you sign in, you can choose your own password. Lost it? Write \`password\` to me.`];
+      ? [welcome ? 'Bienvenue dans l\'équipe Haki Dev' : 'Ta connexion Haki Dev', `${welcome ? 'Tu peux maintenant répondre aux tickets d\'assistance.\n\n' : ''}**Identifiant :** \`${login}\`\n**Mot de passe :** ||\`${password}\`||\n\nIl marche jusqu'au ${day}. Ensuite, tu en choisis un nouveau.\n\nL'identifiant n'est pas une adresse e-mail : personne ne peut y écrire. Ne partage ce message avec personne. À la connexion, tu peux choisir ton propre mot de passe. Perdu ? Écris-moi \`mot de passe\`.`]
+      : [welcome ? 'Welcome to the Haki Dev team' : 'Your Haki Dev login', `${welcome ? 'You can now answer support tickets.\n\n' : ''}**Login:** \`${login}\`\n**Password:** ||\`${password}\`||\n\nIt works until ${day}. After that, you choose a new one.\n\nThe login is not a real email address, so nobody can write to it. Don't share this message with anyone. When you sign in, you can choose your own password. Lost it? Write \`password\` to me.`];
     return this.tell(userId, title, text, lang, '/dev');
   }
   async tellTeam(build, except) {
@@ -135,7 +138,7 @@ export class Support {
       messages: [{ dev: false, by: user.name, text: message, at: now }],
     };
     const w = words[ticket.lang];
-    ticket.messages.push({ dev: true, auto: true, by: 'Havi', text: w.auto(ticket.id), at: now });
+    ticket.messages.push({ dev: true, auto: true, by: 'Haki', text: w.auto(ticket.id), at: now });
     this.data.next += 1;
     this.data.tickets.push(ticket);
     this.save();
@@ -194,7 +197,7 @@ export class Support {
     return {};
   }
   tellStatus(ticket) { this.notice(ticket.userId, 'ticket_status', { ticket: ticket.id, status: ticket.status }); const w = words[ticket.lang]; return this.tell(ticket.userId, `Ticket ${ticket.id}: ${w.names[ticket.status]}`, `${w.changed[ticket.status]}\n\n${w.signOff}`, ticket.lang); }
-  // A dev passes a ticket on to the person who runs Havi. The note stays inside the team.
+  // A dev passes a ticket on to the person who runs Haki. The note stays inside the team.
   async escalate(user, { id, note }) {
     const ticket = this.find(id, user.id);
     if (!this.isDev(user.id) || this.isBoss(user.id) || ticket.userId === user.id) throw new UserError('Only a dev can pass a ticket on.', 'gone');
@@ -238,7 +241,7 @@ export class Support {
     this.notice(this.team(user.id), 'team_message', { name });
     return {};
   }
-  // People delete their own messages. The person who runs Havi can delete any.
+  // People delete their own messages. The person who runs Haki can delete any.
   unsay(user, { id }) {
     if (!this.isDev(user.id)) throw new UserError('Only the team can write here.', 'gone');
     this.data.chat = this.data.chat.filter((x) => x.id !== id || (x.userId !== user.id && !this.isBoss(user.id)));
@@ -259,7 +262,7 @@ export class Support {
     const found = this.data.access[guildId];
     return found?.status === 'on' && found.until <= Date.now() ? { ...found, status: 'ended' } : found ?? null;
   }
-  // The dev who asked, or the person who runs Havi, as a guest in a server that said yes. They rank below its admin roles.
+  // The dev who asked, or the person who runs Haki, as a guest in a server that said yes. They rank below its admin roles.
   guest(guild, userId) {
     if (!guild || guild.available === false || !this.ctx.serves(guild) || !this.can(userId, 'servers') || this.record(guild.id)?.status !== 'on') return null;
     const boss = this.ctx.managers.isOperator(userId);
@@ -270,9 +273,9 @@ export class Support {
   }
   guests(userId) { return [...this.client.guilds.cache.values()].filter((g) => this.guest(g, userId)); }
   async ask(user, { guildId, reason }) {
-    if (!this.can(user.id, 'servers')) throw new UserError('Only the person who runs Havi can do that.', 'gone');
+    if (!this.can(user.id, 'servers')) throw new UserError('Only the person who runs Haki can do that.', 'gone');
     const guild = this.client.guilds.cache.get(String(guildId));
-    if (!guild || !this.ctx.serves(guild)) throw new UserError('Havi is no longer in that server.', 'gone');
+    if (!guild || !this.ctx.serves(guild)) throw new UserError('Haki is no longer in that server.', 'gone');
     const why = clean(reason, 500);
     const now = this.record(guild.id);
     if (now?.status === 'on') throw new UserError('You already have access.', 'has_access');
@@ -329,7 +332,7 @@ export class Support {
   // `own` is a backup that the server's people made after support asked for access.
   backupsOf(guild) {
     const list = this.ctx.backups.list(guild.id); const since = this.data.access[guild.id]?.askedAt ?? Infinity;
-    return { last: list[0]?.at ?? null, own: list.find((b) => b.kind === 'hand' && !b.by?.startsWith(DEV) && b.at >= since)?.at ?? null };
+    return { last: list[0]?.at ?? null, own: list.find((b) => b.kind === 'hand' && !b.by?.startsWith(DEV) && !b.by?.startsWith(oldName(DEV)) && b.at >= since)?.at ?? null };
   }
   forGuild(guild) {
     const now = this.record(guild.id);

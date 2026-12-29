@@ -1,4 +1,4 @@
-// Levels, coins, and the daily numbers for the charts. Havi only sees that someone wrote something, never what.
+// Levels, coins, and the daily numbers for the charts. Haki only sees that someone wrote something, never what.
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags } from 'discord.js';
 import { checkRole } from './build.js';
 import { clean, postable, sorry } from './desk.js';
@@ -85,7 +85,7 @@ export function describeLevels(guild, ctx) {
   return {
     levels: { ...readLevels(ctx.settings, guild), top: top(life, 'xp', 10).map(([id, p]) => ({ name: name(id, p), level: levelOf(p.xp).level, xp: p.xp })) },
     coins: { ...readCoins(ctx.settings, guild), top: top(life, 'coins', 10).map(([id, p]) => ({ name: name(id, p), coins: p.coins })) },
-    // Days without anything are zero, but the days before Havi started counting are left out.
+    // Days without anything are zero, but the days before Haki started counting are left out.
     days: days(life),
   };
 }

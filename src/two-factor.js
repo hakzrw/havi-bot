@@ -45,13 +45,13 @@ export class TwoFactor {
   remove(userId) { delete this.file.data[userId]; this.file.save(); }
 
   start(userId, name) {
-    if (!this.keepsData) throw new UserError('Havi needs storage first.', 'no_storage');
+    if (!this.keepsData) throw new UserError('Haki needs storage first.', 'no_storage');
     if (this.on(userId)) throw new UserError('Two-factor sign-in is already on.', 'two_on');
     const secret = toBase32(crypto.randomBytes(20));
     for (const [id, s] of this.setups) if (s.until < Date.now()) this.setups.delete(id);
     this.setups.set(userId, { secret, until: Date.now() + SETUP_TIME });
-    const label = encodeURIComponent(`Havi:${name}`);
-    return { secret, picture: picture(`otpauth://totp/${label}?secret=${secret}&issuer=Havi`) };
+    const label = encodeURIComponent(`Haki:${name}`);
+    return { secret, picture: picture(`otpauth://totp/${label}?secret=${secret}&issuer=Haki`) };
   }
   pace(userId) {
     const recent = (this.wrong.get(userId) ?? []).filter((at) => at > Date.now() - TRY_TIME);

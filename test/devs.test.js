@@ -57,7 +57,7 @@ const post = (who, what, body = {}) => ask(who, 'POST', `/api/support/${what}`, 
 const see = async (who) => (await ask(who, 'GET', '/api/support')).json;
 const team = async (who) => (await ask(who, 'GET', '/api/state')).json.team;
 
-test('only the person who runs Havi adds devs, and a new dev sees nothing before two-factor', async () => {
+test('only the person who runs Haki adds devs, and a new dev sees nothing before two-factor', async () => {
   await post(OWNER, 'open', { kind: 'problem', text: 'help', guildId: '10' });
   for (const who of [OWNER, HELPER, OTHER]) assert.equal((await post(who, 'devadd', { who: who, can: { servers: true } })).status, 403);
   assert.equal(await team(HELPER), null);
@@ -79,7 +79,7 @@ test('a dev answers tickets and gets nothing else', async () => {
   const mine = await see(HELPER);
   assert.deepEqual([mine.locked, mine.dev, mine.tickets.length, mine.servers, mine.health, mine.devs], [false, true, 1, null, null, null]);
   const { login, ...rights } = await team(HELPER);
-  assert.equal(login.login, 'alex@havi.team');
+  assert.equal(login.login, 'alex@haki.team');
   assert.deepEqual(rights, { boss: false, servers: false, status: false, ai: false });
   await post(HELPER, 'reply', { id: 1, text: 'On it' });
   assert.equal((await see(OWNER)).tickets[0].messages[2].by, 'alex');
@@ -111,13 +111,13 @@ test('a dev who may open servers still needs that server to say yes, and loses i
   const mine = await see(HELPER);
   assert.ok(mine.servers.length === 2 && mine.health && mine.devs === null);
   await post(HELPER, 'ask', { guildId: '10', reason: 'fix roles' });
-  assert.match(sent.at(-1)[1], /^Havi Dev \(alex\) asks/);
+  assert.match(sent.at(-1)[1], /^Haki Dev \(alex\) asks/);
   const make = (who, name) => ask(who, 'POST', '/api/guilds/10/category', { name });
   assert.equal((await make(HELPER, 'x')).status, 404);
   sent.length = 0; await ask(OWNER, 'POST', '/api/guilds/10/allow', { days: 1, backup: true });
   assert.equal(sent[0][0], HELPER);
   assert.equal((await make(HELPER, 'Fixed')).status, 200);
-  assert.equal(ctx.support.forGuild(guild).log[0].who, 'Havi Dev (alex)');
+  assert.equal(ctx.support.forGuild(guild).log[0].who, 'Haki Dev (alex)');
   // Another dev did not ask, so they stay out.
   await post(BOSS, 'devadd', { who: OTHER, can: { servers: true } }); lock(OTHER); cookies[OTHER] = `__Host-havi=${ctx.sessions.create(OTHER)}`;
   assert.equal((await make(OTHER, 'y')).status, 404);
@@ -163,15 +163,15 @@ test('the team has its own sign-in page and link', async () => {
 
 test('the team signs in with a password, which lasts a month', async () => {
   const LEE = '500000000000000044'; fakeMember(home, LEE, 'lee');
-  const read = () => { const [id, , text] = sent.at(-1); assert.equal(id, LEE); return { login: text.match(/`(\S+@havi\.team)`/)[1], password: text.match(/\|\|`(\S+)`\|\|/)[1] }; };
+  const read = () => { const [id, , text] = sent.at(-1); assert.equal(id, LEE); return { login: text.match(/`(\S+@haki\.team)`/)[1], password: text.match(/\|\|`(\S+)`\|\|/)[1] }; };
   const enter = async (body, url = '/api/devlogin') => { const r = await ask('door', 'POST', url, body); const c = r.headers['set-cookie']?.[0].split(';')[0]; if (c) cookies.door = c; return r; };
   const added = await post(BOSS, 'devadd', { who: 'lee' });
-  const first = read(); assert.equal(first.login, 'lee@havi.team');
+  const first = read(); assert.equal(first.login, 'lee@haki.team');
   assert.ok(!JSON.stringify(added.json).includes(first.password) && !JSON.stringify(await see(BOSS)).includes(first.password)); // not even the boss sees it
   assert.ok(!fs.readFileSync(path.join(dir, 'logins.json'), 'utf8').includes(first.password));
   for (const wrong of [{ login: 'lee', password: 'nope' }, { login: 'who', password: first.password }, {}]) assert.equal((await enter(wrong)).json.code, 'wrong_password');
   assert.deepEqual((await enter({ login: 'LEE', password: first.password })).json, { ok: true, second: false, change: false, made: true });
-  assert.equal((await team('door')).login.login, 'lee@havi.team');
+  assert.equal((await team('door')).login.login, 'lee@haki.team');
 
   // Changing it needs the old one, and a good new one.
   const next = 'purple lighthouse 42';
@@ -205,6 +205,18 @@ test('the team signs in with a password, which lasts a month', async () => {
   const count = sent.length; await dm(OWNER); assert.equal(sent.length, count); // only the team
   await post(BOSS, 'devremove', { id: LEE });
   assert.equal((await enter(fresh)).json.code, 'wrong_password');
+});
+
+test('what still carries the old name keeps working', async () => {
+  const { AUTOMOD, getAutomod } = await import('../src/moderation.js'); const { oldName } = await import('../src/names.js'); const { lastMessages, GREETING } = await import('../src/whats-new.js');
+  const logins = new Logins(file('old-logins.json', { 1: { login: 'zoe@havi.team', salt: '00', hash: '00', until: 9e15 } })); // old name
+  assert.equal(logins.status('1').login, 'zoe@haki.team');
+  const { password } = await logins.issue('1', 'zoe');
+  for (const login of ['zoe', 'zoe@havi.team', 'ZOE@haki.team']) assert.equal(await logins.check(login, password), '1'); // old name
+  guild.addRule({ name: oldName(AUTOMOD.spam.name), triggerType: AUTOMOD.spam.triggerType, enabled: true });
+  assert.equal((await getAutomod(guild)).features.spam.on, true);
+  const old = { user: { id: '1' }, users: { createDM: async () => ({ messages: { fetch: async () => new Map([['1', { author: { id: '1' }, content: `${oldName(GREETING.en)}!`, embeds: [] }]]) } }) } };
+  assert.equal((await lastMessages(old, '2')).greeted, true);
 });
 
 test('only the owner sees every update, and each release is in the list', async () => {

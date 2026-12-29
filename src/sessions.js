@@ -1,4 +1,4 @@
-// Sign-in for the online dashboard. Havi sends the owner a link by DM, so there is no password to steal.
+// Sign-in for the online dashboard. Haki sends the owner a link by DM, so there is no password to steal.
 import crypto from 'node:crypto';
 
 const LINK_TIME = 10 * 60_000;

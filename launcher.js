@@ -1,11 +1,11 @@
-// Starts Havi, installs what it needs, restarts it after an update and goes back if an update fails.
+// Starts Haki, installs what it needs, restarts it after an update and goes back if an update fails.
 // Updates never change this file, so keep it small.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// A host installs and restarts Havi by itself, so there it only needs to start.
+// A host installs and restarts Haki by itself, so there it only needs to start.
 if (process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_ENVIRONMENT_NAME || process.env.HAVI_ONLINE) {
   await import('./src/index.js');
   await new Promise(() => {});
@@ -38,12 +38,12 @@ function goBack() {
   return true;
 }
 
-process.on('SIGINT', () => {}); // Ctrl+C reaches Havi, and this file ends after it
+process.on('SIGINT', () => {}); // Ctrl+C reaches Haki, and this file ends after it
 let crashes = 0;
 let needInstall = !['discord.js', '@anthropic-ai/sdk'].every((name) => fs.existsSync(path.join(root, 'node_modules', name, 'package.json'))) || Boolean(readState().pending);
 for (;;) {
   if (needInstall) {
-    console.log('Installing what Havi needs. This can take a minute.');
+    console.log('Installing what Haki needs. This can take a minute.');
     if (await install() !== 0 && !goBack()) {
       console.log('The install did not work. Check your internet connection and try again.');
       process.exitCode = 1;
@@ -57,7 +57,7 @@ for (;;) {
   if (code === 0 || code === SETUP) { process.exitCode = code ? 1 : 0; break; }
   if (goBack()) { needInstall = true; continue; }
   crashes = Date.now() - started > 600_000 ? 1 : crashes + 1;
-  if (crashes > 3) { console.log('Havi keeps stopping. Send the text above to Claude, without your token.'); process.exitCode = 1; break; }
-  console.log('Havi stopped unexpectedly. Starting it again in 5 seconds.');
+  if (crashes > 3) { console.log('Haki keeps stopping. Send the text above to Claude, without your token.'); process.exitCode = 1; break; }
+  console.log('Haki stopped unexpectedly. Starting it again in 5 seconds.');
   await new Promise((resolve) => { setTimeout(resolve, 5000); });
 }

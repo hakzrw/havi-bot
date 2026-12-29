@@ -1,4 +1,4 @@
-// Sign-in with Discord. It asks only who the person is; Havi checks their rights in each server itself.
+// Sign-in with Discord. It asks only who the person is; Haki checks their rights in each server itself.
 const API = 'https://discord.com/api/v10';
 
 export function makeSignIn(clientId, clientSecret, fetcher = fetch) {
@@ -17,7 +17,7 @@ export function makeSignIn(clientId, clientSecret, fetcher = fetch) {
   };
 }
 
-// Reading who joins needs a switch in the Developer Portal. Asking for it while it is off would stop Havi from starting.
+// Reading who joins needs a switch in the Developer Portal. Asking for it while it is off would stop Haki from starting.
 export async function seesJoins(token, fetcher = fetch) {
   try {
     const res = await fetcher(`${API}/applications/@me`, { headers: { Authorization: `Bot ${token}` }, signal: AbortSignal.timeout(15_000) });

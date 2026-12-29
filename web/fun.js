@@ -1,4 +1,4 @@
-// Levels, coins, and the alerts for YouTube, Twitch and Havi's own news.
+// Levels, coins, and the alerts for YouTube, Twitch and Haki's own news.
 export function funPages({ h, t, button, field, select, heading, call, openForm, guild, state, redraw, charts, tiktok }) {
   const POWER = ['Administrator', 'ManageGuild', 'ManageRoles', 'ManageChannels', 'BanMembers', 'KickMembers', 'ModerateMembers', 'ManageMessages', 'MentionEveryone', 'ManageWebhooks'];
   const harmless = () => guild().roles.filter((r) => !r.everyone && !r.managed && !r.permissions.some((p) => POWER.includes(p)));
@@ -34,7 +34,7 @@ export function funPages({ h, t, button, field, select, heading, call, openForm,
 
   // YouTube and Twitch
   function alertDialog(kind, old) {
-    const account = h('input', { id: 'f-account', maxLength: 200, required: true, autocomplete: 'off', spellcheck: false, placeholder: kind === 'youtube' ? '@havi' : 'twitch.tv/name' }); const where = room('f-channel', old?.channelId, new RegExp(`${kind}|stream|video|vidéo|social|announ|annonce`, 'i'));
+    const account = h('input', { id: 'f-account', maxLength: 200, required: true, autocomplete: 'off', spellcheck: false, placeholder: kind === 'youtube' ? '@haki' : 'twitch.tv/name' }); const where = room('f-channel', old?.channelId, new RegExp(`${kind}|stream|video|vidéo|social|announ|annonce`, 'i'));
     const who = ping(old?.ping); const text = h('input', { id: 'f-text', maxLength: 500, value: old?.text ?? '', placeholder: t('tk_textHint') });
     openForm(old?.name ?? t(`al_new_${kind}`), [old ? null : field(t(`al_who_${kind}`), account), h('div', { className: 'two' }, field(t('postIn'), where), field(t('notify'), who)), field(t('menu_text'), text)].filter(Boolean), t('save'),
       () => call('alertsave', { id: old?.id, kind, account: account.value, channelId: where.value, ping: who.value, text: text.value }));

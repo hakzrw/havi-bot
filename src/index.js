@@ -84,9 +84,9 @@ ctx.serves = makeServes(client, ctx.settings);
 ctx.managers = new Managers(client, ctx);
 useSettings(ctx.settings, client);
 const SAFETY_NEWS = {
-  on: (t) => t`Two-factor sign-in is now **on** for your Havi dashboard. Not you? Someone has access to your Discord account: change your Discord password.`,
-  off: (t) => t`Two-factor sign-in is now **off** for your Havi dashboard. Not you? Change your Discord password, then turn it on again under **Settings**.`,
-  recovery: (t) => t`Someone signed in to your Havi dashboard, or changed two-factor sign-in, with one of your **recovery codes**. Not you? Change your Discord password.`,
+  on: (t) => t`Two-factor sign-in is now **on** for your Haki dashboard. Not you? Someone has access to your Discord account: change your Discord password.`,
+  off: (t) => t`Two-factor sign-in is now **off** for your Haki dashboard. Not you? Change your Discord password, then turn it on again under **Settings**.`,
+  recovery: (t) => t`Someone signed in to your Haki dashboard, or changed two-factor sign-in, with one of your **recovery codes**. Not you? Change your Discord password.`,
 };
 if (online) ctx.twoFactor = new TwoFactor(new JsonFile(path.join(dataDir, 'two-factor.json'), {}), { keepsData, tell: (id, key) => client.users.send(id, SAFETY_NEWS[key](teller(langOfUser(id)))).catch((e) => console.error('Could not send a security message:', e.message)) });
 if (online) ctx.devs = new Devs(new JsonFile(path.join(dataDir, 'devs.json'), {}), client, ctx, { keepsData });
@@ -97,7 +97,7 @@ const register = (guild) => guild.commands.set(commands)
   .then(() => console.log(`Commands are ready in ${guild.name}.`))
   .catch((e) => console.error(`Could not add commands in ${guild.name}:`, e.message));
 
-// When Havi is removed from a server, it forgets that server's settings and history.
+// When Haki is removed from a server, it forgets that server's settings and history.
 function forgetRemoved() {
   const here = (id) => client.guilds.cache.has(id);
   const { data } = ctx.settings;
@@ -126,7 +126,7 @@ client.once(Events.ClientReady, async () => {
       client, ctx, invite, signIn: process.env.DISCORD_CLIENT_SECRET ? makeSignIn(client.application.id, process.env.DISCORD_CLIENT_SECRET) : null, updates: { version: updater.version, on: Boolean(updater.source), check: checkForUpdate }, dataDir, online, publicUrl, keepsData, ...(online ? { port } : {}),
       saveKey: (key) => { setEnvLine(envFile, 'ANTHROPIC_API_KEY', key); ctx.assistant.setKey(key); },
     });
-    if (online) console.log(url ? `Dashboard: ${url} (write "dashboard" to Havi in a DM to sign in)` : 'The dashboard has no web address yet.');
+    if (online) console.log(url ? `Dashboard: ${url} (write "dashboard" to Haki in a DM to sign in)` : 'The dashboard has no web address yet.');
     else console.log(`\nDashboard (works only on this computer, keep the link private):\n${url}\n`);
     if (!online && process.stdout.isTTY) openInBrowser(url);
   } catch (e) {
@@ -146,9 +146,9 @@ client.once(Events.ClientReady, async () => {
   count(); setInterval(count, 60 * 60_000);
   const owner = client.application.owner?.ownerId ?? client.application.owner?.id;
   const { _version: before } = ctx.settings.data;
-  // Once: the person who runs Havi starts again from the dev sign-in page.
+  // Once: the person who runs Haki starts again from the dev sign-in page.
   if (online && owner && !ctx.settings.data._devPage) { ctx.sessions.signOut(owner); ctx.settings.data._devPage = true; ctx.settings.save(); }
-  // Without storage, the messages Havi sent earlier are its only memory.
+  // Without storage, the messages Haki sent earlier are its only memory.
   const past = !keepsData && !before && owner ? await lastMessages(client, owner).catch((e) => { console.error('Could not read earlier messages:', e.message); return null; }) : null;
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild) && !(past?.greeted && guild.ownerId === owner)) await greetOwner(guild, ctx);
   const problem = updater.confirm(); // set when a new version did not start
@@ -158,7 +158,7 @@ client.once(Events.ClientReady, async () => {
     ctx.settings.data._version = updater.version;
     ctx.settings.save();
   }
-  if (online && !keepsData) console.warn('No volume is attached, so Havi forgets its settings, history and timers at every update.');
+  if (online && !keepsData) console.warn('No volume is attached, so Haki forgets its settings, history and timers at every update.');
   if (problem || updated) {
     console.log(problem ?? `Updated to version ${updater.version}.`);
     try {
@@ -166,7 +166,7 @@ client.once(Events.ClientReady, async () => {
       if (owner) await client.users.send(owner, problem ? translate(problem, lang) : newsMessage({ lang, avatar: client.user.displayAvatarURL({ size: 64 }), url: publicUrl && `${publicUrl}/dev`, owner: true }));
     } catch (e) { console.error('Could not send the update news:', e.message); }
   }
-  // The first login of the person who runs Havi. Without storage it is lost at each start, so it goes out only with an update; `password` in a DM gives a new one.
+  // The first login of the person who runs Haki. Without storage it is lost at each start, so it goes out only with an update; `password` in a DM gives a new one.
   if (online && owner && publicUrl && !ctx.logins.get(owner) && (keepsData || updated)) {
     try {
       if (!await ctx.support.sendLogin(owner, (await client.users.fetch(owner)).username)) ctx.logins.remove(owner);
@@ -178,7 +178,7 @@ client.once(Events.ClientReady, async () => {
   // Not when one is deleted: a used-up invite disappears just before the newcomer arrives.
   client.on(Events.InviteCreate, (x) => { if (x.guild?.invites && ctx.serves(x.guild)) invites(x.guild); });
   tellNews(client, ctx);
-  // Backs up each server now if it changed while Havi was away, and then after every change.
+  // Backs up each server now if it changed while Haki was away, and then after every change.
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) ctx.backups.touch(guild);
   const look = () => checkForUpdate().catch((e) => console.error('Could not check for updates:', e.message));
   if (updater.source) { setTimeout(look, 15_000); setInterval(look, 5 * 60_000); }
@@ -211,14 +211,14 @@ client.on(Events.InteractionCreate, (i) => {
   work.catch((e) => console.error('Could not finish a request:', e.message));
 });
 
-// Hosts send this before they replace Havi with a new version.
+// Hosts send this before they replace Haki with a new version.
 process.on('SIGTERM', () => { ctx.life.save(); client.destroy().finally(() => process.exit(0)); });
 
 try {
   await client.login(token);
 } catch (error) {
   if (error.code === 'TokenInvalid' || error.status === 401) {
-    console.error(online ? 'Discord did not accept that token. Put a new one in the DISCORD_TOKEN variable of your host.' : 'Discord did not accept that token. Delete the .env file in this folder, start Havi again and paste a new token.');
+    console.error(online ? 'Discord did not accept that token. Put a new one in the DISCORD_TOKEN variable of your host.' : 'Discord did not accept that token. Delete the .env file in this folder, start Haki again and paste a new token.');
   } else {
     console.error('Could not connect to Discord:', error.message);
   }

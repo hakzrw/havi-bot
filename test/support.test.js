@@ -174,7 +174,7 @@ test('nobody can flood the developer', async () => {
   assert.equal(last.json.code, 'too_many');
 });
 
-test('the portal shows how Havi is doing, only to the person who runs it, and never a secret', async () => {
+test('the portal shows how Haki is doing, only to the person who runs it, and never a secret', async () => {
   const { Health, hide } = await import('../src/health.js');
   Object.assign(ctx, { dataDir: dir, seesJoins: false, keepsData: true });
   ctx.health = new Health(new JsonFile(path.join(dir, 'e.json'), []), ctx);

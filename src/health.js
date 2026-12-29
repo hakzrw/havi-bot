@@ -1,4 +1,4 @@
-// The technical side of Havi, for the portal of the person who runs it.
+// The technical side of Haki, for the portal of the person who runs it.
 import fs from 'node:fs';
 import path from 'node:path';
 import { format } from 'node:util';

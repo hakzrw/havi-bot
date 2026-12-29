@@ -18,7 +18,7 @@ export function noticeArea({ h, t, $, icon, post, when, state, open }) {
     const last = Number(localStorage.popped ?? 0); const all = list();
     const next = all.filter((x) => !x.read && x.id > last).slice(0, 3);
     if (all.length) localStorage.popped = String(Math.max(last, ...all.map((x) => x.id)));
-    // Without storage Havi counts from 1 again.
+    // Without storage Haki counts from 1 again.
     if (all.length && Math.max(...all.map((x) => x.id)) < last) localStorage.popped = String(Math.max(...all.map((x) => x.id)));
     for (const x of next.reverse()) {
       const card = h('div', { className: 'pop' }, h('button', { type: 'button', className: 'one', onclick: () => { card.remove(); use(x); } }, icon('bell'), h('span', {}, text(x))), h('button', { type: 'button', className: 'x', 'aria-label': t('n_hide'), onclick: () => card.remove() }, '×'));

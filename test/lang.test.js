@@ -24,7 +24,7 @@ function keyFrom(source, at) {
   return key;
 }
 
-test('everything Havi writes on Discord has a French version', () => {
+test('everything Haki writes on Discord has a French version', () => {
   const missing = []; let count = 0;
   for (const file of files) {
     const source = read(file);

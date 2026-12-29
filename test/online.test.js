@@ -82,7 +82,7 @@ test('the owner signs in once per link, and can sign out everywhere', async () =
   assert.equal((await ask('GET', '/api/state', { headers: { cookie } })).status, 401);
 });
 
-test('Havi serves everyone unless it is private', () => {
+test('Haki serves everyone unless it is private', () => {
   const guilds = new Collection([['1', { id: '1', ownerId: 'a' }]]);
   const s = { data: {}, save: () => {} };
   const serves = makeServes({ guilds: { cache: guilds }, application: { owner: { id: 'a' } } }, s, { HAVI_PRIVATE: '1' });

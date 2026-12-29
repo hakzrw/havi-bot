@@ -10,7 +10,7 @@ const names = Object.fromEntries(Object.entries(GROUPS).map(([key, g]) => [key, 
 
 export const ownerName = async (guild) => { try { return (await guild.fetchOwner()).displayName; } catch { return null; } };
 
-// The owner of the server decides what is in a group. Until then, Havi goes by the names of the roles.
+// The owner of the server decides what is in a group. Until then, Haki goes by the names of the roles.
 export function readGroups(guild, settings, owner = null) {
   const saved = settings.data[guild.id]?.groups ?? {};
   const roles = [...guild.roles.cache.values()].filter((r) => r.id !== guild.id && !r.managed);

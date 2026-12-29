@@ -1,11 +1,13 @@
 <p align="center"><img src="web/icon.svg" alt="" width="96"></p>
-<h1 align="center">Havi</h1>
+<h1 align="center">Haki</h1>
 <p align="center"><b>Your Discord server, without the headache.</b></p>
 <p align="center"><b>English</b> · <a href="README.fr.md">Français</a></p>
 
-![The Havi dashboard](docs/home.png)
+![The Haki dashboard](docs/home.png)
 
-Running a server should feel like hosting a party, not filling in a tax form. Havi does the boring part, and you get the party. 🎉
+*Havi is now Haki. New name, same lighthouse.* 🗼
+
+Running a server should feel like hosting a party, not filling in a tax form. Haki does the boring part, and you get the party. 🎉
 
 - 🏗️ **Builds** your server in minutes, from an empty room to a cozy place.
 - 💬 **Listens.** Say "I want a channel for my birthday" and it's there.
@@ -21,11 +23,11 @@ It also minds the front door: no robots, shoes off, rules signed. 🚪
 
 It speaks English or French, one at a time, and it fits in your pocket: the phone version is made for thumbs. 👍
 
-## Want Havi in your server?
+## Want Haki in your server?
 
-### [➕ Add Havi to Discord](https://havi-bot-production.up.railway.app/invite)
+### [➕ Add Haki to Discord](https://havi-bot-production.up.railway.app/invite)
 
-Choose your server, then write `/dashboard` in it. Havi takes it from there.
+Choose your server, then write `/dashboard` in it. Haki takes it from there.
 
 Just looking? [Say hello at the front door](https://havi-bot-production.up.railway.app).
 
@@ -33,4 +35,4 @@ Stuck, or have an idea? Try the [quick answers](https://havi-bot-production.up.r
 
 ---
 
-© 2026 Havi. All rights reserved. Please don't copy the code or the design.
+© 2026 Haki. All rights reserved. Please don't copy the code or the design.

@@ -118,7 +118,7 @@ test('a lost phone takes three days, and can be stopped', async () => {
   assert.equal((await link(OWNER)).json.second, false);
 });
 
-test('the portal opens only with two-factor, unless Havi has no storage', async () => {
+test('the portal opens only with two-factor, unless Haki has no storage', async () => {
   const { cookie } = await link(DEVELOPER);
   const closed = (await ask('GET', '/api/support', { cookie })).json;
   assert.deepEqual([closed.locked, closed.servers, closed.health], [true, null, null]);

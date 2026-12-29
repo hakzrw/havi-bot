@@ -10,7 +10,7 @@ import { isNewer, readPointer, Updater } from '../src/updater.js';
 
 const launcher = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'launcher.js');
 
-// A tiny stand-in for Havi: "good" ends normally, "bad" crashes.
+// A tiny stand-in for Haki: "good" ends normally, "bad" crashes.
 function folder() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'upd-'));
   const put = (name, text) => { fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true }); fs.writeFileSync(path.join(root, name), text); };

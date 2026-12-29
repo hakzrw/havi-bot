@@ -28,7 +28,7 @@ export function readWelcome(settings, guild) {
   return { on: false, channelId: null, bye: false, ...saved, text: saved.text || welcomeFor(settings.data[guild.id]?.niche, lang), byeText: saved.byeText || goodbyeFor(lang) };
 }
 
-// A role that newcomers get. It must be harmless and below Havi's own.
+// A role that newcomers get. It must be harmless and below Haki's own.
 async function memberRole(guild, settings, reason) {
   const fine = (r) => r && !r.managed && r.editable && !(r.permissions.bitfield & DANGER);
   const saved = guild.roles.cache.get(settings.data[guild.id]?.door?.roleId);

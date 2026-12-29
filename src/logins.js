@@ -1,10 +1,12 @@
 // A login name and password for the team only. The names look like email addresses, but no mailbox is behind them:
-// Havi never sends anything there. Passwords go out by Discord DM, and only a slow hash of them is stored.
+// Haki never sends anything there. Passwords go out by Discord DM, and only a slow hash of them is stored.
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import { UserError } from './names.js';
 
-export const DOMAIN = 'havi.team';
+export const DOMAIN = 'haki.team';
+const BEFORE = '@havi.team'; // the old name; whoever types it still gets in
+const current = (login) => (login.endsWith(BEFORE) ? login.replace(BEFORE, `@${DOMAIN}`) : login);
 const MONTH = 30 * 86_400_000;
 const TRIES = 8; // wrong passwords for one login in TRY_TIME
 const ALL_TRIES = 200; // and for all of them together
@@ -16,8 +18,8 @@ const random = () => Array.from({ length: 4 }, () => Array.from({ length: 5 }, (
 const NOBODY = { salt: '00'.repeat(16), hash: '00'.repeat(32) };
 
 export class Logins {
-  // file: a JsonFile with { [userId]: { login, salt, hash, until, made } }; made: Havi chose this password, not the person
-  constructor(file) { this.file = file; this.wrong = new Map(); }
+  // file: a JsonFile with { [userId]: { login, salt, hash, until, made } }; made: Haki chose this password, not the person
+  constructor(file) { this.file = file; this.wrong = new Map(); for (const x of Object.values(file.data)) x.login = current(x.login); }
   get(userId) { return Object.hasOwn(this.file.data, String(userId)) ? this.file.data[userId] : null; }
   status(userId) { const x = this.get(userId); return x && { login: x.login, until: x.until, made: x.made === true, expired: this.expired(userId) }; }
   expired(userId) { const x = this.get(userId); return Boolean(x) && x.until <= Date.now(); }
@@ -46,6 +48,7 @@ export class Logins {
   async check(name, password) {
     let login = String(name ?? '').trim().toLowerCase().slice(0, 80);
     if (!login.includes('@')) login += `@${DOMAIN}`;
+    login = current(login);
     const text = String(password ?? '').slice(0, 200);
     if (this.recent(login).length >= TRIES || this.recent('*').length >= ALL_TRIES) throw new UserError('Too many wrong passwords. Try again in 15 minutes.', 'too_many_passwords');
     // Counted before the slow part, so many tries at the same time don't slip through.

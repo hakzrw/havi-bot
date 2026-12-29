@@ -85,7 +85,7 @@ async function memberByName(guild, text) {
   return pick;
 }
 
-// The emoji may be left out. Havi then picks one that fits the name.
+// The emoji may be left out. Haki then picks one that fits the name.
 const splitEmoji = (text) => {
   const [emoji, ...rest] = text.trim().split(/\s+/);
   return rest.length && !/[\p{L}\p{N}]/u.test(emoji.replace(/^[0-9#*]\ufe0f?\u20e3$/, '')) || emoji.startsWith('<') ? { emoji, name: rest.join(' ') } : { emoji: '', name: text.trim() };
@@ -298,7 +298,7 @@ async function answer(message, client, ctx) {
       return;
     }
     if (['support', 'assistance'].includes(word) && ctx.support) { await say(t`To ask a question, report a problem or request something, write \`dashboard\` to me, then open **Support** and press **New ticket**.`); return; }
-    // A TikTok link is enough: Havi asks, then announces it. Other words become the text.
+    // A TikTok link is enough: Haki asks, then announces it. Other words become the text.
     const video = videoLink(text);
     if (video && !/^!?annonce[r]?\s|^!?announce\s/i.test(text)) {
       const { channelId, ping } = readTiktok(ctx.settings, guild);

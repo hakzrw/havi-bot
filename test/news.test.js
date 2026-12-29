@@ -18,7 +18,7 @@ test('the news belongs to this version and fits in a Discord message', () => {
 test('without storage, earlier messages show what the owner already got', async () => {
   const look = (...list) => lastMessages({ user: { id: '1' }, users: { createDM: async () => ({ messages: { fetch: async () => new Map(list.map((m, i) => [i, { author: { id: '1' }, content: '', embeds: [], ...m }])) } }) } }, '2');
   assert.deepEqual(await look(), { greeted: false, told: false, any: false });
-  assert.deepEqual(await look({ content: "Hi! I'm Havi, your bot" }), { greeted: true, told: false, any: true });
+  assert.deepEqual(await look({ content: "Hi! I'm Haki, your bot" }), { greeted: true, told: false, any: true });
   assert.equal((await look({ embeds: [{ author: { name: newsMessage().embeds[0].toJSON().author.name } }] })).told, true);
   assert.equal((await look({ author: { id: '2' }, content: 'hello' })).any, false);
 });

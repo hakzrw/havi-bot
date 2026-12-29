@@ -18,7 +18,7 @@ import { TEMPLATES } from './templates.js';
 import { secure, setGuard, setLevel, setPause } from './protect.js';
 
 export const TYPE_NAMES = Object.fromEntries(Object.entries(TYPES).map(([k, v]) => [v, k]));
-const REASON = (guild) => inGuild(guild)`Requested in the Havi dashboard`;
+const REASON = (guild) => inGuild(guild)`Requested in the Haki dashboard`;
 const MAX_TIMER = 366 * 24 * 3_600_000;
 
 const text = (value, max) => {
@@ -55,7 +55,7 @@ function extras(guild, type, body) {
   return out;
 }
 
-// A server built in French also gets Havi's messages in French, unless someone chose otherwise.
+// A server built in French also gets Haki's messages in French, unless someone chose otherwise.
 function rememberLang(guild, lang, settings) {
   if (!['en', 'fr'].includes(lang) || settings.data[guild.id]?.lang || langOfGuild(guild) === lang) return;
   settings.data[guild.id] = { ...settings.data[guild.id], lang }; settings.save();
@@ -190,7 +190,7 @@ export const actions = {
   invitelist: (guild) => listInvites(guild),
   invitemake: (guild, body, ctx) => makeInvite(guild, body, ctx),
   invitedelete: (guild, body, ctx) => deleteInvite(guild, body, ctx),
-  // The language of what Havi writes in the server. 'auto' follows Discord's own setting.
+  // The language of what Haki writes in the server. 'auto' follows Discord's own setting.
   async language(guild, { lang }, { settings }) {
     if (!['auto', 'en', 'fr'].includes(lang)) throw new UserError('Unknown language.');
     settings.data[guild.id] = { ...settings.data[guild.id], lang: lang === 'auto' ? undefined : lang };
@@ -222,14 +222,14 @@ export const actions = {
     const entry = ctx.backups.add(guild, 'before', ctx.by.name);
     const sent = await guild.client.users.send(ctx.by.id, {
       content: teller(langOfUser(ctx.by.id, guild))`You asked me to delete every channel in **${guild.name}** and rebuild it. This file is a backup from just before. To undo the rebuild, open **Backups** in the dashboard and restore it. Messages can't be brought back.`,
-      files: [{ attachment: Buffer.from(JSON.stringify(entry.data)), name: `havi-backup-${new Date().toISOString().slice(0, 10)}.json` }],
+      files: [{ attachment: Buffer.from(JSON.stringify(entry.data)), name: `haki-backup-${new Date().toISOString().slice(0, 10)}.json` }],
     }).then(() => true, (e) => { console.error('Could not send the backup:', e.message); return false; });
     // Without storage the file is the only copy that survives an update.
     if (!sent && ctx.keepsData === false) throw new UserError("I couldn't send you the backup by direct message, so I didn't delete anything.", 'no_copy');
     rememberLang(guild, body.lang, ctx.settings);
     ctx.backups.start(guild, 'rebuild', async (job) => { const made = await rebuild(guild, body, ctx, ctx.by, job); await afterSetup(guild, body, ctx); return made; });
   },
-  // The answer to a request from Havi support. The dashboard never lets support call these.
+  // The answer to a request from Haki support. The dashboard never lets support call these.
   allow: (guild, body, { support, by }) => support.allow(guild, body, by),
   refuse: (guild, body, { support, by }) => support.refuse(guild, by),
   endsupport: (guild, body, { support, by }) => support.end(guild, by),

@@ -9,7 +9,7 @@ let lang = (localStorage.lang ?? navigator.language).startsWith('fr') ? 'fr' : '
 document.documentElement.dataset.theme = localStorage.theme === 'light' ? 'light' : 'dark';
 function draw() {
   document.documentElement.lang = lang;
-  document.title = `Havi · ${WORDS[lang].title}`;
+  document.title = `Haki · ${WORDS[lang].title}`;
   for (const id of ['title', 'sign', 'moreTitle', 'more', 'ticket']) $(id).textContent = WORDS[lang][id];
   $('lang').textContent = WORDS[lang].other;
   $('list').replaceChildren(...FAQ[lang].map(([q, a]) => {

@@ -179,7 +179,7 @@ export async function tickLife(client, ctx, now = Date.now()) {
   } finally { ticking = false; }
 }
 
-// Invites. Discord doesn't say which one a newcomer used, so Havi compares the counts before and after.
+// Invites. Discord doesn't say which one a newcomer used, so Haki compares the counts before and after.
 const counts = new Map();
 const look = async (guild) => new Map([...(await guild.invites.fetch()).values()].map((x) => [x.code, { uses: x.uses ?? 0, max: x.maxUses ?? 0, by: x.inviter?.id ?? x.inviterId ?? null }]));
 export async function rememberInvites(guild) { if (guild.invites) counts.set(guild.id, await look(guild)); }
@@ -250,7 +250,7 @@ export async function memberCommand(i, ctx) {
     if (sub === 'set') {
       const b = checkDate(i.options.getInteger('day', true), i.options.getInteger('month', true));
       life.birthdays[user.id] = { ...b, name: i.member.displayName ?? user.username }; ctx.life.save();
-      await i.editReply(readBirthday(ctx.settings, guild).on ? t`🎂 Saved: ${date(b)}. Havi will celebrate you.` : t`🎂 Saved: ${date(b)}. This server doesn't announce birthdays yet.`);
+      await i.editReply(readBirthday(ctx.settings, guild).on ? t`🎂 Saved: ${date(b)}. Haki will celebrate you.` : t`🎂 Saved: ${date(b)}. This server doesn't announce birthdays yet.`);
     } else if (sub === 'remove') { delete life.birthdays[user.id]; ctx.life.save(); await i.editReply(t`Your birthday is removed.`); } else {
       const w = wall(Date.now(), readBirthday(ctx.settings, guild).zone); const from = (b) => ((b.m * 31 + b.d) - (w.m * 31 + w.d) + 372) % 372;
       const list = Object.entries(life.birthdays).sort(([, a], [, b]) => from(a) - from(b)).slice(0, 15);
