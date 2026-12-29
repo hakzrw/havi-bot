@@ -181,3 +181,63 @@ test('escalating from the chat carries the note and the files', async () => {
   await post(LEA, 'reply', { id, text: 'Hello', status: 'waiting' }); assert.equal(ctx.support.find(id, LEA).status, 'waiting');
   await post(BOSS, 'devremove', { id: LEA }); assert.equal(ctx.support.data.tickets.some((y) => y.assignee === LEA), false);
 });
+
+test('calls ring, connect only the people of that room, and leave a line in the chat', async (tt) => {
+  await post(BOSS, 'devadd', { who: 'lea', job: 'lead', can: JOBS.lead.can, level: JOBS.lead.level }); cookies[LEA] = `__Host-havi=${ctx.sessions.create(LEA)}`;
+  const lines = [];
+  tt.after(() => { for (const x of lines) x.req.destroy(); });
+  const listen = (who, conn) => new Promise((resolve, reject) => {
+    const line = { conn, got: [], off: () => line.req.destroy() };
+    line.req = http.request({ port, path: `/api/support/live?conn=${conn}`, headers: { host: 'havi.example', cookie: cookies[who] } }, (res) => {
+      line.status = res.statusCode; let text = '';
+      res.on('data', (d) => { text += d; const parts = text.split('\n\n'); text = parts.pop(); for (const p of parts) if (p.startsWith('data: ')) line.got.push(JSON.parse(p.slice(6))); });
+      res.on('error', () => {}); lines.push(line); resolve(line);
+    });
+    line.req.on('error', reject); line.req.end();
+  });
+  const wait = async (line, what) => { for (let i = 0; i < 100; i += 1) { const at = line.got.findIndex((x) => x.what === what); if (at >= 0) return line.got.splice(at, 1)[0]; await new Promise((r) => { setTimeout(r, 10); }); } throw new Error(`no ${what}`); };
+  const say = async (who, line, what, more = {}) => (await post(who, 'call', { what, conn: line?.conn, ...more })).json;
+  const id = (c) => c.repeat(32);
+
+  assert.equal((await listen(OWNER, id('9'))).status, 403); // not on the team
+  assert.equal((await post(OWNER, 'call', { what: 'join', room: 'team', conn: id('9') })).json.code, 'gone');
+  const ana = await listen(ANA, id('a')); const ben = await listen(BEN, id('b')); const lea = await listen(LEA, id('c'));
+  assert.ok((await wait(ana, 'hello')).ice[0].urls.length);
+  const room = (await see(ANA)).people.find((x) => x.id === BEN).room;
+  assert.equal((await say(LEA, lea, 'join', { room })).code, 'gone'); // someone else's conversation
+  assert.equal((await say(LEA, ana, 'join', { room: 'team' })).code, 'no_line'); // someone else's line
+  assert.equal((await ask(ANA, 'POST', '/api/support/call', { what: 'join', room, conn: ana.conn }, { origin: 'https://evil.example' })).status, 403);
+
+  const before = sent.length;
+  assert.deepEqual((await say(ANA, ana, 'join', { room, video: true, mic: true, cam: true })).peers, []);
+  assert.deepEqual([(await wait(ben, 'ring')).room, sent.slice(before).map((x) => x[0])], [room, [BEN]]);
+  assert.equal(lea.got.some((x) => x.what === 'ring'), false);
+  assert.equal((await see(LEA)).calls.length, 0); assert.equal((await see(BEN)).calls[0].people.length, 1);
+  const joined = await say(BEN, ben, 'join', { room, mic: true });
+  assert.deepEqual([joined.peers[0].conn, joined.peers[0].cam, joined.video], [ana.conn, true, true]);
+  assert.equal((await wait(ana, 'joined')).conn, ben.conn);
+  await say(BEN, ben, 'signal', { to: ana.conn, data: { description: 'x' } });
+  assert.deepEqual(await wait(ana, 'signal'), { what: 'signal', from: ben.conn, data: { description: 'x' } });
+  assert.equal((await say(LEA, lea, 'signal', { to: ana.conn, data: 1 })).code, 'call_over'); // not in the call
+  await say(BEN, ben, 'state', { mic: false, cam: true });
+  assert.deepEqual([(await wait(ana, 'state')).mic, (await see(LEA)).people.find((x) => x.id === LEA).status], [false, 'off']);
+  await post(ANA, 'shift', { status: 'available' });
+  assert.equal((await see(LEA)).people.find((x) => x.id === ANA).status, 'meeting');
+  await say(BEN, ben, 'leave'); await wait(ana, 'over');
+  const after1 = (await see(ANA, room)).chat.at(-1); assert.equal(after1.kind, 'call'); assert.equal(typeof after1.secs, 'number');
+  assert.equal((await see(LEA)).people.find((x) => x.id === ANA).status, 'available');
+
+  // Nobody answers: declined
+  await say(ANA, ana, 'join', { room }); await wait(ben, 'ring'); await say(BEN, null, 'decline', { room });
+  assert.equal((await wait(ana, 'over')).why, 'no_answer'); assert.equal((await see(ANA, room)).chat.at(-1).secs, null);
+
+  // The team's room rings only for people on shift, and goes on when one leaves.
+  await post(LEA, 'shift', { status: 'available' }); await post(BEN, 'shift', { status: 'off' }); ben.got.length = 0;
+  await say(ANA, ana, 'join', { room: 'team' }); await wait(lea, 'ring'); assert.equal(ben.got.some((x) => x.what === 'ring'), false);
+  await say(LEA, lea, 'join', { room: 'team' }); await say(BEN, ben, 'join', { room: 'team' });
+  await say(ANA, ana, 'leave'); assert.equal((await see(ANA)).calls[0].people.length, 2);
+  // Whoever leaves the team is out of the call at once.
+  ctx.team.calls.leave(LEA); assert.equal((await see(ANA)).calls[0].people.length, 1);
+  await say(BEN, ben, 'leave'); assert.equal((await see(ANA)).calls.length, 0);
+  await post(ANA, 'shift', { status: 'off' }); await post(LEA, 'shift', { status: 'off' });
+});

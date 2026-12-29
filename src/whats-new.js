@@ -7,15 +7,15 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.22.0',
-  title: 'You hold the keys 🔑',
-  intro: 'Need a hand from the Haki team? You decide how far they get in.',
-  items: ['👀 Let them look, set things up, or help with everything', '📜 Read exactly what they can and can\'t do before you say yes', '🚪 Show them the door whenever you like'],
+  version: '3.23.0',
+  title: 'Slim fit 📱',
+  intro: 'Haki went on a diet, so it sits better on small phones.',
+  items: ['📱 Nothing sticks out of the screen anymore', '📊 Charts you can read at a glance, names and all'],
   // The same in French.
-  fr: { title: 'C\'est toi qui as les clés 🔑', intro: "Besoin d'un coup de main de l'équipe Haki ? Tu décides jusqu'où elle va.", items: ['👀 Laisse-la regarder, configurer, ou aider pour tout', '📜 Lis exactement ce qu\'elle peut faire ou non avant de dire oui', '🚪 Raccompagne-la à la porte quand tu veux'],
-    owner: ['💬 Une vraie discussion d\'équipe, avec un « + » pour les tickets, les fichiers et les notes', '🟢 Des statuts de service, et des tickets confiés à qui est disponible', '👥 Des rôles prêts pour ta future équipe', '✅ Les visites de ton équipe passent d\'abord par toi'] },
+  fr: { title: 'Taille mince 📱', intro: "Haki s'est mis au régime, et tient mieux sur les petits téléphones.", items: ['📱 Plus rien ne dépasse de l\'écran', '📊 Des graphiques lisibles en un coup d\'œil, noms compris'],
+    owner: ['📞 Des appels et des appels vidéo dans la discussion d\'équipe, à deux ou jusqu\'à six', '🎙️ Des messages vocaux : touche le micro, parle, envoie', '🖥️ Le partage d\'écran pendant un appel'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['💬 A real team chat, with a "+" for tickets, files and notes', '🟢 Shift statuses, and tickets that go to whoever is available', '👥 Ready-made roles for your future team', '✅ Your team\'s visits need your yes first'],
+  owner: ['📞 Phone and video calls in the team chat, for two or up to six people', '🎙️ Voice messages: tap the microphone, talk, send', '🖥️ Screen sharing during a call'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

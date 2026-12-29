@@ -204,6 +204,8 @@ export const FR = {
   'No access to {0}': 'Pas d\'accès à {0}',
   '**{0}** said no to your request.': '**{0}** a refusé ta demande.',
   '**Level of access:** {0}': '**Niveau d\'accès :** {0}',
+  '📞 {0} is calling you': '📞 {0} t\'appelle',
+  'Open the dev portal and answer in the team chat.': 'Ouvre le portail développeur et réponds dans la discussion d\'équipe.',
   'Pick a level from the list.': 'Choisis un niveau dans la liste.',
   'Trainee': 'Stagiaire',
   'Support Agent': 'Agent d\'assistance',

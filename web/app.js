@@ -88,6 +88,7 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 const ICONS = {
+  phone: 'M6 3h3l2 5-2.500 1.500a11 11 0 006 6L16 13l5 2v3a3 3 0 01-3 3A15 15 0 013 6a3 3 0 013-3z', video: 'M3 7h12v10H3zM15 11l6-3v8l-6-3z', novideo: 'M3 7h12v10H3zM15 11l6-3v8l-6-3zM3 3l18 18', hang: 'M3 14c5-5 13-5 18 0l-2.500 3-4-1.500v-3a12 12 0 00-5 0v3l-4 1.500z', mic: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4', muted: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4M4 4l16 16', screen: 'M3 5h18v11H3zM8 20h8M12 13V8M9.500 10.500L12 8l2.500 2.500', shrink: 'M6 17h12', grow: 'M5 5h14v14H5z', bin: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5',
   escalate: 'M12 20V5M6 11l6-6 6 6', image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9v.010', sound: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0zM19 16a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0z', file: 'M7 3h7l4 4v14H7zM14 3v4h4', note: 'M5 4h14v11l-5 5H5zM14 20v-5h5M9 9h6', send: 'M4 12l16-8-5 16-3-7z',
   menu: 'M4 7h16M4 12h16M4 17h16', dots: 'M5 12h.01M12 12h.01M19 12h.01',
   support: 'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5', dev: 'M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14',
@@ -942,7 +943,7 @@ function render() {
     h('h2', {}, t('g_life')), link('desk', t('desk')), link('menus', t('menus')), link('birthdays', t('birthdays')), link('giveaways', t('giveaways')), link('levels', t('levels')), link('coins', t('coins')), link('invites', t('invites')),
     h('h2', {}, t('g_talk')), link('announce', t('announce')), link('schedule', t('schedule')), link('social', t('social')),
     h('h2', {}, t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('backups', t('backups')), link('settings', t('settings'))]) : helpLinks));
-  $('foot').replaceChildren(h('span', { className: 'live' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); tellLang(); }));
+  $('foot').replaceChildren(h('span', { className: 'live' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); help.callText(); tellLang(); }));
   $('where').textContent = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format();
   $('find').hidden = !g || portal;
   alerts.draw();
@@ -974,6 +975,7 @@ async function load() {
   if (HELP.has(view) && !problem) await help.refresh();
   const now = JSON.stringify([state, problem, HELP.has(view) && help.data()]);
   if (view === 'chat' && !problem) help.hear();
+  if (state?.team && state.two?.on && !problem) help.listen();
   if (now === shown) return;
   // Redrawing would stop a sound or a film.
   if ([...$('main').querySelectorAll('audio,video')].some((x) => !x.paused && !x.ended)) return;

@@ -2,6 +2,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { Calls } from './calls.js';
 import { UserError } from './names.js';
 
 export const SHIFTS = ['available', 'busy', 'meeting', 'break', 'away', 'off'];
@@ -30,7 +31,7 @@ const clean = (value, max, needed = true) => {
 export class Team {
   // file: a JsonFile with { chat, next, shifts, seen, files, auto }
   constructor(file, support, ctx) {
-    this.file = file; this.support = support; this.ctx = ctx; this.dir = path.join(path.dirname(file.file), 'files');
+    this.file = file; this.support = support; this.ctx = ctx; this.calls = new Calls(this); this.dir = path.join(path.dirname(file.file), 'files');
     file.data = { chat: [], next: 1, shifts: {}, seen: {}, files: {}, auto: true, ...file.data };
     // The chat was kept with the tickets before 3.21.
     const old = support.data.chat;
@@ -45,6 +46,7 @@ export class Team {
     if (!own || own.status === 'off') return { status: 'off', at: own?.at ?? null };
     const quiet = Date.now() - Math.max(own.seen ?? 0, own.at);
     if (quiet > LONG) return { status: 'off', at: own.at };
+    if (this.calls.busy(userId)) return { status: 'meeting', at: own.at };
     return { status: quiet > QUIET && own.status !== 'meeting' ? 'away' : own.status, at: own.at };
   }
   // Called whenever someone's page asks for news.
@@ -70,7 +72,7 @@ export class Team {
     for (const x of this.support.data.tickets) if (x.assignee === userId && (all || x.status === 'open')) x.assignee = null;
     this.support.save();
   }
-  leave(userId) { delete this.data.shifts[userId]; delete this.data.seen[userId]; this.file.save(); this.giveBack(userId, true); this.share(); }
+  leave(userId) { this.calls.leave(userId); delete this.data.shifts[userId]; delete this.data.seen[userId]; this.file.save(); this.giveBack(userId, true); this.share(); }
   load(userId) { return this.support.data.tickets.filter((x) => x.assignee === userId && !['resolved', 'closed'].includes(x.status)).length; }
   // The available person with the fewest tickets, and among those the one who waited longest.
   pick(ticket) {
@@ -100,9 +102,9 @@ export class Team {
     const about = ticket === undefined || ticket === null ? null : this.support.find(ticket, user.id).id;
     const head = kind === 'note' ? clean(title, 80) : null;
     const message = clean(text, kind === 'note' ? 4000 : 2000, !files.length && !about);
-    return this.post(user, { room, text: message, files, ticket: about, ...(head ? { kind: 'note', head } : about ? { kind: 'ticket' } : {}) });
+    return this.post(user, { room, text: message, files, ticket: about, ...(head ? { kind: 'note', head } : about ? { kind: 'ticket' } : kind === 'voice' && files.length === 1 ? { kind: 'voice' } : {}) });
   }
-  post(user, { room, files, ...rest }) {
+  post(user, { room, files, ...rest }, tell = true) {
     const ids = this.attach(user.id, files, room); const { name, title } = this.support.profile(user);
     const entry = { id: this.data.next, room, userId: user.id, by: name, title, at: Date.now(), ...rest, files: ids };
     this.data.next += 1;
@@ -111,6 +113,7 @@ export class Team {
     for (const old of own.slice(0, Math.max(0, own.length - MAX_CHAT))) this.drop(old);
     this.heard(user, { room }, false);
     this.file.save();
+    if (!tell) return { id: entry.id };
     const to = room === 'team' ? this.support.team(user.id) : room.slice(3).split(':').filter((id) => id !== user.id);
     this.support.notice(to, room === 'team' ? 'team_message' : 'team_direct', { name, room });
     return { id: entry.id };
@@ -143,7 +146,7 @@ export class Team {
     return this.support.team().map((id) => {
       const user = this.support.client.users?.cache?.get(id); const { name, title } = this.support.profile({ id, name: user?.displayName ?? user?.username }); const room = Team.between(userId, id);
       const last = id === userId ? null : this.data.chat.findLast((x) => x.room === room);
-      return { id, name, title, me: id === userId, avatar: user?.displayAvatarURL?.({ size: 64, extension: 'png' }) ?? null, ...this.shift(id), tickets: this.load(id), ...(id === userId ? {} : { room, fresh: this.fresh(userId, room), last: last ? { mine: last.userId === userId, text: (last.head ?? last.text ?? '').slice(0, 60), at: last.at } : null }) };
+      return { id, name, title, me: id === userId, avatar: user?.displayAvatarURL?.({ size: 64, extension: 'png' }) ?? null, ...this.shift(id), tickets: this.load(id), ...(id === userId ? {} : { room, fresh: this.fresh(userId, room), last: last ? { mine: last.userId === userId, kind: last.kind ?? null, text: (last.head ?? last.text ?? '').slice(0, 60), at: last.at } : null }) };
     });
   }
 

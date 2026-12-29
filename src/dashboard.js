@@ -51,6 +51,7 @@ const FILES = {
   '/door.js': ['../web/door.js', 'text/javascript'],
   '/life.js': ['../web/life.js', 'text/javascript'],
   '/fun.js': ['../web/fun.js', 'text/javascript'],
+  '/call.js': ['../web/call.js', 'text/javascript'],
   '/chat.js': ['../web/chat.js', 'text/javascript'],
   '/charts.js': ['../web/charts.js', 'text/javascript'],
   '/niches.js': ['niches.js', 'text/javascript'],
@@ -382,12 +383,21 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       if (ctx.support && url.pathname.startsWith('/api/support')) {
         const { support } = ctx;
         const own = await managers.guilds(userId);
-        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), dev: support.isDev(userId), ai: ctx.assistant.ready, ...(support.isDev(userId) ? { chat: ctx.team.chat(userId, url.searchParams.get('room') ?? 'team'), people: ctx.team.people(userId), roomFresh: ctx.team.fresh(userId, 'team'), auto: ctx.team.data.auto } : { chat: null }), reviews: support.can(userId, 'servers') || support.isLead(userId) ? support.reviews(userId) : null, lessons: support.isDev(userId) ? support.lessons() : null, me: support.isBoss(userId) ? support.profile({ id: userId, name: own[0] ? (await managers.get(own[0], userId))?.name : await client.users.fetch(userId).then((u) => u.username, () => '') }) : null, servers: support.can(userId, 'servers') ? support.servers(new Set(own.map((g) => g.id))) : null, locked: support.onTeam(userId) && !support.isDev(userId), devs: support.isBoss(userId) && ctx.devs ? { list: ctx.devs.list(), log: ctx.devs.log(), possible: ctx.devs.keepsData, jobs: JOBS } : null, health: support.can(userId, 'status') ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
+        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), dev: support.isDev(userId), ai: ctx.assistant.ready, ...(support.isDev(userId) ? { chat: ctx.team.chat(userId, url.searchParams.get('room') ?? 'team'), people: ctx.team.people(userId), roomFresh: ctx.team.fresh(userId, 'team'), auto: ctx.team.data.auto, calls: ctx.team.calls.list(userId) } : { chat: null }), reviews: support.can(userId, 'servers') || support.isLead(userId) ? support.reviews(userId) : null, lessons: support.isDev(userId) ? support.lessons() : null, me: support.isBoss(userId) ? support.profile({ id: userId, name: own[0] ? (await managers.get(own[0], userId))?.name : await client.users.fetch(userId).then((u) => u.username, () => '') }) : null, servers: support.can(userId, 'servers') ? support.servers(new Set(own.map((g) => g.id))) : null, locked: support.onTeam(userId) && !support.isDev(userId), devs: support.isBoss(userId) && ctx.devs ? { list: ctx.devs.list(), log: ctx.devs.log(), possible: ctx.devs.keepsData, jobs: JOBS } : null, health: support.can(userId, 'status') ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
         const what = url.pathname.slice('/api/support/'.length);
         if (req.method === 'GET' && /^file\/[0-9a-f]{32}$/.test(what)) return sendFile(req, res, ctx.team.open(userId, what.slice(5)), () => json(404, { code: 'no_file' }));
         if (req.method === 'POST' && what === 'upload') {
           if (!origins.includes(req.headers.origin) || req.headers['content-type'] !== 'application/octet-stream') return send(403, 'Forbidden');
           return json(200, { ok: true, file: await ctx.team.upload({ id: userId }, url.searchParams.get('name'), req) });
+        }
+        // Calls: a line that stays open for each page, and what the page answers.
+        if (req.method === 'GET' && what === 'live') {
+          if (!support.isDev(userId)) return send(403, 'Forbidden');
+          return ctx.team.calls.listen(userId, url.searchParams.get('conn'), res, () => sessions.user(cookie) === userId && support.isDev(userId));
+        }
+        if (req.method === 'POST' && what === 'call') {
+          if (!ours) return send(403, 'Forbidden');
+          return json(200, { ok: true, ...ctx.team.calls.act({ id: userId, name: support.isBoss(userId) ? await client.users.fetch(userId).then((u) => u.username, () => '') : '' }, await readBody(req)) });
         }
         if (req.method === 'POST' && what === 'auto') {
           if (!ours || !support.isBoss(userId)) return send(403, 'Forbidden');

@@ -208,7 +208,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
       if (!data?.chat) return [heading(t('chat')), h('p', {}, t('loading'))];
       return chat.page();
     },
-    hear: () => chat.hear(), openRoom: (room) => chat.go(room),
+    hear: () => chat.hear(), listen: () => chat.connect(), callText: () => chat.again(), openRoom: (room) => chat.go(room),
     // Shown at the top of every page while it matters.
     notice(g) {
       const s = g?.support;
