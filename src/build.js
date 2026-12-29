@@ -2,8 +2,10 @@
 import { ChannelType, OverwriteType, PermissionFlagsBits as P, PermissionsBitField } from 'discord.js';
 import { planPerms } from './groups.js';
 import { createChannel, layout, TYPES } from './handlers.js';
+import { giveTop } from './door.js';
 import { inGuild } from './lang.js';
 import { parseName, placeOf, UserError, withNew } from './names.js';
+import { topicsFor } from './niches.js';
 import { CHANNEL_PERMS, pick, PRESETS, ROLE_PERMS, TEMPLATES } from './templates.js';
 
 export const VOICE = new Set([ChannelType.GuildVoice, ChannelType.GuildStageVoice]);
@@ -27,7 +29,8 @@ export function planAccess(channel, mode, roleIds) {
   const entry = (id, type = OverwriteType.Role) => { if (!map.has(id)) map.set(id, { id, type, allow: 0n, deny: 0n }); return map.get(id); };
   for (const o of map.values()) if (o.type === OverwriteType.Role && o.id !== channel.guild.id) o.allow &= ~managed;
   const everyone = entry(channel.guild.id);
-  everyone.allow &= ~managed;
+  // A channel that newcomers may see too (see door.js) keeps that, unless it becomes private.
+  everyone.allow &= mode === 'private' ? ~managed : ~talk;
   everyone.deny = (everyone.deny & ~managed) | (mode === 'private' ? P.ViewChannel : mode === 'readonly' ? talk : 0n);
   if (mode !== 'open') {
     for (const id of roleIds) { const o = entry(id); o.allow |= managed; o.deny &= ~managed; }
@@ -151,13 +154,15 @@ export async function applyTemplate(guild, { template, lang }, by, style) {
   const reason = inGuild(guild)`Server setup by ${by.name}`;
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
   try {
-    const staff = [];
+    const staff = []; const top = [];
     for (const [names, color, preset] of plan.roles) {
       const name = pick(names, lang);
       let role = guild.roles.cache.find((r) => same(r.name, name));
-      if (!role) { role = await guild.roles.create({ name, colors: { primaryColor: color }, hoist: preset !== 'member', permissions: PRESETS[preset], reason }); made.roles += 1; }
+      if (!role) { role = await guild.roles.create({ name, colors: { primaryColor: color }, hoist: preset !== 'member', permissions: PRESETS[preset] ?? PRESETS.member, reason }); made.roles += 1; }
+      if (['top', 'admin'].includes(preset)) top.push(role.id);
       if (preset !== 'member') staff.push(role.id);
     }
+    await giveTop(guild, top, by, reason);
     const community = guild.features.includes('COMMUNITY');
     for (const [names, access, channels] of plan.categories) {
       const title = pick(names, lang);
@@ -174,7 +179,7 @@ export async function applyTemplate(guild, { template, lang }, by, style) {
       for (const [n, { kind, emoji, name, own }] of missing.entries()) {
         // Forums and announcement channels only exist in Community servers.
         const type = !community && ['forum', 'announcement'].includes(kind) ? 'text' : kind;
-        const channel = await createChannel(guild, { emoji, name, type: TYPES[type], category, reason, style, place: placeOf(final, planned[n]) });
+        const channel = await createChannel(guild, { emoji, name, type: TYPES[type], category, topic: topicsFor(name, template, lang)[0], reason, style, place: placeOf(final, planned[n]) });
         made.channels += 1;
         if (own) await channel.permissionOverwrites.set(planAccess(channel, own, staff), reason);
       }

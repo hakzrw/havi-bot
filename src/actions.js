@@ -7,6 +7,7 @@ import { announcement, applyNames, createChannel, layout, lockChannel, makeTempo
 import { clearMessages, findMembers, moderate, setAutomod, setLogChannel } from './moderation.js';
 import { checkStyle, formatName, parseName, placeOf, UserError } from './names.js';
 import { postTiktok, saveTiktok } from './tiktok.js';
+import { setDoor, setRules, setWelcome } from './door.js';
 import { inGuild, langOfGuild, langOfUser, teller } from './lang.js';
 import { TEMPLATES } from './templates.js';
 import { secure, setGuard, setLevel, setPause } from './protect.js';
@@ -53,6 +54,14 @@ function extras(guild, type, body) {
 function rememberLang(guild, lang, settings) {
   if (!['en', 'fr'].includes(lang) || settings.data[guild.id]?.lang || langOfGuild(guild) === lang) return;
   settings.data[guild.id] = { ...settings.data[guild.id], lang }; settings.save();
+}
+// Remembers what the server is about, and turns the entrance on, or repairs it when its channels are new.
+async function afterSetup(guild, { template, door }, ctx) {
+  if (template !== 'empty') { ctx.settings.data[guild.id] = { ...ctx.settings.data[guild.id], niche: template }; ctx.settings.save(); }
+  if (door !== true && !ctx.settings.data[guild.id]?.door?.captcha && !ctx.settings.data[guild.id]?.door?.accept) return {};
+  try { return { door: await setDoor(guild, door === true ? { captcha: true, accept: true } : {}, ctx) }; } catch (e) {
+    console.error('Could not set up the entrance:', e.message); return { doorFailed: true };
+  }
 }
 const ownerOnly = (guild, by) => { if (by.id !== guild.ownerId) throw new UserError('Only the owner of the server can do that.', 'only_owner'); };
 
@@ -142,7 +151,16 @@ export const actions = {
   rolesave: (guild, body, { by }) => saveRole(guild, body, by),
   roledelete: (guild, body, { by }) => deleteRole(guild, body, by),
   rolegive: (guild, body, { by }) => giveRole(guild, body, by),
-  template: (guild, body, { by, settings }) => { rememberLang(guild, body.lang, settings); return applyTemplate(guild, body, by, styleOf(guild, settings)); },
+  async template(guild, body, ctx) {
+    const { by, settings } = ctx;
+    rememberLang(guild, body.lang, settings);
+    const made = await applyTemplate(guild, body, by, styleOf(guild, settings));
+    return { ...made, ...await afterSetup(guild, body, ctx) };
+  },
+  // The way in for newcomers
+  door: (guild, body, ctx) => setDoor(guild, body, ctx),
+  rules: (guild, body, ctx) => setRules(guild, body, ctx),
+  welcome: (guild, body, ctx) => setWelcome(guild, body, ctx),
   // The language of what Havi writes in the server. 'auto' follows Discord's own setting.
   async language(guild, { lang }, { settings }) {
     if (!['auto', 'en', 'fr'].includes(lang)) throw new UserError('Unknown language.');
@@ -165,7 +183,7 @@ export const actions = {
   async restore(guild, body, ctx) {
     ownerOnly(guild, ctx.by);
     const { data } = ctx.backups.get(guild.id, body.id);
-    ctx.backups.start(guild, 'restore', async (job) => { ctx.backups.add(guild, 'before', ctx.by.name); return restore(guild, data, ctx, ctx.by, job); });
+    ctx.backups.start(guild, 'restore', async (job) => { ctx.backups.add(guild, 'before', ctx.by.name); const made = await restore(guild, data, ctx, ctx.by, job); await afterSetup(guild, { template: 'empty' }, ctx); return made; });
   },
   async rebuild(guild, body, ctx) {
     ownerOnly(guild, ctx.by);
@@ -180,7 +198,7 @@ export const actions = {
     // Without storage the file is the only copy that survives an update.
     if (!sent && ctx.keepsData === false) throw new UserError("I couldn't send you the backup by direct message, so I didn't delete anything.", 'no_copy');
     rememberLang(guild, body.lang, ctx.settings);
-    ctx.backups.start(guild, 'rebuild', (job) => rebuild(guild, body, ctx, ctx.by, job));
+    ctx.backups.start(guild, 'rebuild', async (job) => { const made = await rebuild(guild, body, ctx, ctx.by, job); await afterSetup(guild, body, ctx); return made; });
   },
   // The answer to a request from Havi support. The dashboard never lets support call these.
   allow: (guild, body, { support, by }) => support.allow(guild, body, by),

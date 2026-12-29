@@ -253,7 +253,7 @@ export async function restore(guild, snap, { settings }, by, job) {
     for (const [now, wanted, set] of [[guild.verificationLevel, snap.level, 'setVerificationLevel'], [guild.explicitContentFilter, snap.filter, 'setExplicitContentFilter']]) if (now !== wanted) await guild[set](wanted, reason).catch((e) => { console.error(e.message); result.failed.push(set === 'setVerificationLevel' ? inGuild(guild)`Verification level` : inGuild(guild)`Content filter`); });
   }
   const own = { ...settings.data[guild.id] };
-  for (const key of ['style', 'guard']) if (snap.havi[key] !== undefined) own[key] = snap.havi[key];
+  for (const key of ['style', 'guard', 'niche']) if (snap.havi[key] !== undefined) own[key] = snap.havi[key];
   if (snap.havi.logChannelId && channels.has(snap.havi.logChannelId)) own.logChannelId = channels.get(snap.havi.logChannelId).id;
   if (snap.havi.groups) own.groups = Object.fromEntries(Object.entries(snap.havi.groups).map(([k, ids]) => [k, ids.map((id) => roles.get(id)?.id).filter(Boolean)]));
   settings.data[guild.id] = own; settings.save();

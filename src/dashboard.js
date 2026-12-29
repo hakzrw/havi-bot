@@ -1,4 +1,5 @@
 // The control page. It listens on this computer only, and every request needs the private key.
+import { readDoor, readWelcome } from './door.js';
 import { readTiktok } from './tiktok.js';
 import { NEWS } from './whats-new.js';
 import { HISTORY } from './history.js';
@@ -41,6 +42,8 @@ const FILES = {
   '/faq-text.js': ['../web/faq-text.js', 'text/javascript'],
   '/login.js': ['../web/login.js', 'text/javascript'],
   '/templates.js': ['templates.js', 'text/javascript'],
+  '/door.js': ['../web/door.js', 'text/javascript'],
+  '/niches.js': ['niches.js', 'text/javascript'],
   '/text.js': ['../web/text.js', 'text/javascript'],
   '/emojis.js': ['emojis.js', 'text/javascript'],
   '/names.js': ['names.js', 'text/javascript'],
@@ -95,7 +98,7 @@ function describeGuild(guild, by, { store, settings, backups, support }, invite,
   return {
     members: guild.memberCount,
     access: invite(guild.id),
-    tiktok: readTiktok(settings, guild), lang: settings.data[guild.id]?.lang ?? 'auto', speaks: langOfGuild(guild),
+    tiktok: readTiktok(settings, guild), door: readDoor(settings, guild), welcome: readWelcome(settings, guild), lang: settings.data[guild.id]?.lang ?? 'auto', speaks: langOfGuild(guild),
     logChannelId: settings.data[guild.id]?.logChannelId ?? null,
     owner: by.name, isOwner: by.id === guild.ownerId, ownerName: ownerIs, groups: readGroups(guild, settings, ownerIs),
     backups: backups?.list(guild.id) ?? [], job: backups?.job(guild.id) ?? null,

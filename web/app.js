@@ -1,6 +1,8 @@
 import { accountPages } from '/account.js';
+import { doorPages } from '/door.js';
 import { suggestEmojis } from '/emojis.js';
 import { formatName, isJoined, placeOf, planNames, STYLES, UserError, usesEmoji, withNew } from '/names.js';
+import { topicsFor } from '/niches.js';
 import { noticeArea } from '/notices.js';
 import { scene } from '/scene.js';
 import { supportPages } from '/support.js';
@@ -86,6 +88,7 @@ const ICONS = {
   close: 'M6 6l12 12M18 6L6 18',
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', channels: 'M5 9h15M4 15h15M10 4L8 20M16 4l-2 16', temp: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', announce: 'M4 10v4h3l9 5V5l-9 5zM19 9a4 4 0 010 6',
   social: 'M6 14a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM17 8a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM17 21a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM8.300 10.500l6.500-3.800M8.300 12.700l6.500 4.600',
+  verify: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5', rules: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4', welcome: 'M4 20V6l8-3v18zM12 6h7v14h-7M9 12v.010',
   search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5', plus: 'M12 5v14M5 12h14', setups: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', roles: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.500a3 3 0 010 5M18 14a6 6 0 013 5', guard: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4', moderation: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z', backups: 'M4 12a8 8 0 108-8 8 8 0 00-6 2.700M4 4v4h4M12 8v4l3 2', automod: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9l3 3-3 3-3-3z', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', dark: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z', light: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',
 };
 function icon(name) {
@@ -198,6 +201,14 @@ function neighbours(getPlan) {
   return { el, show() { plan = getPlan(); el.hidden = !plan.length; list.replaceChildren(...renameList(plan)); }, value: () => (box.checked ? plan : []) };
 }
 
+// Topics that fit the channel's name and what the server is about. One press fills the field.
+function topicIdeas(topic, name) {
+  const box = h('div', { className: 'chips' });
+  const show = () => box.replaceChildren(...topicsFor(name.value, guild().door.niche, lang).filter((x) => x !== topic.value).map((x) => button(x, () => { topic.value = x; show(); }, 'chip')));
+  name.addEventListener('input', show); topic.addEventListener('input', show); show();
+  return h('div', { className: 'ideas' }, h('p', { className: 'soft' }, t('topicIdeas')), box);
+}
+
 function nameFields(channel, voice = () => isVoice(channel?.type), { place = () => 'middle', getStyle = () => guild().style, kind = () => channel?.type, after = () => {} } = {}) {
   const name = h('input', { id: 'f-name', maxLength: 90, required: true, autocomplete: 'off', value: channel?.name ?? '' });
   const emoji = h('input', { id: 'f-emoji', maxLength: 30, autocomplete: 'off', value: channel?.emoji ?? '' });
@@ -261,8 +272,9 @@ function createDialog(temporary, categoryId) {
   const types = [['text', t('text')], ['voice', t('voice')]];
   if (guild().community) types.push(['announcement', t('announcement')], ['forum', t('forum')], ['stage', t('stage')]);
   const type = select('f-type', types, 'text');
-  const topicField = field(t('topic'), topic);
+  let topicField;
   const n = nameFields(null, () => isVoice(type.value), { place: () => placeOf(withNew(layout(), item()), item()), getStyle, kind: () => type.value, after: near.show });
+  topicField = h('div', {}, field(t('topic'), topic), topicIdeas(topic, n.name));
   n.show();
   category.onchange = n.show; style.onchange = n.show;
   type.onchange = () => { topicField.hidden = isVoice(type.value); n.show(); };
@@ -271,8 +283,8 @@ function createDialog(temporary, categoryId) {
   openForm(temporary ? t('newTemp') : t('newChannel'), [
     n.els, field(t('styleTitle'), style), near.el,
     temporary ? h('div', { className: 'two' }, field(t('until'), until), field(t('ending'), ending)) : null,
-    h('div', { className: 'two' }, temporary ? null : field(t('type'), type), field(t('category'), category), temporary ? topicField : null),
-    temporary ? null : topicField,
+    h('div', { className: 'two' }, temporary ? null : field(t('type'), type), field(t('category'), category)),
+    topicField,
     h('label', { className: 'check' }, hidden, t('isPrivate')), who.el,
   ].flat().filter(Boolean), t('create'), async () => {
     const renames = near.value();
@@ -381,7 +393,7 @@ function editDialog(channel) {
   category.onchange = n.show; n.show();
   const topic = h('input', { id: 'f-topic', maxLength: 1024, value: channel.topic });
   const extra = extraFields(channel);
-  openForm(t('editChannel'), [n.els, field(t('category'), category), near.el, isVoice(channel.type) ? null : field(t('topic'), topic), extra.els].flat().filter(Boolean), t('save'),
+  openForm(t('editChannel'), [n.els, field(t('category'), category), near.el, isVoice(channel.type) ? null : h('div', {}, field(t('topic'), topic), topicIdeas(topic, n.name)), extra.els].flat().filter(Boolean), t('save'),
     () => call('edit', { channelId: channel.id, name: n.name.value, emoji: n.emoji.value, categoryId: category.value, topic: topic.value, ...extra.values(), renames: near.value() }));
 }
 
@@ -735,8 +747,11 @@ Object.assign(views, {
       const plan = TEMPLATES[key]; let made;
       const lines = plan.categories.map(([title, , channels]) => h('div', { className: 'plan' }, h('b', {}, word(title, lang)),
         channels.map(([kind, emoji, name], n) => h('div', {}, formatName(emoji, word(name, lang), g.style, isVoice(kind), n === 0 ? 'first' : n === channels.length - 1 ? 'last' : 'middle'), h('span', { className: 'tag' }, t(!g.community && ['forum', 'announcement'].includes(kind) ? 'text' : kind))))));
-      openForm(`${plan.emoji} ${word(plan.name, lang)}`, [h('p', {}, t('setupAsk')), h('p', { className: 'result' }, h('b', {}, `${t('roles')}: `), plan.roles.map(([r]) => word(r, lang)).join(', ')), ...lines, !g.community && h('p', { className: 'soft' }, t('noForum'))].filter(Boolean), t('useSetup'),
-        async () => { made = await call('template', { template: key, lang }); }, false, () => t('setupDone').replace('{c}', made.channels).replace('{k}', made.categories).replace('{r}', made.roles));
+      // Existing members can only be let in by Havi when it sees who is there.
+      const door = h('input', { id: 'f-door', type: 'checkbox', checked: g.door.on || state.joins || g.members < 5 });
+      const safe = h('p', { className: 'notice bad', hidden: state.joins || g.door.on || !door.checked }, t('door_everyone')); door.onchange = () => { safe.hidden = state.joins || g.door.on || !door.checked; };
+      openForm(`${plan.emoji} ${word(plan.name, lang)}`, [h('p', {}, t('setupAsk')), h('p', { className: 'result' }, h('b', {}, `${t('roles')}: `), plan.roles.map(([r]) => word(r, lang)).join(', ')), h('p', { className: 'soft' }, t('setupTop')), h('label', { className: 'check' }, door, t('setupDoor')), safe, ...lines, !g.community && h('p', { className: 'soft' }, t('noForum'))].filter(Boolean), t('useSetup'),
+        async () => { made = await call('template', { template: key, lang, door: door.checked }); }, false, () => (made.doorFailed ? `${t('door_failed')} ` : '') + t('setupDone').replace('{c}', made.channels).replace('{k}', made.categories).replace('{r}', made.roles));
     };
     return [heading(t('setups')), h('p', { className: 'soft' }, t('setupsHelp')), h('br'), h('section', { className: 'card' }, field(t('styleTitle'), style), h('br'), h('p', { className: 'soft' }, t('styleHelp')), h('br'), h('div', { className: 'acts' }, own && button(t('styleEdit'), styleDialog), button(t('namesUse'), () => namesDialog(true)))),
       h('div', { className: 'tiles' }, Object.entries(TEMPLATES).map(([key, plan]) => h('section', { className: 'card' }, h('h2', {}, `${plan.emoji} ${word(plan.name, lang)}`), h('p', { className: 'soft' }, plan.categories.map(([c]) => word(c, lang)).join(', ')), button(t('open'), () => show(key)))))];
@@ -856,6 +871,8 @@ function choose(id) {
 }
 const help = supportPages({ h, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw: () => render(), isDialogOpen: () => $('dialog').open, state: () => state, account: () => account });
 for (const v of HELP) views[v] = help[v];
+const niche = () => guild().door.niche;
+Object.assign(views, doorPages({ h, t, button, field, select, heading, call, run, toast, openForm, guild, state: () => state, lang: () => lang, niche, markdown }));
 const account = accountPages({ h, t, button, field, when, toast, post, openForm, state: () => state });
 
 // A notification opens the page it is about.
@@ -902,6 +919,7 @@ function render() {
   else $('nav').replaceChildren(...(g ? [link('home', t('home')), ...helpLinks,
     h('h2', {}, t('g_channels')), link('channels', t('allChannels')), link('temp', t('temp')),
     h('h2', {}, t('g_build')), link('setups', t('setups')), link('roles', t('roles')),
+    h('h2', {}, t('g_door')), link('verify', t('verify')), link('rules', t('rules')), link('welcome', t('welcome')),
     h('h2', {}, t('g_talk')), link('announce', t('announce')), link('social', t('social')),
     h('h2', {}, t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('backups', t('backups')), link('settings', t('settings'))] : helpLinks));
   $('foot').replaceChildren(h('span', { className: 'live' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); tellLang(); }));
@@ -953,7 +971,7 @@ function showSearch() {
   if (!state || problem || !guild()) return;
   const q = plain($('search').value.trim());
   found = [
-    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['social', 'social'], ['setups', 'setups'], ['roles', 'roles'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : []), ...(state.help && state.team ? [['dev', 'myPortal'], ['tickets', 's_tickets'], ['chat', 'chat'], ...(state.team.servers ? [['servers', 's_servers']] : []), ...(state.team.status ? [['errors', 'portal_errors']] : []), ...(state.team.boss ? [['devs', 'devs'], ['updates', 'up_title']] : [])] : [])].map(([v, k]) => [icon(v), t(k), () => go(v)]),
+    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['social', 'social'], ['setups', 'setups'], ['roles', 'roles'], ['verify', 'verify'], ['rules', 'rules'], ['welcome', 'welcome'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : []), ...(state.help && state.team ? [['dev', 'myPortal'], ['tickets', 's_tickets'], ['chat', 'chat'], ...(state.team.servers ? [['servers', 's_servers']] : []), ...(state.team.status ? [['errors', 'portal_errors']] : []), ...(state.team.boss ? [['devs', 'devs'], ['updates', 'up_title']] : [])] : [])].map(([v, k]) => [icon(v), t(k), () => go(v)]),
     ...quickActions().map(([i, label, act]) => [icon(i), label, act]),
     ...(q ? guild().channels.map((c) => [icon('channels'), c.fullName, () => { go('channels'); editDialog(c); }]) : []),
   ].filter(([, label]) => plain(label).includes(q)).slice(0, 12);

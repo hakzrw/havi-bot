@@ -10,6 +10,7 @@ import { openInBrowser, startDashboard } from './dashboard.js';
 import { closeExpired, handle } from './handlers.js';
 import { makeSignIn, seesJoins } from './discord-sign-in.js';
 import { Health } from './health.js';
+import { goOn, handleDoor, joined, sayGoodbye } from './door.js';
 import { greetOwner, handleButton, handleDirectMessage } from './dm.js';
 import { JsonFile } from './json-file.js';
 import { Managers } from './managers.js';
@@ -68,7 +69,7 @@ async function checkForUpdate() {
 }
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.DirectMessages, ...(ctx.seesJoins ? [GatewayIntentBits.GuildMembers] : [])],
-  partials: [Partials.Channel], // needed to receive direct messages
+  partials: [Partials.Channel, Partials.GuildMember], // needed to receive direct messages
   // Say so instead of hanging when a channel was renamed too often.
   rest: { rejectOnRateLimit: (r) => r.method === 'PATCH' && r.route === '/channels/:id' },
 });
@@ -159,6 +160,7 @@ client.once(Events.ClientReady, async () => {
       if (!await ctx.support.sendLogin(owner, (await client.users.fetch(owner)).username)) ctx.logins.remove(owner);
     } catch (e) { console.error('Could not send the dev login:', e.message); }
   }
+  for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) goOn(guild, ctx)?.catch((e) => console.error('Could not finish the entrance:', e.message));
   // Backs up each server now if it changed while Havi was away, and then after every change.
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) ctx.backups.touch(guild);
   const look = () => checkForUpdate().catch((e) => console.error('Could not check for updates:', e.message));
@@ -168,7 +170,8 @@ const changed = (thing) => { const guild = thing.guild ?? thing; if (guild?.role
 for (const event of [Events.ChannelCreate, Events.ChannelDelete, Events.GuildRoleCreate, Events.GuildRoleDelete]) client.on(event, changed);
 for (const event of [Events.ChannelUpdate, Events.GuildRoleUpdate, Events.GuildUpdate]) client.on(event, (_, now) => changed(now));
 client.on(Events.GuildDelete, forgetRemoved);
-client.on(Events.GuildMemberAdd, (member) => { if (ctx.serves(member.guild)) onJoin(member, ctx).catch((e) => console.error('Could not check a new member:', e.message)); });
+client.on(Events.GuildMemberAdd, (member) => { if (ctx.serves(member.guild)) onJoin(member, ctx).catch((e) => console.error('Could not check a new member:', e.message)).then(() => joined(member, ctx)); });
+client.on(Events.GuildMemberRemove, (member) => { if (ctx.serves(member.guild)) sayGoodbye(member, ctx); });
 client.on(Events.GuildCreate, async (guild) => {
   ctx.managers.forget(guild.id);
   if (!ctx.serves(guild)) return;
@@ -183,7 +186,7 @@ client.on(Events.ChannelDelete, (channel) => store.remove(channel.id));
 client.on(Events.InteractionCreate, (i) => {
   if (i.guild && !ctx.serves(i.guild)) return;
   if (i.isChatInputCommand()) ctx.health.commands += 1;
-  const work = i.isButton() && /^(?:dm|talk):/.test(i.customId) ? handleButton(i, client, ctx) : handle(i, store, ctx);
+  const work = i.isButton() && /^(?:dm|talk):/.test(i.customId) ? handleButton(i, client, ctx) : i.isButton() && i.guild && i.customId.startsWith('door:') ? handleDoor(i, ctx) : handle(i, store, ctx);
   work.catch((e) => console.error('Could not finish a request:', e.message));
 });
 

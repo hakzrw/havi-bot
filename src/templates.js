@@ -20,6 +20,9 @@ export const TEMPLATES = {
   faith: { emoji: '🕊️', name: 'Faith group|Groupe de foi', roles: ROLES, categories: [START, ['Fellowship|Communion', 'open', [['text', '💬', 'general|général'], ['text', '🙏', 'prayer-requests|demandes-de-prière'], ['text', '📖', 'daily-verse|verset-du-jour'], ['text', '✨', 'testimonies|témoignages']]], voice(['🙏', 'Prayer room|Salle de prière'], ['🔊', 'Lounge|Salon']), STAFF] },
   business: { emoji: '💼', name: 'Shop or project|Boutique ou projet', roles: [['Team|Équipe', '#e0457b', 'moderator'], ['Customer|Client', '#22a06b', 'member']], categories: [START, chat(['text', '⭐', 'reviews|avis']), ['Support|Assistance', 'open', [['forum', '🛠️', 'support|assistance'], ['text', '❓', 'faq|faq', 'readonly']]], voice(['📞', 'Meeting|Réunion']), STAFF] },
 };
+// Whoever sets up the server gets the first three roles.
+const TOP = [['Founder|Fondateur', '#ffd27a', 'top'], ['Owner|Propriétaire', '#f5b942', 'top'], ROLES[0]];
+for (const plan of Object.values(TEMPLATES)) plan.roles = [...TOP, ...plan.roles.filter((r) => r !== ROLES[0])];
 export const pick = (text, lang) => text.split('|')[lang === 'fr' ? 1 : 0];
 
 // Permissions that can be set per channel, in the order the dashboard shows them.
