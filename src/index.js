@@ -17,6 +17,7 @@ import { makeServes, place, setEnvLine } from './online.js';
 import { onJoin } from './protect.js';
 import { Sessions } from './sessions.js';
 import { TempStore } from './store.js';
+import { Devs } from './devs.js';
 import { Support } from './support.js';
 import { TwoFactor } from './two-factor.js';
 import { Updater } from './updater.js';
@@ -77,6 +78,7 @@ const SAFETY_NEWS = {
   recovery: 'Someone signed in to your Havi dashboard, or changed two-factor sign-in, with one of your **recovery codes**. Not you? Change your Discord password.',
 };
 if (online) ctx.twoFactor = new TwoFactor(new JsonFile(path.join(dataDir, 'two-factor.json'), {}), { keepsData, tell: (id, key) => client.users.send(id, SAFETY_NEWS[key]).catch((e) => console.error('Could not send a security message:', e.message)) });
+if (online) ctx.devs = new Devs(new JsonFile(path.join(dataDir, 'devs.json'), {}), client, ctx, { keepsData });
 if (online) ctx.support = new Support(new JsonFile(path.join(dataDir, 'support.json'), {}), client, ctx);
 const register = (guild) => guild.commands.set(commands)
   .then(() => console.log(`Commands are ready in ${guild.name}.`))
@@ -125,6 +127,8 @@ client.once(Events.ClientReady, async () => {
   setInterval(tick, 30_000);
   const owner = client.application.owner?.ownerId ?? client.application.owner?.id;
   const { _version: before } = ctx.settings.data;
+  // Once: the person who runs Havi starts again from the dev sign-in page.
+  if (online && owner && !ctx.settings.data._devPage) { ctx.sessions.signOut(owner); ctx.settings.data._devPage = true; ctx.settings.save(); }
   // Without storage, the messages Havi sent earlier are its only memory.
   const past = !keepsData && !before && owner ? await lastMessages(client, owner).catch((e) => { console.error('Could not read earlier messages:', e.message); return null; }) : null;
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild) && !(past?.greeted && guild.ownerId === owner)) await greetOwner(guild, ctx);
@@ -139,7 +143,7 @@ client.once(Events.ClientReady, async () => {
   if (problem || updated) {
     console.log(problem ?? `Updated to version ${updater.version}.`);
     try {
-      if (owner) await client.users.send(owner, problem ?? newsMessage({ avatar: client.user.displayAvatarURL({ size: 64 }), url: publicUrl }));
+      if (owner) await client.users.send(owner, problem ?? newsMessage({ avatar: client.user.displayAvatarURL({ size: 64 }), url: publicUrl && `${publicUrl}/dev`, owner: true }));
     } catch (e) { console.error('Could not send the update news:', e.message); }
   }
   // Backs up each server now if it changed while Havi was away, and then after every change.

@@ -210,6 +210,8 @@ const talkIo = (guild, user, channel, ctx, send) => ({
   rename: async (target, name) => actions.edit(guild, { channelId: target.id, name, emoji: usesEmoji(styleOf(guild, ctx.settings)) ? parseName(target.name, styleOf(guild, ctx.settings)).emoji ?? suggestEmojis(name, TYPE_NAMES[target.type])[0] : '', topic: target.topic ?? '', categoryId: target.parentId }, await withPerson(guild, user, ctx)),
 });
 
+const sendLink = ({ channel, author }, ctx) => channel.send({ content: `Here is your private link to the dashboard. It works once, for 10 minutes. Don't share it.\n${ctx.publicUrl}/${ctx.support?.onTeam(author.id) ? 'dev' : 'login'}#${ctx.sessions.createLink(author.id)}`, flags: MessageFlags.SuppressEmbeds });
+
 async function answer(message, client, ctx) {
   const { mine, guild } = await currentGuild(message.author.id, ctx);
   // Works without a server too, because it is about the person's own sign-in.
@@ -221,6 +223,8 @@ async function answer(message, client, ctx) {
     await tell(at ? `Do you still have a recovery code? Use it instead of the app's code, and you're in right away.\n\nWithout one, two-factor sign-in goes off <t:${Math.floor(at / 1000)}:R>. I wait three days in case someone else wrote this. To stop it, write \`keep phone\` or sign in with a code.` : 'Two-factor sign-in is not on for you.');
     return;
   }
+  // A dev may not have a server of their own.
+  if (!guild && first === 'dashboard' && ctx.online && ctx.publicUrl && ctx.support?.onTeam(message.author.id)) { await sendLink(message, ctx); return; }
   if (!guild) return;
   const ai = ctx.assistant.ready && ctx.managers.isOperator(message.author.id); // the AI key is the operator's
   const { channel, author } = message;
@@ -230,7 +234,7 @@ async function answer(message, client, ctx) {
   try {
     const word = text.replace(/^!/, '').toLowerCase();
     if (['help', 'aide'].includes(word)) { await say(HELP + (ai ? '\nYou can also just tell me what you need. To use one of these commands directly, start it with `!`.' : '')); return; }
-    if (['news', 'nouveautés'].includes(word)) { await channel.send(newsMessage({ avatar: client.user?.displayAvatarURL({ size: 64 }), url: ctx.publicUrl })); return; }
+    if (['news', 'nouveautés'].includes(word)) { await channel.send(newsMessage({ avatar: client.user?.displayAvatarURL({ size: 64 }), url: ctx.publicUrl, owner: ctx.managers.isOperator(author.id) })); return; }
     if (word === 'servers') { await say(mine.map((g, n) => `${n + 1}. ${g.name}${g.id === guild.id ? ' (current)' : ''}`).join('\n')); return; }
     const choice = word.match(/^server (\d+)$/);
     if (choice) {
@@ -245,7 +249,7 @@ async function answer(message, client, ctx) {
       if (!ctx.online) await say('The dashboard is open on the computer where I run.');
       else if (!ctx.publicUrl) await say('My host has not given me a web address yet. In Railway, open my service, then Settings, Networking, Generate Domain.');
       else {
-        await channel.send({ content: `Here is your private link to the dashboard. It works once, for 10 minutes. Don't share it.\n${ctx.publicUrl}/login#${ctx.sessions.createLink(author.id)}`, flags: MessageFlags.SuppressEmbeds });
+        await sendLink(message, ctx);
       }
       return;
     }

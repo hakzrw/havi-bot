@@ -5,10 +5,12 @@ import { fileURLToPath } from 'node:url';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.10.0',
-  title: 'Come on in 🚪',
-  intro: 'Havi has a front door now.',
-  items: ['👋 A welcome page for everyone who hasn\'t met Havi yet', '➕ One button to add Havi to a server', '💌 One address to share with your friends'],
+  version: '3.11.0',
+  title: 'Better help, faster 💛',
+  intro: 'A little tidying up behind the scenes.',
+  items: ['🎫 **Support** got ready for more helpers', '👋 New here? There\'s a welcome page to share with friends'],
+  // Only for the person who runs Havi. Never shown by /new.
+  owner: ['🔑 Your own sign-in page, and it opens your dev portal first', '🧑‍🚀 Dev accounts for your helpers, in the portal under **Devs**', '👋 I signed you out once, so you can try it'],
 };
 // What Havi does, for /new. One fun line each.
 const FEATURES = [
@@ -27,9 +29,9 @@ const heading = () => `What's new in Havi ${NEWS.version.replace(/\.0$/, '')}`;
 // The same news without Discord's layout, for the update file.
 export const newsText = () => [NEWS.title, NEWS.intro, ...NEWS.items].join('\n');
 
-export function newsMessage({ avatar = null, url = null, picture = true } = {}) {
+export function newsMessage({ avatar = null, url = null, picture = true, owner = false } = {}) {
   const embed = new EmbedBuilder().setColor(0xffd27a).setAuthor({ name: heading(), ...(avatar?.startsWith('https:') ? { iconURL: avatar } : {}) })
-    .setTitle(NEWS.title).setDescription([NEWS.intro, '', ...NEWS.items].join('\n')).setFooter({ text: `Version ${NEWS.version}` });
+    .setTitle(NEWS.title).setDescription([NEWS.intro, '', ...NEWS.items, ...(owner && NEWS.owner ? ['', '**Just for you**', ...NEWS.owner] : [])].join('\n')).setFooter({ text: `Version ${NEWS.version}` });
   // The picture travels with the message, so it needs no public address.
   const files = picture && fs.existsSync(PICTURE) ? [{ attachment: fileURLToPath(PICTURE), name: 'havi.png' }] : [];
   if (files.length) embed.setImage('attachment://havi.png');

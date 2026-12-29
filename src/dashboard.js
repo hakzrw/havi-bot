@@ -29,6 +29,7 @@ const FILES = {
   '/welcome': ['../web/welcome.html', 'text/html'],
   '/welcome.js': ['../web/welcome.js', 'text/javascript'],
   '/login': ['../web/login.html', 'text/html'],
+  '/dev': ['../web/login.html', 'text/html'],
   '/login.js': ['../web/login.js', 'text/javascript'],
   '/templates.js': ['templates.js', 'text/javascript'],
   '/text.js': ['../web/text.js', 'text/javascript'],
@@ -75,7 +76,7 @@ function describe(channel, store, style) {
   };
 }
 
-const PUBLIC_FILES = new Set(['/welcome', '/welcome.js', '/scene.js', '/login', '/login.js', '/style.css', '/fonts.css', '/icon.svg']);
+const PUBLIC_FILES = new Set(['/welcome', '/welcome.js', '/scene.js', '/login', '/dev', '/login.js', '/style.css', '/fonts.css', '/icon.svg']);
 
 // Full details of one server only; the others are just names to switch to.
 function describeGuild(guild, by, { store, settings, backups, support }, invite, ownerIs) {
@@ -171,6 +172,8 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       const url = new URL(req.url, `http://${req.headers.host}`);
       const cookieName = online ? '__Host-havi' : `haven_${bound}`;
       const ours = origins.includes(req.headers.origin) && req.headers['content-type']?.startsWith('application/json');
+      // The team's own way in. Whoever is signed in goes on at once.
+      if (online && req.method === 'GET' && url.pathname === '/dev' && sessions.user(req.headers.cookie?.split('; ').find((c) => c.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1))) return send(303, '', { Location: '/?page=dev' });
       if (online && req.method === 'GET' && PUBLIC_FILES.has(url.pathname)) {
         const [file, type] = FILES[url.pathname];
         return send(200, fs.readFileSync(path.join(here, file)), { 'Content-Type': `${type}; charset=utf-8` });
@@ -233,7 +236,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         return json(200, {
           assistant: ctx.assistant.ready, operator: operator(userId), joins: ctx.seesJoins === true,
           bot: { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 64, extension: 'png' }) },
-          two: twoFactor && online ? twoFactor.status(userId) : null, address: online && operator(userId) ? publicUrl : null,
+          two: twoFactor && online ? twoFactor.status(userId) : null, address: ctx.support?.onTeam(userId) && online ? publicUrl : null, team: ctx.support?.onTeam(userId) && online ? { boss: operator(userId), servers: ctx.support.can(userId, 'servers'), status: ctx.support.can(userId, 'status') } : null,
           help: ctx.support ? { unread: ctx.support.unread(userId) } : null,
           invite: invite(), ping: client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
           guilds: list.map((g) => ({ id: g.id, name: g.name, icon: g.iconURL({ size: 64, extension: 'png' }), mine: !own || own.includes(g), ...(by && g === chosen ? describeGuild(g, by, ctx, invite, ownerIs) : {}) })),
@@ -303,11 +306,23 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       if (ctx.support && url.pathname.startsWith('/api/support')) {
         const { support } = ctx;
         const own = await managers.guilds(userId);
-        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), servers: support.isDev(userId) ? support.servers(new Set(own.map((g) => g.id))) : null, locked: operator(userId) && !support.isDev(userId), health: support.isDev(userId) ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
+        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), dev: support.isDev(userId), servers: support.can(userId, 'servers') ? support.servers(new Set(own.map((g) => g.id))) : null, locked: support.onTeam(userId) && !support.isDev(userId), devs: support.isBoss(userId) && ctx.devs ? { list: ctx.devs.list(), log: ctx.devs.log(), possible: ctx.devs.keepsData } : null, health: support.can(userId, 'status') ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
         const what = url.pathname.slice('/api/support/'.length);
         if (req.method === 'POST' && what === 'clearerrors') {
-          if (!ours || !support.isDev(userId)) return send(403, 'Forbidden');
+          if (!ours || !support.isBoss(userId)) return send(403, 'Forbidden');
           ctx.health?.clear();
+          return json(200, { ok: true });
+        }
+        if (req.method === 'POST' && ctx.devs && ['devadd', 'devchange', 'devremove'].includes(what)) {
+          if (!ours || !support.isBoss(userId)) return send(403, 'Forbidden');
+          const body = await readBody(req);
+          if (what === 'devadd') {
+            const { id, name } = await ctx.devs.add(body);
+            const fr = body.lang === 'fr';
+            return json(200, { ok: true, name, told: await support.tell(id, fr ? 'Bienvenue dans l\'équipe Havi Dev' : 'Welcome to the Havi Dev team', fr ? 'Tu peux maintenant répondre aux tickets d\'assistance. Ouvre le portail dev et active d\'abord la double authentification.\n\nS\'il te demande de te connecter, écris-moi `dashboard` ici.' : 'You can now answer support tickets. Open the dev portal, and turn on two-factor sign-in first.\n\nIf it asks you to sign in, write `dashboard` to me here.', fr ? 'fr' : 'en', '/dev') });
+          }
+          ctx.devs[what === 'devchange' ? 'change' : 'remove'](body);
+          if (!ctx.devs.can(body.id, 'servers')) support.endFor(String(body.id));
           return json(200, { ok: true });
         }
         if (req.method === 'POST' && ['open', 'reply', 'status', 'see', 'ask', 'leave'].includes(what)) {
@@ -334,7 +349,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const body = await readBody(req, match[2] === 'backupadd' ? 3_000_000 : undefined);
         const target = by.support && (guild.channels.cache.get(body.channelId) ?? guild.roles.cache.get(body.roleId))?.name;
         const result = await actions[match[2]](guild, body, { ...ctx, by });
-        if (by.support) ctx.support.note(guild, match[2], result?.userName ?? result?.name ?? target ?? body.name);
+        if (by.support) ctx.support.note(guild, match[2], result?.userName ?? result?.name ?? target ?? body.name, by);
         ctx.backups?.touch(guild);
         return json(200, { ok: true, ...result });
       }
