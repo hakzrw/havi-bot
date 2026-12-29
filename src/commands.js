@@ -4,7 +4,7 @@ const MANAGED = [ChannelType.GuildText, ChannelType.GuildVoice, ChannelType.Guil
 const TEXT = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
 
 const nameOpt = (o) => o.setName('name').setDescription('Channel name, such as movie night').setRequired(true).setMaxLength(90);
-const emojiOpt = (o) => o.setName('emoji').setDescription('One standard emoji, such as 🎬').setRequired(true);
+const emojiOpt = (o) => o.setName('emoji').setDescription('One standard emoji. Leave it out and I pick one that fits the name');
 const topicOpt = (o) => o.setName('topic').setDescription('Short description shown at the top').setMaxLength(1024);
 const categoryOpt = (o) => o.setName('category').setDescription('Category to put it in').addChannelTypes(ChannelType.GuildCategory);
 const privateOpt = (o) => o.setName('private').setDescription('Hide it from everyone except you and admins');
@@ -47,8 +47,8 @@ export const commands = [
 
   base('temp', 'Channels that close by themselves', P.ManageChannels)
     .addSubcommand((s) => s.setName('create').setDescription('Create a text channel that closes after a while')
-      .addStringOption(nameOpt).addStringOption(emojiOpt)
-      .addIntegerOption(hoursOpt)
+      .addStringOption(nameOpt).addIntegerOption(hoursOpt)
+      .addStringOption(emojiOpt)
       .addStringOption(endingOpt)
       .addChannelOption(categoryOpt).addStringOption(topicOpt).addBooleanOption(privateOpt))
     .addSubcommand((s) => s.setName('convert').setDescription('Make an existing channel temporary, or change its timer')

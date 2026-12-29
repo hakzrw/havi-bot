@@ -3,9 +3,10 @@ import crypto from 'node:crypto';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, MessageFlags } from 'discord.js';
 import { actions, TYPE_NAMES } from './actions.js';
 import { explainAi, TOOL_ACTIONS } from './assistant.js';
-import { explain, styleOf } from './handlers.js';
+import { explain, styleOf, symbolNote } from './handlers.js';
 import { findMembers, getAutomod } from './moderation.js';
-import { parseName, UserError } from './names.js';
+import { suggestEmojis } from './emojis.js';
+import { parseName, UserError, usesEmoji } from './names.js';
 
 const CONFIRM = new Set(['delete', 'moderate', 'clear', 'announce']);
 const CONFIRM_TIME = 10 * 60_000;
@@ -51,9 +52,10 @@ async function memberByName(guild, text) {
   return pick;
 }
 
+// The emoji may be left out. Havi then picks one that fits the name.
 const splitEmoji = (text) => {
   const [emoji, ...rest] = text.trim().split(/\s+/);
-  return { emoji, name: rest.join(' ') };
+  return rest.length && !/[\p{L}\p{N}]/u.test(emoji.replace(/^[0-9#*]\ufe0f?\u20e3$/, '')) || emoji.startsWith('<') ? { emoji, name: rest.join(' ') } : { emoji: '', name: text.trim() };
 };
 
 // Turns a typed command into [action, body], or null if it isn't one.
@@ -63,9 +65,9 @@ export async function parseCommand(guild, text, style) {
   switch (word?.toLowerCase()) {
     case 'create': case 'créer': return ['create', { ...splitEmoji(rest), type: 'text' }];
     case 'temp': {
-      const m = rest.match(/^(\S+)\s+(\d+)\s*(h|d|j)\s+(.+)$/i);
+      const m = rest.match(/^(?:(\S+)\s+)?(\d+)\s*(h|d|j)\s+(.+)$/i);
       if (!m) throw new UserError('Write it like this: `temp 🎂 24h esthers birthday`');
-      return ['create', { emoji: m[1], name: m[4], expiresAt: Date.now() + m[2] * (m[3].toLowerCase() === 'h' ? 1 : 24) * 3_600_000, ending: 'lock' }];
+      return ['create', { emoji: m[1] ?? '', name: m[4], expiresAt: Date.now() + m[2] * (m[3].toLowerCase() === 'h' ? 1 : 24) * 3_600_000, ending: 'lock' }];
     }
     case 'timer': {
       const m = rest.match(/^(.+?)\s+(\d+)\s*(h|d|j)(?:\s+(delete|lock))?$/i);
@@ -77,7 +79,9 @@ export async function parseCommand(guild, text, style) {
       const parts = arrow();
       if (!parts) throw new UserError('Write it like this: `rename general > 💬 main chat`');
       const channel = channelByName(guild, parts[0], style);
-      return ['edit', { channelId: channel.id, ...splitEmoji(parts[1]), topic: channel.topic ?? '', categoryId: channel.parentId }];
+      const next = splitEmoji(parts[1]);
+      if (!next.emoji && usesEmoji(style)) next.emoji = parseName(channel.name, style).emoji ?? suggestEmojis(next.name, TYPE_NAMES[channel.type])[0];
+      return ['edit', { channelId: channel.id, ...next, topic: channel.topic ?? '', categoryId: channel.parentId }];
     }
     case 'announce': {
       const parts = arrow();
@@ -114,8 +118,8 @@ async function describe(guild, action, body) {
   return `**${body.action}** ${user.username} (<@${user.id}>)${body.action === 'timeout' ? ` for ${body.minutes} minutes` : ''}?\nReason: ${body.reason || 'No reason given'}`;
 }
 
-function done(action, result, body) {
-  if (action === 'create') return `Created **${result.name}** <#${result.channelId}>.`;
+function done(action, result, body, note = '') {
+  if (action === 'create') return `Created **${result.name}** <#${result.channelId}>.${note}`;
   if (action === 'timer') return `<#${body.channelId}> is now temporary. It will be ${body.ending === 'delete' ? 'deleted' : 'locked'} <t:${Math.floor(body.expiresAt / 1000)}:F>.`;
   if (action === 'announce') return `Posted: ${result.url}`;
   if (action === 'clear') return `Deleted ${result.deleted} messages.`;
@@ -130,7 +134,7 @@ async function withPerson(guild, user, ctx) {
 }
 
 async function perform(guild, user, channel, action, body, ctx) {
-  if (!CONFIRM.has(action) && !(action === 'timer' && body.ending === 'delete')) return done(action, await actions[action](guild, body, await withPerson(guild, user, ctx)), body);
+  if (!CONFIRM.has(action) && !(action === 'timer' && body.ending === 'delete')) return done(action, await actions[action](guild, body, await withPerson(guild, user, ctx)), body, symbolNote(guild, ctx));
   const id = crypto.randomUUID();
   const description = (await describe(guild, action, body)).slice(0, 4096);
   pending.set(id, { userId: user.id, guildId: guild.id, action, body, expires: Date.now() + CONFIRM_TIME });

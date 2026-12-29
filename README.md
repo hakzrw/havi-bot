@@ -111,7 +111,7 @@ The person who runs Havi can add an Anthropic API key in the dashboard, under **
 
 ## Good to know
 
-- Channel names look like `🎬・movie-night`. Each server can choose another style, or write its own format such as `「🎬」movie-night`, under **Ready-made setups**. The first server of the person who runs Havi starts with `├・🎬・movie-night`.
+- Channel names look like `🎬・movie-night`. Each server can choose another style, or write its own format, under **Ready-made setups**. In connected styles, the symbol follows the channel's place in its category: `╭・📜・rules`, `├・💬・general`, `╰・🎵・music`. Havi suggests an emoji from the name, and shows you the new names before it renames a channel you already have. The first server of the person who runs Havi starts with `├・🎬・movie-night`.
 - For each server, Havi keeps its settings, channel timers and moderation history. It deletes the settings and history when it is removed from the server.
 - Temporary channels lock by default, which keeps their messages. Voice channels can only be deleted. If Havi is off when the time comes, it closes them when it next starts.
 - Announcement, forum and stage channels need Community, in your server settings.

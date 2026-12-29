@@ -1,4 +1,5 @@
-import { formatName, STYLES, UserError, usesEmoji } from '/names.js';
+import { suggestEmojis } from '/emojis.js';
+import { formatName, isJoined, placeOf, planNames, STYLES, UserError, usesEmoji, withNew } from '/names.js';
 import { CHANNEL_PERMS, pick as word, PRESETS, ROLE_PERMS, TEMPLATES } from '/templates.js';
 import { EN as EN2, FR as FR2 } from '/text.js';
 
@@ -148,19 +149,47 @@ function openForm(title, fields, submitLabel, submit, danger = false, message = 
   if (danger) form.querySelector('.end button').focus();
 }
 
-function nameFields(channel, voice = () => isVoice(channel?.type)) {
-  const { style } = guild(); const plain = !usesEmoji(style);
+// The server's channels, as the naming functions want them.
+const layout = () => guild().channels.map((c) => ({ id: c.id, name: c.fullName, voice: isVoice(c.type), kind: c.type, parentId: c.parentId }));
+const styleSample = (style) => (isJoined(style) ? [['🎂', 'birthdays', 'first'], ['🎮', 'games', 'middle'], ['🎵', 'music', 'last']].map(([e, n, place]) => formatName(e, n, style, false, place)).join('   ') : formatName('🎂', 'birthdays', style));
+const styleSelect = () => {
+  const now = guild().style; const own = typeof now === 'object';
+  return select('s-style', [...STYLES.map((s) => [s, styleSample(s)]), ...(own ? [['custom', `${t('custom')}: ${styleSample(now)}`]] : [])], own ? 'custom' : now);
+};
+const renameList = (plan) => plan.map((r) => h('div', { className: 'line' }, `${r.from} → `, h('b', {}, r.to)));
+
+// Shows which neighbours change symbol. They are only renamed if the box stays ticked.
+function neighbours(getPlan) {
+  const box = h('input', { id: 'f-neighbours', type: 'checkbox', checked: true });
+  const list = h('div', { className: 'result' });
+  const el = h('div', { hidden: true }, h('label', { className: 'check' }, box, t('neighbours')), list);
+  let plan = [];
+  return { el, show() { plan = getPlan(); el.hidden = !plan.length; list.replaceChildren(...renameList(plan)); }, value: () => (box.checked ? plan : []) };
+}
+
+function nameFields(channel, voice = () => isVoice(channel?.type), { place = () => 'middle', getStyle = () => guild().style, kind = () => channel?.type, after = () => {} } = {}) {
   const name = h('input', { id: 'f-name', maxLength: 90, required: true, autocomplete: 'off', value: channel?.name ?? '' });
-  const emoji = h('input', { id: 'f-emoji', maxLength: 30, required: !channel && !plain, autocomplete: 'off', value: channel ? channel.emoji ?? '' : '💬' });
+  const emoji = h('input', { id: 'f-emoji', maxLength: 30, autocomplete: 'off', value: channel?.emoji ?? '' });
+  let suggesting = !channel?.emoji; // until the person picks one
   const out = h('b');
+  const picks = h('div', { className: 'emojis' });
+  const emojiField = h('div', {}, field(t('emoji'), emoji), h('p', { className: 'soft' }, t('suggested')), picks);
+  let last = null;
   const show = () => {
+    emojiField.hidden = !usesEmoji(getStyle());
+    const found = suggestEmojis(name.value, kind());
+    if (suggesting && (!channel || name.value !== channel.name)) emoji.value = found[0];
+    if (last !== found.join()) {
+      last = found.join();
+      picks.replaceChildren(...[...new Set([...found, ...EMOJIS])].slice(0, 20).map((e) => h('button', { type: 'button', 'aria-label': e, onclick: () => { emoji.value = e; suggesting = false; show(); } }, e)));
+    }
+    after();
     if (channel && name.value === channel.name && (emoji.value || null) === channel.emoji) { out.textContent = channel.fullName; return; }
     if (!name.value.trim()) { out.textContent = '…'; return; }
-    try { out.textContent = formatName(emoji.value, name.value, style, voice()); } catch (e) { out.textContent = e instanceof UserError ? t(`e_${e.code}`) : ''; }
+    try { out.textContent = formatName(emoji.value, name.value, getStyle(), voice(), place() ?? 'middle'); } catch (e) { out.textContent = e instanceof UserError ? t(`e_${e.code}`) : ''; }
   };
-  name.oninput = show; emoji.oninput = show; show();
-  const picks = h('div', { className: 'emojis' }, EMOJIS.map((e) => h('button', { type: 'button', 'aria-label': e, onclick: () => { emoji.value = e; show(); } }, e)));
-  return { name, emoji, show, els: [field(t('name'), name), plain ? null : h('div', {}, field(t('emoji'), emoji), picks), h('p', { className: 'result' }, `${t('result')} `, out)] };
+  name.oninput = show; emoji.oninput = () => { suggesting = !emoji.value; show(); };
+  return { name, emoji, show, els: [field(t('name'), name), emojiField, h('p', { className: 'result' }, `${t('result')} `, out)] };
 }
 const categorySelect = (value = '') => select('f-category', [['', t('noCategory')], ...guild().categories.map((c) => [c.id, c.name])], value ?? '');
 
@@ -189,27 +218,38 @@ function timerDialog(channel) {
 }
 
 function createDialog(temporary, categoryId) {
-  const n = nameFields(null, () => isVoice(type.value));
   const category = categorySelect(categoryId);
+  const style = styleSelect();
+  const getStyle = () => (style.value === 'custom' ? guild().style : style.value);
+  const item = () => ({ id: 'new', name: '', voice: isVoice(type.value), kind: type.value, parentId: category.value || null });
+  const near = neighbours(() => planNames(withNew(layout(), item()), getStyle()));
   const topic = h('input', { id: 'f-topic', maxLength: 1024 });
   const hidden = h('input', { id: 'f-private', type: 'checkbox' });
   const types = [['text', t('text')], ['voice', t('voice')]];
   if (guild().community) types.push(['announcement', t('announcement')], ['forum', t('forum')], ['stage', t('stage')]);
   const type = select('f-type', types, 'text');
   const topicField = field(t('topic'), topic);
+  const n = nameFields(null, () => isVoice(type.value), { place: () => placeOf(withNew(layout(), item()), item()), getStyle, kind: () => type.value, after: near.show });
+  n.show();
+  category.onchange = n.show; style.onchange = n.show;
   type.onchange = () => { topicField.hidden = isVoice(type.value); n.show(); };
   const until = h('input', { id: 'f-until', type: 'datetime-local', required: temporary, value: localTime(Date.now() + 86_400_000) });
   const ending = select('f-ending', [['lock', t('endLock')], ['delete', t('endDelete')]], 'lock');
   openForm(temporary ? t('newTemp') : t('newChannel'), [
-    n.els,
+    n.els, field(t('styleTitle'), style), near.el,
     temporary ? h('div', { className: 'two' }, field(t('until'), until), field(t('ending'), ending)) : null,
     h('div', { className: 'two' }, temporary ? null : field(t('type'), type), field(t('category'), category), temporary ? topicField : null),
     temporary ? null : topicField,
     h('label', { className: 'check' }, hidden, t('isPrivate')),
-  ].flat().filter(Boolean), t('create'), () => call('create', {
+  ].flat().filter(Boolean), t('create'), async () => {
+    const renames = near.value();
+    if (style.value !== 'custom' && style.value !== guild().style) await call('style', { style: style.value });
+    await call('create', {
+    renames,
     name: n.name.value, emoji: n.emoji.value, type: type.value, categoryId: category.value, topic: topicField.hidden ? '' : topic.value, private: hidden.checked,
     ...(temporary ? { expiresAt: new Date(until.value).getTime(), ending: ending.value } : {}),
-  }));
+    });
+  });
 }
 
 // Settings that depend on the kind of channel.
@@ -255,15 +295,35 @@ function permsDialog(target, isCategory) {
 }
 
 function editDialog(channel) {
-  const n = nameFields(channel);
   const category = categorySelect(channel.parentId);
+  const me = () => ({ ...layout().find((c) => c.id === channel.id), parentId: category.value || null });
+  const moved = () => (category.value || null) !== channel.parentId;
+  const after = () => (moved() ? withNew(layout(), me()) : layout());
+  const near = neighbours(() => (moved() ? planNames(after(), guild().style).filter((r) => r.id !== channel.id) : []));
+  const n = nameFields(channel, undefined, { place: () => placeOf(after(), me()), after: near.show });
+  category.onchange = n.show;
   const topic = h('input', { id: 'f-topic', maxLength: 1024, value: channel.topic });
   const extra = extraFields(channel);
-  openForm(t('editChannel'), [n.els, field(t('category'), category), isVoice(channel.type) ? null : field(t('topic'), topic), extra.els].flat().filter(Boolean), t('save'),
-    () => call('edit', { channelId: channel.id, name: n.name.value, emoji: n.emoji.value, categoryId: category.value, topic: topic.value, ...extra.values() }));
+  openForm(t('editChannel'), [n.els, field(t('category'), category), near.el, isVoice(channel.type) ? null : field(t('topic'), topic), extra.els].flat().filter(Boolean), t('save'),
+    () => call('edit', { channelId: channel.id, name: n.name.value, emoji: n.emoji.value, categoryId: category.value, topic: topic.value, ...extra.values(), renames: near.value() }));
 }
 
-const deleteDialog = (channel) => openForm(t('deleteTitle'), [h('p', { className: 'result' }, h('b', {}, channel.fullName)), h('p', {}, t('deleteText'))], t('del'), () => call('delete', { channelId: channel.id }), true);
+function deleteDialog(channel) {
+  const near = neighbours(() => planNames(layout().filter((c) => c.id !== channel.id), guild().style)); near.show();
+  openForm(t('deleteTitle'), [h('p', { className: 'result' }, h('b', {}, channel.fullName)), h('p', {}, t('deleteText')), near.el], t('del'), () => call('delete', { channelId: channel.id, renames: near.value() }), true);
+}
+
+// Lists the new names of existing channels. Only ticked ones are renamed.
+function namesDialog(all) {
+  const plan = planNames(layout(), guild().style, all ? (name, c) => suggestEmojis(name, c.kind)[0] : null);
+  if (!plan.length) { toast(t('namesFine')); return; }
+  const boxes = plan.map((r) => h('input', { type: 'checkbox', checked: true, 'aria-label': r.from }));
+  let made;
+  openForm(t('namesTitle'), [h('p', {}, t('namesText')), h('p', { className: 'soft' }, t('namesLimit')),
+    h('div', { className: 'result names' }, plan.map((r, i) => h('label', { className: 'check' }, boxes[i], h('span', {}, `${r.from} → `, h('b', {}, r.to)))))], t('namesGo'),
+  async () => { made = await call('names', { renames: plan.filter((_, i) => boxes[i].checked) }); }, false,
+  () => t('namesDone').replace('{n}', made.renamed) + (made.failed ? ` ${t('namesFailed').replace('{n}', made.failed)}` : ''));
+}
 
 function categoryDialog() {
   const name = h('input', { id: 'f-name', maxLength: 100, required: true, autocomplete: 'off' });
@@ -349,6 +409,7 @@ const views = {
       return h('section', { className: 'card' }, h('div', { className: 'cat' }, h('h2', {}, title), cat && h('div', { className: 'acts' }, button(t('rename'), () => renameCategory(cat)), button(t('access'), () => accessDialog(cat, true)), button(t('del'), () => openForm(t('deleteCat'), [h('p', { className: 'result' }, h('b', {}, cat.name)), h('p', {}, t('deleteCatText'))], t('del'), () => call('catdelete', { channelId: cat.id }), true), 'danger'))), list.length ? list.map(channelRow) : h('p', { className: 'soft' }, t('emptyCategory')));
     };
     return [heading(t('channels'), button(t('newCategory'), categoryDialog), button(t('newChannel'), () => createDialog(false), 'main')),
+      planNames(layout(), g.style).length ? h('div', { className: 'notice' }, h('p', {}, t('namesWrong')), button(t('namesReview'), () => namesDialog(false), 'btn')) : null,
       group(t('noCategory'), null), ...g.categories.map((c) => group(c.name, c.id))];
   },
   temp(g) {
@@ -482,15 +543,22 @@ function styleDialog() {
   const before = part('f-before', 'before'); const between = part('f-between', 'between'); const after = part('f-after', 'after');
   const emoji = h('input', { id: 'f-use', type: 'checkbox', checked: now.emoji });
   const middle = field(t('styleBetween'), between);
+  const ends = h('input', { id: 'f-ends', type: 'checkbox', checked: now.first !== undefined });
+  const first = h('input', { id: 'f-first', maxLength: 20, autocomplete: 'off', value: now.first ?? '' });
+  const last = h('input', { id: 'f-last', maxLength: 20, autocomplete: 'off', value: now.last ?? '' });
+  const endFields = h('div', { className: 'two' }, field(t('styleFirst'), first), field(t('styleLast'), last));
   const text = h('b'); const voice = h('b');
-  const value = () => ({ before: before.value, between: between.value, after: after.value, emoji: emoji.checked });
+  const value = () => ({ before: before.value, between: between.value, after: after.value, emoji: emoji.checked, ...(ends.checked ? { first: first.value, last: last.value } : {}) });
   const show = () => {
-    middle.hidden = !emoji.checked;
-    text.textContent = formatName('🎂', 'birthdays', value()); voice.textContent = formatName('🔊', 'Lounge', value(), true);
+    middle.hidden = !emoji.checked; endFields.hidden = !ends.checked;
+    text.textContent = styleSample(value()); voice.textContent = formatName('🔊', 'Lounge', value(), true);
   };
-  for (const el of [before, between, after]) el.oninput = show;
-  emoji.onchange = show; show();
-  openForm(t('styleOwn'), [h('p', { className: 'soft' }, t('styleOwnHelp')), field(t('styleBefore'), before), h('label', { className: 'check' }, emoji, t('styleEmoji')), middle, field(t('styleAfter'), after),
+  for (const el of [before, between, after, first, last]) el.oninput = show;
+  emoji.onchange = show; ends.onchange = () => {
+    if (ends.checked && !first.value && !last.value) { first.value = `╭${before.value}`; last.value = `╰${before.value}`; before.value = `├${before.value}`; }
+    show();
+  }; show();
+  openForm(t('styleOwn'), [h('p', { className: 'soft' }, t('styleOwnHelp')), field(t('styleBefore'), before), h('label', { className: 'check' }, ends, t('styleEnds')), endFields, h('label', { className: 'check' }, emoji, t('styleEmoji')), middle, field(t('styleAfter'), after),
     h('p', { className: 'result', role: 'status' }, `${t('text')}: `, text, h('br'), `${t('voice')}: `, voice), h('p', { className: 'soft' }, t('styleSigns'))], t('save'), () => call('style', { style: value() }));
   $('dialog').addEventListener('close', render, { once: true }); // Cancel puts the list back as it was
 }
@@ -512,16 +580,16 @@ function guardDialog(kind) {
 Object.assign(views, {
   setups(g) {
     const own = typeof g.style === 'object';
-    const style = select('s-style', [...STYLES.map((s) => [s, formatName('🎂', 'birthdays', s)]), ['custom', own ? `${t('custom')}: ${formatName('🎂', 'birthdays', g.style)}` : `${t('custom')}…`]], own ? 'custom' : g.style);
+    const style = styleSelect(); if (!own) style.append(h('option', { value: 'custom' }, `${t('custom')}…`));
     style.onchange = () => (style.value === 'custom' ? styleDialog() : run(style, 'style', { style: style.value }));
     const show = (key) => {
       const plan = TEMPLATES[key]; let made;
       const lines = plan.categories.map(([title, , channels]) => h('div', { className: 'plan' }, h('b', {}, word(title, lang)),
-        channels.map(([kind, emoji, name]) => h('div', {}, formatName(emoji, word(name, lang), g.style, isVoice(kind)), h('span', { className: 'tag' }, t(!g.community && ['forum', 'announcement'].includes(kind) ? 'text' : kind))))));
+        channels.map(([kind, emoji, name], n) => h('div', {}, formatName(emoji, word(name, lang), g.style, isVoice(kind), n === 0 ? 'first' : n === channels.length - 1 ? 'last' : 'middle'), h('span', { className: 'tag' }, t(!g.community && ['forum', 'announcement'].includes(kind) ? 'text' : kind))))));
       openForm(`${plan.emoji} ${word(plan.name, lang)}`, [h('p', {}, t('setupAsk')), h('p', { className: 'result' }, h('b', {}, `${t('roles')}: `), plan.roles.map(([r]) => word(r, lang)).join(', ')), ...lines, !g.community && h('p', { className: 'soft' }, t('noForum'))].filter(Boolean), t('useSetup'),
         async () => { made = await call('template', { template: key, lang }); }, false, () => t('setupDone').replace('{c}', made.channels).replace('{k}', made.categories).replace('{r}', made.roles));
     };
-    return [heading(t('setups')), h('p', { className: 'soft' }, t('setupsHelp')), h('br'), h('section', { className: 'card' }, field(t('styleTitle'), style), h('br'), h('p', { className: 'soft' }, t('styleHelp')), own && [h('br'), button(t('styleEdit'), styleDialog)]),
+    return [heading(t('setups')), h('p', { className: 'soft' }, t('setupsHelp')), h('br'), h('section', { className: 'card' }, field(t('styleTitle'), style), h('br'), h('p', { className: 'soft' }, t('styleHelp')), h('br'), h('div', { className: 'acts' }, own && button(t('styleEdit'), styleDialog), button(t('namesUse'), () => namesDialog(true)))),
       h('div', { className: 'tiles' }, Object.entries(TEMPLATES).map(([key, plan]) => h('section', { className: 'card' }, h('h2', {}, `${plan.emoji} ${word(plan.name, lang)}`), h('p', { className: 'soft' }, plan.categories.map(([c]) => word(c, lang)).join(', ')), button(t('open'), () => show(key)))))];
   },
   roles(g) {

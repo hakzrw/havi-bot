@@ -38,7 +38,7 @@ function fakeInteraction(commandName, sub, opts, { perms = Object.values(P), cli
     guild: {
       client: { user: { id: 'bot' } },
       roles: { everyone: { id: 'everyone' } },
-      channels: { create: async (o) => {
+      channels: { cache: new Map(), create: async (o) => {
         const c = fakeChannel('new', o.name); c.permissionsLocked = locked; created.push([o, c]); return c;
       } },
     },

@@ -1,9 +1,9 @@
 // Everything the dashboard and the DMs can do. Both use these same functions.
 import { ChannelType } from 'discord.js';
 import { applyTemplate, deleteCategory, deleteRole, editCategory, giveRole, saveRole, setAccess, setChannelPerms, VOICE } from './build.js';
-import { announcement, createChannel, lockChannel, makeTemporary, startTimer, styleOf, TYPES, unlockChannel } from './handlers.js';
+import { announcement, applyNames, createChannel, layout, lockChannel, makeTemporary, placeForNew, startTimer, styleOf, TYPES, unlockChannel } from './handlers.js';
 import { clearMessages, findMembers, moderate, setAutomod, setLogChannel } from './moderation.js';
-import { checkStyle, formatName, parseName, UserError } from './names.js';
+import { checkStyle, formatName, parseName, placeOf, UserError } from './names.js';
 import { secure, setGuard, setLevel, setPause } from './protect.js';
 
 export const TYPE_NAMES = Object.fromEntries(Object.entries(TYPES).map(([k, v]) => [v, k]));
@@ -55,29 +55,35 @@ export const actions = {
       category: findCategory(guild, body.categoryId), isPrivate: body.private === true, type: TYPES[type], reason: REASON, style: styleOf(guild, settings), extra: extras(guild, TYPES[type], body),
     });
     if (expiresAt) await startTimer(channel, store, expiresAt, body.ending === 'delete' ? 'delete' : 'lock');
+    if (body.renames) await applyNames(guild, styleOf(guild, settings), body.renames, REASON);
     return { channelId: channel.id, name: channel.name };
   },
   async edit(guild, body, { settings }) {
     const channel = findChannel(guild, body.channelId);
     const changes = Object.fromEntries(Object.entries(extras(guild, channel.type, body)).filter(([k, v]) => (channel[k] ?? 0) !== v && !(v === false && !channel[k])));
-    const now = parseName(channel.name, styleOf(guild, settings));
+    const style = styleOf(guild, settings);
+    const now = parseName(channel.name, style);
+    const parent = findCategory(guild, body.categoryId)?.id ?? null;
+    const moved = parent !== (channel.parentId ?? null);
+    const place = moved ? placeForNew(guild, channel.type, parent, channel.id) : placeOf(layout(guild), channel);
     if (body.name !== now.name || (body.emoji || null) !== now.emoji) {
-      const name = formatName(text(body.emoji, 50), text(body.name, 100), styleOf(guild, settings), VOICE.has(channel.type));
+      const name = formatName(text(body.emoji, 50), text(body.name, 100), style, VOICE.has(channel.type), place);
       if (name !== channel.name) changes.name = name;
     }
     const topic = text(body.topic, 1024).trim();
     if (!VOICE.has(channel.type) && topic !== (channel.topic ?? '')) changes.topic = topic;
-    const parent = findCategory(guild, body.categoryId)?.id ?? null;
-    if (parent !== (channel.parentId ?? null)) Object.assign(changes, { parent, lockPermissions: false });
+    if (moved) Object.assign(changes, { parent, lockPermissions: false });
     // One request for everything, because Discord limits how often a channel can change.
     if (Object.keys(changes).length) await channel.edit({ ...changes, reason: REASON });
+    if (body.renames) await applyNames(guild, style, body.renames, REASON);
   },
   lock: (guild, body) => lockChannel(findChannel(guild, body.channelId)),
   unlock: (guild, body) => unlockChannel(findChannel(guild, body.channelId)),
-  async delete(guild, body, { store }) {
+  async delete(guild, body, { store, settings }) {
     const channel = findChannel(guild, body.channelId);
     await channel.delete(REASON);
     store.remove(channel.id);
+    if (body.renames) await applyNames(guild, styleOf(guild, settings), body.renames, REASON);
   },
   async timer(guild, body, { store }) {
     const channel = findChannel(guild, body.channelId);
@@ -121,6 +127,8 @@ export const actions = {
   roledelete: (guild, body, { by }) => deleteRole(guild, body, by),
   rolegive: (guild, body, { by }) => giveRole(guild, body, by),
   template: (guild, body, { by, settings }) => applyTemplate(guild, body, by, styleOf(guild, settings)),
+  // Gives existing channels the server's style, or corrects their symbols.
+  names: (guild, body, { settings }) => applyNames(guild, styleOf(guild, settings), body.renames, REASON, true),
   async style(guild, body, { settings }) {
     settings.data[guild.id] = { ...settings.data[guild.id], style: checkStyle(body.style) };
     settings.save();

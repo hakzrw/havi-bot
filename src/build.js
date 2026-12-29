@@ -1,7 +1,7 @@
 // Channel access, detailed permissions, roles and ready-made setups.
 import { ChannelType, OverwriteType, PermissionFlagsBits as P, PermissionsBitField } from 'discord.js';
-import { createChannel, TYPES } from './handlers.js';
-import { parseName, UserError } from './names.js';
+import { createChannel, layout, TYPES } from './handlers.js';
+import { parseName, placeOf, UserError, withNew } from './names.js';
 import { CHANNEL_PERMS, pick, PRESETS, ROLE_PERMS, TEMPLATES } from './templates.js';
 
 export const VOICE = new Set([ChannelType.GuildVoice, ChannelType.GuildStageVoice]);
@@ -162,12 +162,14 @@ export async function applyTemplate(guild, { template, lang }, by, style) {
         made.categories += 1;
         if (access !== 'open') await category.permissionOverwrites.set(planAccess(category, access, staff), reason);
       }
-      for (const [kind, emoji, channelNames, own] of channels) {
-        const name = pick(channelNames, lang);
-        if (guild.channels.cache.some((c) => c.parentId === category.id && same(parseName(c.name, style).name.replace(/\s+/g, '-'), name.replace(/\s+/g, '-')))) continue;
+      const missing = channels.map(([kind, emoji, channelNames, own], n) => ({ kind, emoji, name: pick(channelNames, lang), own, id: `new${n}` })).filter(({ name }) => !(guild.channels.cache.some((c) => c.parentId === category.id && same(parseName(c.name, style).name.replace(/\s+/g, '-'), name.replace(/\s+/g, '-')))));
+      // Each symbol depends on what the category will look like in the end.
+      const planned = missing.map((m) => ({ id: m.id, voice: m.kind === 'voice', parentId: category.id }));
+      const final = planned.reduce(withNew, layout(guild));
+      for (const [n, { kind, emoji, name, own }] of missing.entries()) {
         // Forums and announcement channels only exist in Community servers.
         const type = !community && ['forum', 'announcement'].includes(kind) ? 'text' : kind;
-        const channel = await createChannel(guild, { emoji, name, type: TYPES[type], category, reason, style });
+        const channel = await createChannel(guild, { emoji, name, type: TYPES[type], category, reason, style, place: placeOf(final, planned[n]) });
         made.channels += 1;
         if (own) await channel.permissionOverwrites.set(planAccess(channel, own, staff), reason);
       }

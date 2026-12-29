@@ -25,6 +25,7 @@ const FILES = {
   '/login.js': ['../web/login.js', 'text/javascript'],
   '/templates.js': ['templates.js', 'text/javascript'],
   '/text.js': ['../web/text.js', 'text/javascript'],
+  '/emojis.js': ['emojis.js', 'text/javascript'],
   '/names.js': ['names.js', 'text/javascript'],
 };
 const NEEDED = ['ViewChannel', 'ManageChannels', 'ManageRoles', 'SendMessages', 'SendMessagesInThreads', 'CreatePublicThreads', 'MentionEveryone', 'ReadMessageHistory', 'ManageMessages', 'ModerateMembers', 'KickMembers', 'BanMembers', 'ManageGuild', 'Administrator'];
@@ -73,7 +74,7 @@ const PUBLIC_FILES = new Set(['/login', '/login.js', '/style.css', '/icon.svg'])
 function describeGuild(guild, by, { store, settings }, invite) {
   const all = [...guild.channels.cache.values()].filter((c) => c.type === ChannelType.GuildCategory || TYPE_NAMES[c.type]);
   const voice = (c) => (VOICE.has(c.type) ? 1 : 0);
-  all.sort((a, b) => voice(a) - voice(b) || a.rawPosition - b.rawPosition);
+  all.sort((a, b) => voice(a) - voice(b) || a.rawPosition - b.rawPosition || (BigInt(a.id) < BigInt(b.id) ? -1 : 1));
   return {
     members: guild.memberCount,
     access: invite(guild.id),

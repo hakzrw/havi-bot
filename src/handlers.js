@@ -3,12 +3,39 @@ import {
   PermissionFlagsBits as P, RateLimitError, TextInputBuilder, TextInputStyle,
 } from 'discord.js';
 import { ACTIONS, clearMessages, moderate } from './moderation.js';
-import { formatName, parseName, UserError, usesEmoji } from './names.js';
+import { suggestEmojis } from './emojis.js';
+import { formatName, parseName, placeOf, planNames, UserError, usesEmoji, withNew } from './names.js';
 
 export const TYPES = { text: ChannelType.GuildText, voice: ChannelType.GuildVoice, announcement: ChannelType.GuildAnnouncement, forum: ChannelType.GuildForum, stage: ChannelType.GuildStageVoice };
 const VOICE = new Set([ChannelType.GuildVoice, ChannelType.GuildStageVoice]);
 // The home server uses ├・emoji・name. Other servers start with emoji・name and can choose.
 export const styleOf = (guild, settings) => settings?.data[guild.id]?.style ?? (!settings || settings.data._home === guild.id ? 'haven' : 'simple');
+const KIND = Object.fromEntries(Object.entries(TYPES).map(([name, type]) => [type, name]));
+
+// The channels in the order Discord shows them.
+export const layout = (guild) => [...guild.channels.cache.values()].filter((c) => KIND[c.type])
+  .map((c) => ({ id: c.id, name: c.name, voice: VOICE.has(c.type), kind: KIND[c.type], parentId: c.parentId ?? null, at: c.rawPosition }))
+  .sort((a, b) => a.voice - b.voice || a.at - b.at || (BigInt(a.id) < BigInt(b.id) ? -1 : 1));
+export const placeForNew = (guild, type, parentId, id = 'new') => {
+  const item = { id, voice: VOICE.has(type), parentId: parentId ?? null };
+  return placeOf(withNew(layout(guild), item), item);
+};
+const suggest = (name, c) => suggestEmojis(name, c.kind)[0];
+export const namePlan = (guild, style, all = false) => planNames(layout(guild), style, all ? suggest : null);
+
+// Renames only what the person saw and agreed to, and only if it is still right.
+export async function applyNames(guild, style, approved, reason, all = false) {
+  if (!Array.isArray(approved) || approved.length > 500) throw new UserError('Bad request.');
+  const result = { renamed: 0, failed: 0 };
+  for (const item of namePlan(guild, style, all)) {
+    if (!approved.some((a) => a?.id === item.id && a.from === item.from && a.to === item.to)) continue;
+    try { await guild.channels.cache.get(item.id).edit({ name: item.to, reason }); result.renamed += 1; } catch (error) {
+      result.failed += 1;
+      if (!(error instanceof RateLimitError)) console.error(`Could not rename ${item.from}:`, error.message);
+    }
+  }
+  return result;
+}
 const LOCKED = { SendMessages: false, SendMessagesInThreads: false, CreatePublicThreads: false };
 const UNLOCKED = { SendMessages: null, SendMessagesInThreads: null, CreatePublicThreads: null };
 const stamp = (ms, style = 'F') => `<t:${Math.floor(ms / 1000)}:${style}>`;
@@ -27,8 +54,8 @@ function requireAccess(i, channel, permission = P.ManageChannels) {
 }
 
 // Shared by the slash commands and the dashboard.
-export async function createChannel(guild, { emoji, name, type, category, topic, isPrivate, creatorId, reason, style = 'haven', extra = {} }) {
-  const options = { ...extra, name: formatName(emoji, name, style, VOICE.has(type)), type, parent: category?.id, reason };
+export async function createChannel(guild, { emoji, name, type, category, topic, isPrivate, creatorId, reason, style = 'haven', place = placeForNew(guild, type, category?.id), extra = {} }) {
+  const options = { ...extra, name: formatName(emoji || suggestEmojis(name, KIND[type])[0], name, style, VOICE.has(type), place), type, parent: category?.id, reason };
   if (topic && !VOICE.has(type)) options.topic = topic;
   if (isPrivate) {
     options.permissionOverwrites = [
@@ -76,7 +103,7 @@ function createFromCommand(i, type, ctx) {
   const category = i.options.getChannel('category');
   if (category) requireAccess(i, category);
   return createChannel(i.guild, {
-    emoji: i.options.getString('emoji', true),
+    emoji: i.options.getString('emoji'),
     name: i.options.getString('name', true),
     topic: i.options.getString('topic'),
     isPrivate: i.options.getBoolean('private') ?? false,
@@ -84,18 +111,24 @@ function createFromCommand(i, type, ctx) {
   });
 }
 
+// Neighbours are never renamed without asking, so say where to do it.
+export function symbolNote(guild, ctx) {
+  const count = namePlan(guild, styleOf(guild, ctx?.settings)).length;
+  return count ? ` ${count === 1 ? 'One channel now has' : `${count} channels now have`} the wrong symbol for ${count === 1 ? 'its' : 'their'} place. You can fix that in the dashboard, under All channels.` : '';
+}
+
 const channelActions = {
   async create(i, store, ctx) {
     const channel = await createFromCommand(i, TYPES[i.options.getString('type') ?? 'text'], ctx);
-    await i.editReply(`Created ${channel}.`);
+    await i.editReply(`Created ${channel}.${symbolNote(i.guild, ctx)}`);
   },
   async rename(i, store, ctx) {
     const channel = i.options.getChannel('channel', true);
     requireAccess(i, channel);
     const style = styleOf(i.guild, ctx?.settings);
-    const emoji = i.options.getString('emoji') ?? parseName(channel.name, style).emoji;
-    if (!emoji && usesEmoji(style)) throw new UserError('That channel has no emoji yet, so please fill in the emoji option too.');
-    await channel.setName(formatName(emoji ?? '', i.options.getString('name', true), style, VOICE.has(channel.type)));
+    const name = i.options.getString('name', true);
+    const emoji = i.options.getString('emoji') ?? parseName(channel.name, style).emoji ?? (usesEmoji(style) ? suggestEmojis(name, KIND[channel.type])[0] : '');
+    await channel.setName(formatName(emoji, name, style, VOICE.has(channel.type), placeOf(layout(i.guild), channel)));
     await i.editReply(`Renamed it to ${channel}.`);
   },
   async topic(i) {

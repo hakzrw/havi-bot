@@ -112,3 +112,4 @@ input[type=color]{padding:4px;cursor:pointer}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}.tiles .card{margin:0;display:grid;gap:10px;justify-items:start;align-content:start}
 .plan{display:grid;gap:4px}.plan div{padding-left:14px;overflow-wrap:anywhere}
 .swatch{width:16px;height:16px;border-radius:50%;flex:none}dialog .notice{margin:0}
+.names{display:grid;gap:8px}.emojis+*{margin-top:0}
