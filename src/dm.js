@@ -233,7 +233,7 @@ async function answer(message, client, ctx) {
     return;
   }
   // A dev may not have a server of their own.
-  if (!guild && first === 'dashboard' && ctx.online && ctx.publicUrl && ctx.support?.onTeam(message.author.id)) { await sendLink(message, ctx); return; }
+  if (!guild && first === 'dashboard' && ctx.online && ctx.publicUrl && (ctx.support?.onTeam(message.author.id) || ctx.support?.hasTickets(message.author.id))) { await sendLink(message, ctx); return; }
   if (!guild) return;
   const ai = ctx.assistant.ready && ctx.managers.isOperator(message.author.id); // the AI key is the operator's
   const { channel, author } = message;

@@ -60,20 +60,60 @@ test('a ticket reaches the developer, and only the two of them see it', async ()
   assert.equal((await seen(DEVELOPER)).tickets.length, 2);
   assert.equal((await seen(DEVELOPER)).tickets.find((x) => x.id === 2).guildId, null);
   assert.deepEqual((await seen(DEVELOPER)).servers.map((s) => s.mine), [false, false]);
-  for (const what of ['reply', 'status', 'see']) assert.equal((await post(OTHER, what, { id: 1, text: 'hi', fixed: true })).json.code, 'gone');
+  for (const what of ['reply', 'status', 'see']) assert.equal((await post(OTHER, what, { id: 1, text: 'hi', status: 'closed' })).json.code, 'gone');
   assert.equal((await ask(DEVELOPER, 'GET', '/api/state')).json.help.unread, 2);
 
   sent.length = 0;
   await post(DEVELOPER, 'reply', { id: 1, text: 'Try now' });
-  assert.deepEqual(sent[0].slice(0, 2), [OWNER, 'Havi Dev a répondu à ton ticket 1']);
-  assert.equal((await seen(OWNER)).tickets[0].messages[1].by, 'Havi Dev');
+  assert.deepEqual(sent[0].slice(0, 2), [OWNER, 'someone a répondu à ton ticket 1']);
+  assert.equal((await seen(OWNER)).tickets[0].messages[2].by, 'someone');
+  assert.equal((await seen(OWNER)).tickets[0].messages[2].title, 'Founder, Owner & Dev');
+  assert.equal((await seen(OWNER)).tickets[0].messages[1].auto, true); // the automatic answer
+  assert.equal((await seen(OWNER)).tickets[0].status, 'waiting');
   assert.equal((await ask(OWNER, 'GET', '/api/state')).json.help.unread, 1);
   await post(OWNER, 'see', { id: 1 });
   assert.equal((await ask(OWNER, 'GET', '/api/state')).json.help.unread, 0);
-  await post(DEVELOPER, 'status', { id: 1, fixed: true });
-  assert.equal((await seen(OWNER)).tickets[0].status, 'fixed');
+  await post(DEVELOPER, 'status', { id: 1, status: 'resolved', note: 'Give the role View Channel' });
+  assert.equal((await seen(OWNER)).tickets[0].status, 'resolved');
+  assert.ok(!JSON.stringify(await seen(OWNER)).includes('View Channel')); // the note stays in the team
   await post(OWNER, 'reply', { id: 1, text: 'Still broken' });
   assert.equal((await seen(OWNER)).tickets[0].status, 'open');
+  assert.deepEqual((await seen(OWNER)).tickets[0].steps.map((x) => x.status), ['open', 'waiting', 'resolved', 'open']);
+  assert.equal((await post(OWNER, 'status', { id: 1, status: 'progress' })).status, 400); // people can only close their own
+  assert.equal((await post(DEVELOPER, 'status', { id: 1, status: 'nonsense' })).status, 400);
+  sent.length = 0; await post(DEVELOPER, 'status', { id: 1, status: 'progress' });
+  assert.deepEqual(sent[0].slice(0, 2), [OWNER, 'Ticket 1: En cours']);
+  await post(OWNER, 'status', { id: 1, status: 'closed' });
+  assert.equal(sent.at(-1)[0], DEVELOPER);
+  assert.equal((await post(OWNER, 'reply', { id: 1, text: 'x' })).json.code, 'ticket_closed');
+});
+
+test('closing notes help with the next ticket, and stay after the old one is gone', async () => {
+  const s = ctx.support; s.data.lessons = [];
+  const open = (text) => s.open({ id: '9', name: 'zoe' }, null, { kind: 'problem', text, lang: 'en' });
+  const { id } = await open('Members cannot see the events channel anymore');
+  await post(DEVELOPER, 'status', { id, status: 'closed', note: 'The role was missing' });
+  s.data.tickets.find((x) => x.id === id).updated = 1; s.save();
+  assert.ok(!s.data.tickets.some((x) => x.id === id));
+  const next = await open('Nobody can see my events channel');
+  const mine = (await ask(DEVELOPER, 'GET', '/api/support')).json;
+  assert.equal(mine.tickets.find((x) => x.id === next.id).similar[0].note, 'The role was missing');
+  assert.equal(mine.lessons.length, 1);
+  const theirs = (await ask(OWNER, 'GET', '/api/support')).json;
+  assert.equal(theirs.lessons, null); assert.ok(!('notes' in (theirs.tickets[0] ?? {})) || theirs.tickets[0].notes === undefined);
+  assert.equal((await post(DEVELOPER, 'suggest', { id: next.id })).json.code, 'ai_off');
+  // The AI gets the text and the notes, never the name.
+  let given; ctx.assistant.client = { beta: { messages: { create: async (x) => { given = x; return { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Hi!' }] }; } } } };
+  assert.equal((await post(DEVELOPER, 'suggest', { id: next.id })).json.text, 'Hi!');
+  assert.ok(JSON.stringify(given).includes('The role was missing') && !JSON.stringify(given).includes('zoe'));
+  ctx.assistant.client = null;
+  await post(DEVELOPER, 'status', { id: next.id, status: 'closed' });
+});
+
+test('old tickets get the new statuses', () => {
+  const old = { next: 3, access: {}, tickets: [{ id: 1, status: 'fixed', at: 1, updated: Date.now(), messages: [], seen: {} }, { id: 2, status: 'open', at: 1, updated: 2, messages: [], seen: {} }] };
+  const { tickets } = new Support({ data: old, save() {} }, client, ctx).data;
+  assert.deepEqual(tickets.map((x) => [x.status, x.steps.length, x.notes.length]), [['resolved', 2, 0], ['open', 1, 0]]);
 });
 
 test('support gets in only after a yes, for a limited time, and never decides for the server', async () => {

@@ -9,6 +9,11 @@ const ROLES = [['Admin|Admin', '#e0457b', 'admin'], ['Moderator|Modérateur', '#
 
 export const TEMPLATES = {
   community: { emoji: '🏡', name: 'Community|Communauté', roles: ROLES, categories: [START, chat(['text', '🎉', 'events|événements']), voice(['🔊', 'Lounge|Salon'], ['🎵', 'Music|Musique']), HELP, STAFF] },
+  support: { emoji: '🛟', name: 'Support server|Serveur d\'assistance', roles: [ROLES[0], ['Dev|Dev', '#f59e0b', 'moderator'], ...ROLES.slice(1)], categories: [
+    ['Info|Infos', 'readonly', [['text', '👋', 'welcome|bienvenue'], ['text', '📜', 'rules|règles'], ['announcement', '📢', 'announcements|annonces'], ['announcement', '🚀', 'updates|mises-à-jour'], ['text', '🎬', 'tiktok|tiktok']]],
+    ['Support|Assistance', 'open', [['text', '❓', 'faq|faq', 'readonly'], ['text', '🛟', 'help|aide'], ['text', '🐛', 'bug-reports|bugs'], ['text', '💡', 'suggestions|suggestions']]],
+    ['Community|Communauté', 'open', [['text', '💬', 'general|général'], ['text', '🖼️', 'showcase|vitrine'], ['voice', '🔊', 'Lounge|Salon']]],
+    ['Team|Équipe', 'private', [['text', '🔒', 'dev-chat|discussion-dev'], ['text', '🎫', 'ticket-talk|discussion-tickets']]]] },
   gaming: { emoji: '🎮', name: 'Gaming|Jeux vidéo', roles: [...ROLES, ['Streamer|Streameur', '#a855f7', 'member']], categories: [START, chat(['text', '🎬', 'clips|clips'], ['text', '🤝', 'find-a-team|trouver-une-équipe']), voice(['🎮', 'Squad 1|Équipe 1'], ['🎮', 'Squad 2|Équipe 2'], ['🔊', 'Lounge|Salon']), STAFF] },
   friends: { emoji: '🛋️', name: 'Friends|Entre amis', roles: [['Friend|Ami', '#f59e0b', 'member']], categories: [chat(['text', '😂', 'memes|memes'], ['text', '📅', 'plans|sorties']), voice(['🔊', 'Hangout|Détente'], ['🍿', 'Movie night|Soirée film'])] },
   study: { emoji: '📚', name: 'Study group|Groupe d\'étude', roles: [['Teacher|Professeur', '#e0457b', 'moderator'], ['Student|Élève', '#3b82f6', 'member']], categories: [START, ['Study|Étude', 'open', [['text', '📝', 'homework|devoirs'], ['text', '📎', 'resources|ressources'], ['forum', '❓', 'questions|questions']]], voice(['📖', 'Study room 1|Salle d\'étude 1'], ['📖', 'Study room 2|Salle d\'étude 2']), STAFF] },

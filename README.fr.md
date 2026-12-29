@@ -24,7 +24,7 @@ Choisis ton serveur, puis écris `/dashboard` dedans. Havi s'occupe du reste.
 
 Tu veux juste regarder ? [Passe dire bonjour à l'entrée](https://havi-bot-production.up.railway.app).
 
-Un souci ou une idée ? Appuie sur **Assistance** dans le tableau de bord. Une vraie personne répond.
+Un souci ou une idée ? Regarde les [réponses rapides](https://havi-bot-production.up.railway.app/faq), ou [ouvre un ticket](https://havi-bot-production.up.railway.app/tickets). Une vraie personne répond, et tu suis chaque étape.
 
 ---
 

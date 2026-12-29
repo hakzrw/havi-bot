@@ -10,7 +10,9 @@ document.documentElement.dataset.theme = localStorage.theme === 'light' ? 'light
 // The team signs in on /dev, and keeps seeing its own page until they are in.
 const team = location.pathname === '/dev' || (sessionStorage.dev === '1' && (asked.has('second') || asked.has('failed')));
 if (team) { sessionStorage.dev = '1'; document.querySelector('h1').textContent = 'Havi Dev'; document.title = 'Havi Dev'; } else delete sessionStorage.dev;
-const home = team ? '/?page=dev' : '/';
+// Discord messages about a ticket link here.
+if (location.pathname === '/tickets') sessionStorage.tickets = '1';
+const home = team ? '/?page=dev' : sessionStorage.tickets ? '/?page=support' : '/';
 const link = say('You can also use /dashboard in your server, or write "dashboard" to Havi in a Discord DM, to get a private link.', 'Tu peux aussi utiliser /dashboard sur ton serveur, ou écrire « dashboard » à Havi en message privé sur Discord, pour recevoir un lien privé.');
 const only = say('To sign in, use /dashboard in your server, or write "dashboard" to Havi in a Discord DM. You get a private link.', 'Pour te connecter, utilise /dashboard sur ton serveur, ou écris « dashboard » à Havi en message privé sur Discord. Tu reçois un lien privé.');
 const away = say('Havi can\'t be reached. Try again.', 'Impossible de joindre Havi. Réessaie.');

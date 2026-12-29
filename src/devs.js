@@ -1,7 +1,7 @@
 // The team that helps the person who runs Havi. A dev only answers tickets, unless they get more.
 import { UserError } from './names.js';
 
-export const RIGHTS = ['servers', 'status']; // ask to open servers; see how Havi is doing
+export const RIGHTS = ['servers', 'status', 'ai']; // ask to open servers; see how Havi is doing; AI drafts, paid by the owner's key
 const MAX = 20;
 const MAX_LOG = 300;
 const rights = (can) => Object.fromEntries(RIGHTS.map((r) => [r, can?.[r] === true]));
@@ -37,10 +37,11 @@ export class Devs {
     this.note(user.id, 'joined');
     return { id: user.id, name: user.username };
   }
-  change({ id, can }) {
+  change({ id, can, shown, title }) {
     const dev = this.get(id);
     if (!dev) throw new UserError('That person is no longer a dev.', 'gone');
-    dev.can = rights(can);
+    const text = (value, max) => String(value ?? '').trim().slice(0, max);
+    Object.assign(dev, { can: rights(can), shown: text(shown, 32) || dev.name, title: text(title, 60) || 'Dev' });
     this.note(id, 'changed');
   }
   remove({ id }) {

@@ -4,11 +4,15 @@ import { UserError } from './names.js';
 
 export const DEV = 'Havi Dev';
 export const KINDS = ['question', 'problem', 'request'];
+export const STATUSES = ['open', 'progress', 'waiting', 'escalated', 'resolved', 'closed'];
+const over = (x) => ['resolved', 'closed'].includes(x.status);
 const DAY = 86_400_000;
 const MAX_OPEN = 5; // tickets of one person
 const MAX_HOUR = 20; // messages of one person
 const MAX_LOG = 200;
 const KEEP_CLOSED = 90 * DAY;
+const MAX_LESSONS = 500; // closing notes, kept after their ticket is gone
+const BOSS_TITLE = 'Founder, Owner & Dev';
 // Support can never do these. Only the server's own people can.
 export const NOT_SUPPORT = new Set(['restore', 'rebuild', 'backupdelete', 'allow', 'refuse', 'endsupport']);
 const READS = new Set(['members', 'backupplan']);
@@ -16,12 +20,20 @@ const READS = new Set(['members', 'backupplan']);
 const words = {
   en: {
     question: 'Question', problem: 'Problem or complaint', request: 'Request', open: 'Open the dashboard', signIn: 'If it asks you to sign in, write `dashboard` to me here.',
-    answered: (n) => `${DEV} answered your ticket ${n}`, fixed: (n) => `Your ticket ${n} is marked as fixed`, fixedText: 'Not solved yet? Answer in the ticket and it opens again.',
+    answered: (n, who) => `${who} answered your ticket ${n}`, status: 'Status', signOff: 'You can follow it under **Support**.',
+    got: (n) => `We got your ticket ${n}`,
+    auto: (n) => `Thanks for writing! Your ticket number is ${n}. A real person reads it and answers here. You get a Discord message with each answer and each change of status. Want to add something? Just answer this ticket.`,
+    names: { open: 'Open', progress: 'In progress', waiting: 'Waiting for you', escalated: 'Escalated', resolved: 'Resolved', closed: 'Closed' },
+    changed: { open: 'Your ticket is open again.', progress: 'Someone is working on it.', waiting: 'We need an answer from you to go on.', escalated: 'Your ticket went to the person in charge. They will look at it.', resolved: 'Not solved yet? Answer in the ticket and it opens again.', closed: 'This ticket is closed. For anything else, open a new one.' },
     ask: (g, who) => `${who} asks to open ${g}`, askText: (r) => `Reason: ${r}\n\nNothing happens unless you allow it. In the dashboard, open **Support** to allow or refuse. Changes made by support stay, so back up your server first. The page has a button for it.`,
   },
   fr: {
     question: 'Question', problem: 'Problème ou plainte', request: 'Demande', open: 'Ouvrir le tableau de bord', signIn: 'S\'il te demande de te connecter, écris-moi `dashboard` ici.',
-    answered: (n) => `${DEV} a répondu à ton ticket ${n}`, fixed: (n) => `Ton ticket ${n} est marqué comme réglé`, fixedText: 'Pas encore réglé ? Réponds dans le ticket et il se rouvre.',
+    answered: (n, who) => `${who} a répondu à ton ticket ${n}`, status: 'Statut', signOff: 'Tu peux le suivre sous **Assistance**.',
+    got: (n) => `Nous avons reçu ton ticket ${n}`,
+    auto: (n) => `Merci pour ton message ! Ton ticket porte le numéro ${n}. Une vraie personne le lit et te répond ici. Tu reçois un message Discord à chaque réponse et à chaque changement de statut. Tu veux ajouter quelque chose ? Réponds simplement à ce ticket.`,
+    names: { open: 'Ouvert', progress: 'En cours', waiting: 'En attente de toi', escalated: 'Transmis au responsable', resolved: 'Résolu', closed: 'Fermé' },
+    changed: { open: 'Ton ticket est de nouveau ouvert.', progress: 'Quelqu\'un s\'en occupe.', waiting: 'Nous avons besoin de ta réponse pour continuer.', escalated: 'Ton ticket a été transmis au responsable, qui va le regarder.', resolved: 'Pas encore réglé ? Réponds dans le ticket et il se rouvre.', closed: 'Ce ticket est fermé. Pour autre chose, ouvres-en un nouveau.' },
     ask: (g, who) => `${who} demande l'accès à ${g}`, askText: (r) => `Raison : ${r}\n\nRien ne se passe sans ton accord. Dans le tableau de bord, ouvre **Assistance** pour accepter ou refuser. Les changements faits par l'assistance restent, alors sauvegarde d'abord ton serveur. La page a un bouton pour ça.`,
   },
 };
@@ -32,15 +44,22 @@ const clean = (value, max) => {
   return text;
 };
 
+// The words that say what a ticket is about, to find similar ones.
+const wordsOf = (text) => [...new Set(text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[a-z]{4,}/g) ?? [])].slice(0, 40);
+
 export class Support {
   constructor(file, client, ctx) {
     this.file = file; this.client = client; this.ctx = ctx;
-    file.data = { next: 1, tickets: [], access: {}, ...file.data };
+    file.data = { next: 1, tickets: [], access: {}, lessons: [], me: null, ...file.data };
+    for (const x of this.data.tickets) { // from before 3.14
+      if (x.status === 'fixed') x.status = 'resolved';
+      x.steps ??= [{ status: 'open', at: x.at }, ...(x.status === 'open' ? [] : [{ status: x.status, at: x.updated }])]; x.notes ??= [];
+    }
   }
   get data() { return this.file.data; }
   save() {
     const old = Date.now() - KEEP_CLOSED;
-    this.data.tickets = this.data.tickets.filter((x) => x.status === 'open' || x.updated > old);
+    this.data.tickets = this.data.tickets.filter((x) => !over(x) || x.updated > old);
     this.file.save();
   }
   // The person who runs Havi, and the devs they added.
@@ -51,7 +70,16 @@ export class Support {
   can(userId, right) { return this.isDev(userId) && (this.ctx.managers.isOperator(userId) || this.ctx.devs.can(userId, right)); }
   nameOf({ id }) { const dev = this.ctx.devs?.get(id); return dev && !this.ctx.managers.isOperator(id) ? `${DEV} (${dev.name})` : DEV; }
 
-  async tell(userId, title, text, lang = 'en', page = '/?page=support') {
+  // How people on the team appear in tickets: a name and a position. Only the person who runs Havi sets these.
+  profile({ id, name }) {
+    if (this.ctx.managers.isOperator(id)) return { name: this.data.me?.name || name || DEV, title: this.data.me?.title || BOSS_TITLE };
+    const dev = this.ctx.devs?.get(id);
+    return { name: dev?.shown || dev?.name || DEV, title: dev?.title || 'Dev' };
+  }
+  setProfile(user, { name, title }) { this.data.me = { name: clean(name, 32), title: clean(title, 60) }; this.file.save(); }
+  hasTickets(userId) { return this.data.tickets.some((x) => x.userId === userId); }
+
+  async tell(userId, title, text, lang = 'en', page = '/tickets') {
     if (!userId) return false;
     const w = words[lang] ?? words.en;
     const embed = new EmbedBuilder().setColor(0xffd27a).setTitle(title.slice(0, 256)).setDescription(text.slice(0, 4000));
@@ -92,49 +120,99 @@ export class Support {
     if (!KINDS.includes(kind)) throw new UserError('Pick what it is about.');
     const message = clean(text, 2000);
     if (!this.isDev(user.id)) {
-      if (this.data.tickets.filter((x) => x.userId === user.id && x.status === 'open').length >= MAX_OPEN) throw new UserError('You already have 5 open tickets. Add to one of them.', 'too_many_open');
+      if (this.data.tickets.filter((x) => x.userId === user.id && !over(x)).length >= MAX_OPEN) throw new UserError('You already have 5 open tickets. Add to one of them.', 'too_many_open');
       this.checkPace(user.id);
     }
     const now = Date.now();
     const ticket = {
       id: this.data.next, kind, status: 'open', userId: user.id, userName: user.name, guildId: guild?.id ?? null, guildName: guild?.name ?? null, lang: lang === 'fr' ? 'fr' : 'en',
-      at: now, updated: now, seen: { user: now, dev: 0 }, messages: [{ dev: false, by: user.name, text: message, at: now }],
+      at: now, updated: now, seen: { user: now, dev: 0 }, steps: [{ status: 'open', at: now }], notes: [],
+      messages: [{ dev: false, by: user.name, text: message, at: now }],
     };
+    const w = words[ticket.lang];
+    ticket.messages.push({ dev: true, auto: true, by: 'Havi', text: w.auto(ticket.id), at: now });
     this.data.next += 1;
     this.data.tickets.push(ticket);
     this.save();
     const told = await this.tellTeam(`New ticket ${ticket.id}: ${words.en[kind]}`, `From **${user.name}**${guild ? `, server **${guild.name}**` : ''}\n\n${message}`, user.id);
+    if (!this.isDev(user.id)) await this.tell(user.id, w.got(ticket.id), `${w.auto(ticket.id)}\n\n**${w.status}:** ${w.names.open}`, ticket.lang);
     return { id: ticket.id, told };
   }
-  async reply(user, { id, text }) {
+  // Changes the status and remembers when.
+  move(ticket, status, by = null) {
+    if (ticket.status === status) return false;
+    const at = Date.now();
+    Object.assign(ticket, { status, updated: at });
+    ticket.steps = [...ticket.steps, { status, at, ...(by ? { by } : {}) }].slice(-50);
+    return true;
+  }
+  async reply(user, { id, text, status }) {
     const ticket = this.find(id, user.id);
+    if (ticket.status === 'closed') throw new UserError('This ticket is closed. Open a new one.', 'ticket_closed');
     const message = clean(text, 2000);
     const dev = this.isDev(user.id) && ticket.userId !== user.id;
     if (!dev && !this.isDev(user.id)) this.checkPace(user.id);
     if (ticket.messages.length >= 200) throw new UserError('This ticket is full. Open a new one.', 'too_many');
-    const now = Date.now();
-    ticket.messages.push({ dev, by: dev ? DEV : user.name, text: message, at: now, ...(dev ? { who: this.nameOf(user) } : {}) });
+    const now = Date.now(); const me = dev ? this.profile(user) : { name: user.name };
+    ticket.messages.push({ dev, by: me.name, ...(dev ? { title: me.title } : {}), text: message, at: now });
     if (dev) this.ctx.devs?.note(user.id, 'reply', id);
-    Object.assign(ticket, { updated: now, status: 'open' }); ticket.seen[dev ? 'dev' : 'user'] = now;
+    // An escalated ticket stays with the person in charge until they answer.
+    const stays = ticket.status === 'escalated' && !(dev && this.isBoss(user.id));
+    if (!stays) this.move(ticket, dev ? (['progress', 'waiting'].includes(status) ? status : 'waiting') : ticket.status === 'waiting' ? 'progress' : ticket.status === 'resolved' ? 'open' : ticket.status);
+    ticket.updated = now; ticket.seen[dev ? 'dev' : 'user'] = now;
     this.save();
-    const told = dev ? await this.tell(ticket.userId, words[ticket.lang].answered(ticket.id), `${message}\n\n${words[ticket.lang].signIn}`, ticket.lang)
+    const w = words[ticket.lang];
+    const told = dev ? await this.tell(ticket.userId, w.answered(ticket.id, me.name), `${message}\n\n**${me.name}** · ${me.title}\n**${w.status}:** ${w.names[ticket.status]}\n\n${w.signIn}`, ticket.lang)
       : await this.tellTeam(`Ticket ${ticket.id}: new answer from ${user.name}`, message, user.id);
     return { told };
   }
-  async status(user, { id, fixed }) {
+  // The person closes their own ticket. The team sets any status, and can leave a note that only the team sees.
+  async status(user, { id, status, note }) {
     const ticket = this.find(id, user.id);
     const dev = this.isDev(user.id) && ticket.userId !== user.id;
-    const status = fixed ? 'fixed' : 'open';
-    if (ticket.status === status) return {};
-    const now = Date.now();
-    Object.assign(ticket, { status, updated: now }); ticket.seen[dev ? 'dev' : 'user'] = now;
+    if (!(dev ? STATUSES.filter((x) => x !== 'escalated') : ['closed']).includes(status)) throw new UserError('Pick a status from the list.');
+    const why = dev && note ? clean(note, 1000) : null;
+    if (why) {
+      const at = Date.now(); const by = this.profile(user).name;
+      ticket.notes.push({ kind: 'close', by, text: why, at });
+      this.data.lessons = [...this.data.lessons.filter((x) => x.id !== ticket.id), { id: ticket.id, kind: ticket.kind, words: wordsOf(ticket.messages.filter((m) => !m.dev).map((m) => m.text).join(' ')), note: why, by, at }].slice(-MAX_LESSONS);
+    }
+    const moved = this.move(ticket, status, dev ? this.profile(user).name : ticket.userName);
+    ticket.seen[dev ? 'dev' : 'user'] = Date.now();
     this.save();
-    const w = words[ticket.lang];
-    if (dev) this.ctx.devs?.note(user.id, fixed ? 'fixed' : 'reopened', id);
-    if (dev && fixed) await this.tell(ticket.userId, w.fixed(ticket.id), w.fixedText, ticket.lang);
-    if (!dev) await this.tellTeam(`Ticket ${ticket.id} ${fixed ? 'closed' : 'opened again'} by ${user.name}`, ticket.messages[0].text, user.id);
+    if (!moved) return {};
+    if (dev) { this.ctx.devs?.note(user.id, status === 'open' ? 'reopened' : over(ticket) ? 'fixed' : 'status', id); await this.tellStatus(ticket); }
+    else await this.tellTeam(`Ticket ${ticket.id} closed by ${user.name}`, ticket.messages[0].text, user.id);
     return {};
   }
+  tellStatus(ticket) { const w = words[ticket.lang]; return this.tell(ticket.userId, `Ticket ${ticket.id}: ${w.names[ticket.status]}`, `${w.changed[ticket.status]}\n\n${w.signOff}`, ticket.lang); }
+  // A dev passes a ticket on to the person who runs Havi. The note stays inside the team.
+  async escalate(user, { id, note }) {
+    const ticket = this.find(id, user.id);
+    if (!this.isDev(user.id) || this.isBoss(user.id) || ticket.userId === user.id) throw new UserError('Only a dev can pass a ticket on.', 'gone');
+    if (ticket.status === 'escalated' || over(ticket)) throw new UserError('This ticket can\'t be passed on now.', 'no_escalate');
+    const why = clean(note, 1000); const { name } = this.profile(user);
+    ticket.notes.push({ kind: 'escalate', by: name, text: why, at: Date.now() });
+    this.move(ticket, 'escalated', name);
+    ticket.seen.dev = 0; // new again, for the person in charge
+    this.save();
+    this.ctx.devs?.note(user.id, 'escalate', id);
+    const told = await this.tellDev(`Ticket ${ticket.id} needs you`, `**${name}** passed it on: ${why}\n\n**The ticket:** ${ticket.messages[0].text}`);
+    await this.tellStatus(ticket);
+    return { told };
+  }
+  similar(ticket) {
+    const own = new Set(wordsOf(ticket.messages.filter((m) => !m.dev).map((m) => m.text).join(' ')));
+    return this.data.lessons.filter((x) => x.id !== ticket.id).map((x) => [x.words.filter((y) => own.has(y)).length, x]).filter(([n]) => n >= 2).sort((a, b) => b[0] - a[0]).slice(0, 3).map(([, { words: _, ...x }]) => x);
+  }
+  // A draft for a dev to check and change. The person's name and server are left out.
+  async suggest(user, { id }) {
+    const ticket = this.find(id, user.id);
+    if (!this.can(user.id, 'ai') || !this.ctx.assistant.ready) throw new UserError('AI suggestions are off.', 'ai_off');
+    this.ctx.devs?.note(user.id, 'suggest', id);
+    return { text: await this.ctx.assistant.draftAnswer({ lang: ticket.lang, kind: ticket.kind, messages: ticket.messages.filter((m) => !m.auto), notes: this.similar(ticket).map((x) => x.note) }) };
+  }
+  lessons() { return this.data.lessons.map(({ words: _, ...x }) => x).reverse(); }
   see(user, { id }) {
     const ticket = this.find(id, user.id);
     ticket.seen[this.isDev(user.id) && ticket.userId !== user.id ? 'dev' : 'user'] = Date.now();
@@ -144,7 +222,7 @@ export class Support {
   listFor(userId) {
     const all = this.isDev(userId);
     return this.data.tickets.filter((x) => all || x.userId === userId).sort((a, b) => b.updated - a.updated)
-      .map(({ seen, userId: author, lang, ...x }) => ({ ...x, messages: x.messages.map(({ who, ...m }) => (all && who ? { ...m, by: who } : m)), mine: author === userId, fresh: this.isNew({ seen, updated: x.updated, userId: author }, userId) }));
+      .map(({ seen, userId: author, lang, ...x }) => ({ ...x, notes: all ? x.notes : undefined, similar: all && !over(x) ? this.similar(x) : undefined, messages: x.messages.map(({ who, ...m }) => (all && who ? { ...m, by: who } : m)), mine: author === userId, fresh: this.isNew({ seen, updated: x.updated, userId: author }, userId) }));
   }
   unread(userId) { return this.data.tickets.filter((x) => (x.userId === userId || this.isDev(userId)) && this.isNew(x, userId)).length; }
 

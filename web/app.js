@@ -872,7 +872,7 @@ async function load() {
   const now = JSON.stringify([state, problem, HELP.has(view) && help.data()]);
   if (now === shown) return;
   // Redrawing would interrupt typing, so the composer keeps its cursor.
-  if (['s-key', 'm-find', 'c-filter'].includes(document.activeElement?.id)) return; // drawn again on the next change
+  if (['s-key', 'm-find', 'c-filter', 't-find'].includes(document.activeElement?.id)) return; // drawn again on the next change
   if (guild()?.job?.finished === false) setTimeout(() => { if (!$('dialog').open) load(); }, 1500);
   const typing = document.activeElement?.id === 'a-text' ? document.activeElement.selectionStart : null;
   shown = now;

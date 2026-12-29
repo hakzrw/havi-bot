@@ -31,6 +31,10 @@ const FILES = {
   '/welcome.js': ['../web/welcome.js', 'text/javascript'],
   '/login': ['../web/login.html', 'text/html'],
   '/dev': ['../web/login.html', 'text/html'],
+  '/tickets': ['../web/login.html', 'text/html'],
+  '/faq': ['../web/faq.html', 'text/html'],
+  '/faq.js': ['../web/faq.js', 'text/javascript'],
+  '/faq-text.js': ['../web/faq-text.js', 'text/javascript'],
   '/login.js': ['../web/login.js', 'text/javascript'],
   '/templates.js': ['templates.js', 'text/javascript'],
   '/text.js': ['../web/text.js', 'text/javascript'],
@@ -77,7 +81,7 @@ function describe(channel, store, style) {
   };
 }
 
-const PUBLIC_FILES = new Set(['/welcome', '/welcome.js', '/scene.js', '/login', '/dev', '/login.js', '/style.css', '/fonts.css', '/icon.svg']);
+const PUBLIC_FILES = new Set(['/welcome', '/welcome.js', '/scene.js', '/login', '/dev', '/tickets', '/faq', '/faq.js', '/faq-text.js', '/login.js', '/style.css', '/fonts.css', '/icon.svg']);
 
 // Full details of one server only; the others are just names to switch to.
 function describeGuild(guild, by, { store, settings, backups, support }, invite, ownerIs) {
@@ -177,7 +181,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       const cookieName = online ? '__Host-havi' : `haven_${bound}`;
       const ours = origins.includes(req.headers.origin) && req.headers['content-type']?.startsWith('application/json');
       // The team's own way in. Whoever is signed in goes on at once.
-      if (online && req.method === 'GET' && url.pathname === '/dev' && sessions.user(req.headers.cookie?.split('; ').find((c) => c.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1))) return send(303, '', { Location: '/?page=dev' });
+      if (online && req.method === 'GET' && ['/dev', '/tickets'].includes(url.pathname) && sessions.user(req.headers.cookie?.split('; ').find((c) => c.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1))) return send(303, '', { Location: url.pathname === '/dev' ? '/?page=dev' : '/?page=support' });
       if (online && req.method === 'GET' && PUBLIC_FILES.has(url.pathname)) {
         const [file, type] = FILES[url.pathname];
         return send(200, fs.readFileSync(path.join(here, file)), { 'Content-Type': `${type}; charset=utf-8` });
@@ -262,7 +266,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         return json(200, {
           assistant: ctx.assistant.ready, operator: operator(userId), joins: ctx.seesJoins === true,
           bot: { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 64, extension: 'png' }) },
-          two: twoFactor && online ? twoFactor.status(userId) : null, address: ctx.support?.onTeam(userId) && online ? publicUrl : null, team: ctx.support?.onTeam(userId) && online ? { boss: operator(userId), servers: ctx.support.can(userId, 'servers'), status: ctx.support.can(userId, 'status'), login: logins?.status(userId) ?? null } : null,
+          two: twoFactor && online ? twoFactor.status(userId) : null, address: ctx.support?.onTeam(userId) && online ? publicUrl : null, team: ctx.support?.onTeam(userId) && online ? { boss: operator(userId), servers: ctx.support.can(userId, 'servers'), status: ctx.support.can(userId, 'status'), ai: ctx.assistant.ready && ctx.support.can(userId, 'ai'), login: logins?.status(userId) ?? null } : null,
           help: ctx.support ? { unread: ctx.support.unread(userId) } : null,
           invite: invite(), ping: client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
           guilds: list.map((g) => ({ id: g.id, name: g.name, icon: g.iconURL({ size: 64, extension: 'png' }), mine: !own || own.includes(g), ...(by && g === chosen ? describeGuild(g, by, ctx, invite, ownerIs) : {}) })),
@@ -332,7 +336,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       if (ctx.support && url.pathname.startsWith('/api/support')) {
         const { support } = ctx;
         const own = await managers.guilds(userId);
-        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), dev: support.isDev(userId), servers: support.can(userId, 'servers') ? support.servers(new Set(own.map((g) => g.id))) : null, locked: support.onTeam(userId) && !support.isDev(userId), devs: support.isBoss(userId) && ctx.devs ? { list: ctx.devs.list(), log: ctx.devs.log(), possible: ctx.devs.keepsData } : null, health: support.can(userId, 'status') ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
+        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), dev: support.isDev(userId), ai: ctx.assistant.ready, lessons: support.isDev(userId) ? support.lessons() : null, me: support.isBoss(userId) ? support.profile({ id: userId, name: own[0] ? (await managers.get(own[0], userId))?.name : await client.users.fetch(userId).then((u) => u.username, () => '') }) : null, servers: support.can(userId, 'servers') ? support.servers(new Set(own.map((g) => g.id))) : null, locked: support.onTeam(userId) && !support.isDev(userId), devs: support.isBoss(userId) && ctx.devs ? { list: ctx.devs.list(), log: ctx.devs.log(), possible: ctx.devs.keepsData } : null, health: support.can(userId, 'status') ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
         const what = url.pathname.slice('/api/support/'.length);
         // The full history says how Havi was made, so devs don't get it either.
         if (req.method === 'GET' && what === 'updates') return support.isBoss(userId) ? json(200, { version: updates.version, list: HISTORY }) : send(403, 'Forbidden');
@@ -359,11 +363,16 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
           if (what === 'devremove') { logins.remove(String(body.id)); sessions.signOut(String(body.id)); }
           return json(200, { ok: true });
         }
-        if (req.method === 'POST' && ['open', 'reply', 'status', 'see', 'ask', 'leave'].includes(what)) {
+        if (req.method === 'POST' && ['open', 'reply', 'status', 'see', 'ask', 'leave', 'escalate', 'suggest', 'profile'].includes(what)) {
           if (!ours) return send(403, 'Forbidden');
           const body = await readBody(req);
           const at = own.find((g) => g.id === body.guildId) ?? own[0] ?? null;
           const user = { id: userId, name: (at && (await managers.get(at, userId))?.name) || await client.users.fetch(userId).then((u) => u.username, () => 'Unknown') };
+          if (what === 'profile') {
+            if (!support.isBoss(userId)) return send(403, 'Forbidden');
+            support.setProfile(user, body);
+            return json(200, { ok: true });
+          }
           if (what === 'leave') {
             const guild = client.guilds.cache.get(String(body.guildId)); const by = support.guest(guild, userId);
             if (by) await support.end(guild, by);

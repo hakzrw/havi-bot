@@ -78,11 +78,24 @@ test('a dev answers tickets and gets nothing else', async () => {
   assert.deepEqual([mine.locked, mine.dev, mine.tickets.length, mine.servers, mine.health, mine.devs], [false, true, 1, null, null, null]);
   const { login, ...rights } = await team(HELPER);
   assert.equal(login.login, 'alex@havi.team');
-  assert.deepEqual(rights, { boss: false, servers: false, status: false });
+  assert.deepEqual(rights, { boss: false, servers: false, status: false, ai: false });
   await post(HELPER, 'reply', { id: 1, text: 'On it' });
-  assert.equal((await see(OWNER)).tickets[0].messages[1].by, 'Havi Dev'); // the person sees the team
-  assert.ok(!JSON.stringify(await see(OWNER)).includes('alex'));
-  assert.equal((await see(BOSS)).tickets[0].messages[1].by, 'Havi Dev (alex)');
+  assert.equal((await see(OWNER)).tickets[0].messages[2].by, 'alex');
+  await post(BOSS, 'devchange', { id: HELPER, can: {}, shown: 'Alex', title: 'Support' });
+  await post(HELPER, 'reply', { id: 1, text: 'Still on it', status: 'progress' });
+  const { by, title } = (await see(OWNER)).tickets[0].messages[3]; assert.deepEqual([by, title], ['Alex', 'Support']);
+  assert.equal((await see(OWNER)).tickets[0].status, 'progress');
+  // Escalating: the owner hears why, the person only that it happened.
+  assert.equal((await post(OWNER, 'escalate', { id: 1, note: 'x' })).json.code, 'gone');
+  assert.equal((await post(HELPER, 'status', { id: 1, status: 'escalated' })).status, 400);
+  sent.length = 0; assert.equal((await post(HELPER, 'escalate', { id: 1, note: 'Needs a secret look' })).json.told, true);
+  assert.deepEqual(sent.map((x) => x[0]), [BOSS, OWNER]); assert.match(sent[0][2], /secret look/); assert.doesNotMatch(sent[1][2], /secret look/);
+  assert.ok(!JSON.stringify(await see(OWNER)).includes('secret look'));
+  await post(HELPER, 'reply', { id: 1, text: 'hold on' }); assert.equal((await see(OWNER)).tickets[0].status, 'escalated'); // stays with the owner
+  assert.equal((await post(HELPER, 'profile', { name: 'Boss', title: 'Owner' })).status, 403);
+  await post(BOSS, 'profile', { name: 'Hakz', title: 'Founder' });
+  await post(BOSS, 'reply', { id: 1, text: 'Hi' });
+  assert.deepEqual([(await see(OWNER)).tickets[0].messages.at(-1).by, (await see(OWNER)).tickets[0].status], ['Hakz', 'waiting']);
   sent.length = 0; await post(OWNER, 'reply', { id: 1, text: 'thanks' });
   assert.deepEqual(sent.map((x) => x[0]).sort(), [HELPER, BOSS]);
   assert.equal((await post(HELPER, 'ask', { guildId: '10', reason: 'hm' })).json.code, 'gone');
@@ -110,7 +123,7 @@ test('a dev who may open servers still needs that server to say yes, and loses i
   assert.equal((await make(HELPER, 'z')).status, 404);
   assert.equal(ctx.support.record('10').status, 'ended');
   const { log } = (await see(BOSS)).devs;
-  assert.deepEqual(log.filter((l) => l.by === 'alex').map((l) => l.what), ['changed', 'did', 'ask', 'changed', 'reply', 'joined']);
+  assert.deepEqual(log.filter((l) => l.by === 'alex').map((l) => l.what), ['changed', 'did', 'ask', 'changed', 'reply', 'escalate', 'reply', 'changed', 'reply', 'joined']);
   await post(BOSS, 'devremove', { id: HELPER });
   assert.equal((await ask(HELPER, 'GET', '/api/state')).status, 401); // signed out
   cookies[HELPER] = `__Host-havi=${ctx.sessions.create(HELPER)}`;
@@ -123,6 +136,8 @@ test('the team has its own sign-in page and link', async () => {
   assert.equal((await ask('nobody', 'GET', '/dev')).status, 200);
   assert.equal((await ask(BOSS, 'GET', '/dev')).headers.location, '/?page=dev');
   const link = async (id) => { const out = []; await handleDirectMessage({ guildId: null, content: 'dashboard', author: { id, bot: false, username: 'x' }, channel: { send: async (m) => out.push(m.content) } }, client, ctx); return out[0]; };
+  for (const url of ['/faq', '/faq.js', '/faq-text.js', '/tickets']) assert.equal((await ask('nobody', 'GET', url)).status, 200, url);
+  assert.equal((await ask(OWNER, 'GET', '/tickets')).headers.location, '/?page=support');
   assert.match(await link(BOSS), /\/dev#/); assert.match(await link(OWNER), /\/login#/);
   assert.match(await link(OTHER), /\/dev#/); // a dev without a server
   assert.equal(await link(HELPER), undefined); // removed

@@ -24,7 +24,7 @@ Choose your server, then write `/dashboard` in it. Havi takes it from there.
 
 Just looking? [Say hello at the front door](https://havi-bot-production.up.railway.app).
 
-Stuck, or have an idea? Press **Support** in the dashboard. A real person answers.
+Stuck, or have an idea? Try the [quick answers](https://havi-bot-production.up.railway.app/faq), or [open a ticket](https://havi-bot-production.up.railway.app/tickets). A real person answers, and you can follow every step.
 
 ---
 
