@@ -7,17 +7,17 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.30.0',
+  version: '3.31.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.30.0',
-  title: 'The town hall is open 🗳️',
-  intro: 'Haki put out chairs, a ballot box and a very big microphone.',
-  items: ['🗳️ Polls and suggestions: everyone gets a say', '⭐ The best messages get a wall of fame', '🔊 Your own voice room, gone when the last guest leaves', '✉️ Write to the team in private, or apply to join it', '🎣 Fishy links go back in the sea'],
+  since: '3.31.0',
+  title: 'Moving day 📦',
+  intro: 'Coming from another bot? Haki carries the boxes, and nobody loses their level.',
+  items: ['📦 Switch bots, step by step, with a look inside every box first', '🏅 Levels and warnings can come along', '🔍 Write /mydata to see what Haki knows about you, and make it forget'],
   // The same in French.
-  fr: { title: 'La mairie est ouverte 🗳️', intro: 'Haki a sorti les chaises, une urne et un très gros micro.', items: ['🗳️ Sondages et suggestions : tout le monde a son mot à dire', '⭐ Les meilleurs messages ont leur mur des célébrités', '🔊 Ton propre salon vocal, qui disparaît avec le dernier invité', "✉️ Écris à l'équipe en privé, ou postule pour la rejoindre", "🎣 Les liens louches retournent à la mer"],
-    owner: ['🔌 Les liens et le texte des copies de tickets ont besoin de « Message Content Intent », dans le portail développeur, sous Bot'] },
+  fr: { title: 'Jour de déménagement 📦', intro: 'Tu viens d\'un autre bot ? Haki porte les cartons, et personne ne perd son niveau.', items: ['📦 Changer de bot, étape par étape, en regardant d\'abord dans chaque carton', '🏅 Les niveaux et les avertissements peuvent suivre', '🔍 Écris /mydata pour voir ce que Haki sait sur toi, et le lui faire oublier'],
+    owner: ['⚖️ La politique de confidentialité et les conditions sont prêtes. Elles s\'affichent dès que LEGAL_NAME, LEGAL_EMAIL et LEGAL_COUNTRY sont dans les variables de ton hébergeur'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🔌 Links, and the text in copies of tickets, need Message Content Intent, in the Developer Portal, under Bot'],
+  owner: ['⚖️ The Privacy Policy and Terms are ready. They show up once LEGAL_NAME, LEGAL_EMAIL and LEGAL_COUNTRY are in the variables of your host'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

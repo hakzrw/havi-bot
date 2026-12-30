@@ -32,6 +32,7 @@ const built = [
   open('ticket', 'Open a private ticket for the team of this server'),
   open('modmail', 'Write a private message to the team of this server'),
   open('suggest', 'Suggest an idea to this server').addStringOption((o) => o.setName('idea').setDescription('Your idea').setMaxLength(1500).setRequired(true)),
+  open('mydata', 'See or delete what Haki keeps about you on this server'),
   open('birthday', 'Birthdays on this server')
     .addSubcommand((s) => s.setName('set').setDescription('Save your birthday, without the year')
       .addIntegerOption((o) => o.setName('day').setDescription('The day, from 1 to 31').setMinValue(1).setMaxValue(31).setRequired(true))
@@ -108,7 +109,7 @@ const built = [
 
 // Discord shows these to people who use it in French. The commands keep one name, so everyone can explain them to each other.
 export const FRENCH = {
-  'Write a private message to the team of this server': 'Écrire un message privé à l\'équipe de ce serveur', 'Suggest an idea to this server': 'Proposer une idée à ce serveur', 'Your idea': 'Ton idée', 'Start a poll in this channel': 'Lancer un sondage dans ce salon',
+  'Write a private message to the team of this server': 'Écrire un message privé à l\'équipe de ce serveur', 'See or delete what Haki keeps about you on this server': 'Voir ou supprimer ce que Haki garde sur toi sur ce serveur', 'Suggest an idea to this server': 'Proposer une idée à ce serveur', 'Your idea': 'Ton idée', 'Start a poll in this channel': 'Lancer un sondage dans ce salon',
   'What do you want to ask?': 'Que veux-tu demander ?', '2 to 10 answers, with ; between them': '2 à 10 réponses, séparées par ;', 'How many hours it lasts. 24 if you leave this out': 'Combien d\'heures il dure. 24 si tu ne choisis rien', 'People may pick more than one answer': 'On peut choisir plusieurs réponses',
   'See your level': 'Voir ton niveau', 'See the most active members': 'Voir les membres les plus actifs', 'Get your coins of the day': 'Recevoir tes pièces du jour', 'See how many coins you have': 'Voir combien de pièces tu as', 'Buy roles with your coins': 'Acheter des rôles avec tes pièces', 'Give coins to someone': 'Donner des pièces à quelqu\'un', 'Who gets them': 'Qui les reçoit', 'How many': 'Combien',
   ...Object.fromEntries(MONTHS), 'Open a private ticket for the team of this server': 'Ouvrir un ticket privé pour l\'équipe de ce serveur', 'Birthdays on this server': 'Les anniversaires sur ce serveur', 'Save your birthday, without the year': 'Enregistrer ton anniversaire, sans l\'année', 'The day, from 1 to 31': 'Le jour, de 1 à 31', 'The month': 'Le mois', 'See the next birthdays': 'Voir les prochains anniversaires', 'Remove your birthday': 'Supprimer ton anniversaire', 'See how many people someone invited': 'Voir combien de personnes quelqu\'un a invitées', 'Who. You, if you leave this out': 'Qui. Toi, si tu ne choisis personne',

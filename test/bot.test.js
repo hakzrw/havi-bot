@@ -65,7 +65,7 @@ test('names follow the server format', () => {
 });
 
 test('command definitions pass validation', () => {
-  assert.deepEqual(commands.map((c) => c.toJSON().name), ['new', 'ticket', 'modmail', 'suggest', 'birthday', 'invites', 'rank', 'top', 'daily', 'balance', 'shop', 'pay', 'dashboard', 'channel', 'temp', 'category', 'announce', 'warn', 'timeout', 'untimeout', 'kick', 'ban', 'unban', 'clear', 'poll', 'cases']);
+  assert.deepEqual(commands.map((c) => c.toJSON().name), ['new', 'ticket', 'modmail', 'suggest', 'mydata', 'birthday', 'invites', 'rank', 'top', 'daily', 'balance', 'shop', 'pay', 'dashboard', 'channel', 'temp', 'category', 'announce', 'warn', 'timeout', 'untimeout', 'kick', 'ban', 'unban', 'clear', 'poll', 'cases']);
 });
 
 test('create formats the name and private hides it', async () => {

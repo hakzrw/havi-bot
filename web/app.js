@@ -2,6 +2,7 @@ import { accountPages } from '/account.js';
 import { charts as makeCharts } from '/charts.js';
 import { peoplePages } from '/people.js';
 import { clubPages } from '/club.js';
+import { movePages } from '/move.js';
 import { doorPages } from '/door.js';
 import { suggestEmojis } from '/emojis.js';
 import { formatName, isJoined, placeOf, planNames, STYLES, UserError, usesEmoji, withNew } from '/names.js';
@@ -75,7 +76,7 @@ const $ = (id) => document.getElementById(id);
 const guild = () => state.guilds.find((g) => g.id === state.selected);
 // A visitor from the Haki team only gets what the server allowed. Haki checks this again for each action.
 const may = (action) => !guild()?.may || guild().may.includes(action);
-const LOCKED = { members: 'memberlist', moderation: 'moderate', automod: 'automod', guard: 'guard', announce: 'announce', schedule: 'schedule', logs: 'logs', polls: 'poll' };
+const LOCKED = { members: 'memberlist', moderation: 'moderate', automod: 'automod', guard: 'guard', announce: 'announce', schedule: 'schedule', logs: 'logs', polls: 'poll', move: 'moveroles' };
 const isVoice = (type) => type === 'voice' || type === 'stage';
 const when = (ms) => new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms);
 
@@ -91,6 +92,7 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 const ICONS = {
+  move: 'M4 8h13l-3-3M20 16H7l3 3',
   polls: 'M4 5h10v4H4zM4 11h16v4H4zM4 17h6v3H4z', ideas: 'M9 17a6 6 0 116 0v2H9zM10 21.500h4', stars: 'M12 4l2.500 5 5.500.800-4 3.900 1 5.500-5-2.700-5 2.700 1-5.500-4-3.900 5.500-.800z', rooms: 'M12 4a3 3 0 013 3v4a3 3 0 01-6 0V7a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v3M9 20h6',
   forms: 'M6 4h12v17H6zM9 2.500h6v3H9zM9 11l1.500 1.500L13 10M9 16h6',
   logs: 'M5 3h14v18H5zM9 8h.010M12 8h4M9 12h.010M12 12h4M9 16h.010M12 16h4',
@@ -674,7 +676,8 @@ Object.assign(views, {
       h('section', { className: 'card' }, h('h2', {}, t('inviteTitle')), h('p', { className: 'soft' }, t('inviteText')), h('br'), h('a', { className: 'btn', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('inviteTitle'))),
       state.operator && h('section', { className: 'card' }, h('h2', {}, t('aiTitle')), h('p', { className: 'soft' }, t('aiText')), h('br'),
         state.assistant ? [h('p', { className: 'live' }, h('span', { className: 'dot' }), t('aiOn')), h('br'), button(t('aiRemove'), (e) => send('', e.currentTarget), 'danger')]
-          : h('form', { onsubmit: (e) => { e.preventDefault(); send(key.value.trim(), save); } }, field(t('aiKey'), key), h('div', { className: 'end' }, h('a', { className: 'btn', href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noreferrer' }, t('aiSpend')), save)))];
+          : h('form', { onsubmit: (e) => { e.preventDefault(); send(key.value.trim(), save); } }, field(t('aiKey'), key), h('div', { className: 'end' }, h('a', { className: 'btn', href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noreferrer' }, t('aiSpend')), save))),
+      state.legal && h('p', { className: 'soft' }, h('a', { href: '/privacy', target: '_blank' }, t('lg_privacy')), ' · ', h('a', { href: '/terms', target: '_blank' }, t('lg_terms')))];
   },
 });
 
@@ -877,6 +880,7 @@ for (const v of HELP) views[v] = help[v];
 const niche = () => guild().door.niche;
 const shield = shieldPages({ h, t, button, field, select, heading, state: () => state, run, call, toast, openForm, render: () => render(), guild });
 views.logs = shield.logs;
+Object.assign(views, movePages({ h, t, button, field, select, heading, call, openForm, guild, state: () => state, toast, go, when }));
 Object.assign(views, clubPages({ h, t, button, field, select, heading, call, run, openForm, guild, state: () => state, when }));
 const people = peoplePages({ h, t, button, field, select, heading, call, toast, openForm, guild, state: () => state, lang: () => lang, when, may, moderate: moderateDialog, redraw: () => { if (view === 'members' && !$('dialog').open) render(); }, groupName, styleSample, count });
 views.members = (g) => people.members(g);
@@ -939,7 +943,7 @@ function render() {
     ...(state.guilds.some((x) => x.mine) ? [h('h2', {}, t('portal_mine')), ...state.guilds.filter((x) => x.mine).map((x) => h('button', { type: 'button', onclick: () => choose(x.id) }, icon('home'), x.name))] : []));
   else $('nav').replaceChildren(...(g ? tidy([link('home', t('home')), ...helpLinks,
     h('h2', {}, t('g_channels')), link('channels', t('allChannels')), link('temp', t('temp')), link('rooms', t('rooms')),
-    h('h2', {}, t('g_build')), link('setups', t('setups')), link('roles', t('roles')), link('members', t('members_t')),
+    h('h2', {}, t('g_build')), link('setups', t('setups')), link('roles', t('roles')), link('members', t('members_t')), link('move', t('move')),
     h('h2', {}, t('g_door')), link('verify', t('verify')), link('rules', t('rules')), link('welcome', t('welcome')),
     h('h2', {}, t('g_life')), link('desk', t('desk')), link('forms', t('forms')), link('ideas', t('ideas')), link('stars', t('stars')), link('menus', t('menus')), link('birthdays', t('birthdays')), link('giveaways', t('giveaways')), link('levels', t('levels')), link('coins', t('coins')), link('invites', t('invites')),
     h('h2', {}, t('g_talk')), link('announce', t('announce')), link('schedule', t('schedule')), link('polls', t('polls')), link('social', t('social')),

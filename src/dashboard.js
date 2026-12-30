@@ -16,6 +16,7 @@ import { readTranscripts } from './transcript.js';
 import { readMail } from './modmail.js';
 import { readForms } from './forms.js';
 import { describeClub } from './club.js';
+import { otherBots } from './mover.js';
 import { readRooms } from './rooms.js';
 import { readShield } from './shield.js';
 import { readLogs } from './logs.js';
@@ -52,12 +53,17 @@ const FILES = {
   '/login': ['../web/login.html', 'text/html'],
   '/dev': ['../web/login.html', 'text/html'],
   '/tickets': ['../web/login.html', 'text/html'],
+  '/privacy': ['../web/legal.html', 'text/html'],
+  '/terms': ['../web/legal.html', 'text/html'],
+  '/legal.js': ['../web/legal.js', 'text/javascript'],
+  '/legal-text.js': ['../web/legal-text.js', 'text/javascript'],
   '/faq': ['../web/faq.html', 'text/html'],
   '/faq.js': ['../web/faq.js', 'text/javascript'],
   '/faq-text.js': ['../web/faq-text.js', 'text/javascript'],
   '/login.js': ['../web/login.js', 'text/javascript'],
   '/templates.js': ['templates.js', 'text/javascript'],
   '/shield.js': ['../web/shield.js', 'text/javascript'],
+  '/move.js': ['../web/move.js', 'text/javascript'],
   '/club.js': ['../web/club.js', 'text/javascript'],
   '/people.js': ['../web/people.js', 'text/javascript'],
   '/door.js': ['../web/door.js', 'text/javascript'],
@@ -111,7 +117,7 @@ function describe(channel, store, style) {
   };
 }
 
-const PUBLIC_FILES = new Set(['/welcome', '/welcome.js', '/scene.js', '/login', '/dev', '/tickets', '/faq', '/faq.js', '/faq-text.js', '/login.js', '/style.css', '/fonts.css', '/icon.svg']);
+const PUBLIC_FILES = new Set(['/welcome', '/welcome.js', '/scene.js', '/login', '/dev', '/tickets', '/faq', '/faq.js', '/faq-text.js', '/privacy', '/terms', '/legal.js', '/legal-text.js', '/login.js', '/style.css', '/fonts.css', '/icon.svg']);
 
 // Full details of one server only; the others are just names to switch to.
 function describeGuild(guild, by, ctx, invite, ownerIs) {
@@ -125,7 +131,7 @@ function describeGuild(guild, by, ctx, invite, ownerIs) {
     desk: readDesk(settings, guild), menus: readMenus(settings, guild), ...describeLife(guild, ctx), ...describeLevels(guild, ctx), alerts: readAlerts(settings, guild), twitch: twitchReady(), tiktokAuto: tiktokReady(), tiktokLink: readLink(ctx, guild), news: readNews(settings, guild),
     tiktok: readTiktok(settings, guild), door: readDoor(settings, guild), welcome: readWelcome(settings, guild), lang: settings.data[guild.id]?.lang ?? 'auto', speaks: langOfGuild(guild),
     transcripts: readTranscripts(settings, guild), mail: readMail(settings, guild), forms: readForms(settings, guild),
-    ...describeClub(guild, ctx), rooms: readRooms(settings, guild),
+    ...describeClub(guild, ctx), bots: otherBots(guild), rooms: readRooms(settings, guild),
     logs: readLogs(settings, guild), shield: readShield(settings, guild),
     logChannelId: settings.data[guild.id]?.logChannelId ?? null,
     owner: by.name, isOwner: by.id === guild.ownerId, ownerName: ownerIs, groups: readGroups(guild, settings, ownerIs),
@@ -233,11 +239,14 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       const ours = origins.includes(req.headers.origin) && req.headers['content-type']?.startsWith('application/json');
       // The team's own way in. Whoever is signed in goes on at once.
       if (online && req.method === 'GET' && ['/dev', '/tickets'].includes(url.pathname) && sessions.user(req.headers.cookie?.split('; ').find((c) => c.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1))) return send(303, '', { Location: url.pathname === '/dev' ? '/?page=dev' : '/?page=support' });
+      // Without a name, an address and a country these two pages would be worthless, so they wait for them.
+      if (online && !ctx.legal && ['/privacy', '/terms'].includes(url.pathname)) return send(303, '', { Location: '/' });
+      if (online && req.method === 'GET' && url.pathname === '/api/legal') return json(200, ctx.legal ?? {});
       if (online && req.method === 'GET' && PUBLIC_FILES.has(url.pathname)) {
         const [file, type] = FILES[url.pathname];
         return send(200, fs.readFileSync(path.join(here, file)), { 'Content-Type': `${type}; charset=utf-8` });
       }
-      if (online && req.method === 'GET' && url.pathname === '/api/signin') return json(200, { discord: Boolean(signIn), open: await openToAll() });
+      if (online && req.method === 'GET' && url.pathname === '/api/signin') return json(200, { discord: Boolean(signIn), legal: Boolean(ctx.legal), open: await openToAll() });
       // The public invite. Its address stays the same, so it can be shared anywhere.
       if (online && req.method === 'GET' && url.pathname === '/invite') return send(303, '', { Location: await openToAll() ? invite() : '/' });
       if (online && signIn && req.method === 'GET' && url.pathname === '/auth/start') {
@@ -323,7 +332,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const by = chosen && await manager(chosen, userId);
         const ownerIs = by ? await ownerName(chosen) : null;
         return json(200, {
-          assistant: ctx.assistant.ready, operator: operator(userId), joins: ctx.seesJoins === true, reads: ctx.seesMessages === true, statuses: ctx.seesStatuses === true,
+          assistant: ctx.assistant.ready, operator: operator(userId), legal: online && Boolean(ctx.legal), joins: ctx.seesJoins === true, reads: ctx.seesMessages === true, statuses: ctx.seesStatuses === true,
           bot: { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 64, extension: 'png' }) },
           two: twoFactor && online ? twoFactor.status(userId) : null, address: ctx.support?.onTeam(userId) && online ? publicUrl : null, team: ctx.support?.onTeam(userId) && online ? { boss: operator(userId), servers: ctx.support.can(userId, 'servers'), status: ctx.support.can(userId, 'status'), ai: ctx.assistant.ready && ctx.support.can(userId, 'ai'), lead: ctx.support.isLead(userId), level: ctx.support.levelOf(userId), unread: ctx.team.unread(userId), login: logins?.get(userId)?.login ?? null, ...((x) => ({ name: x.name, title: x.title }))(ctx.support.staff({ id: userId, name: client.users.cache?.get(userId)?.displayName ?? client.users.cache?.get(userId)?.username })), first: ctx.support.person(userId)?.first ?? '', surname: ctx.support.person(userId)?.surname ?? '' } : null,
           notices: ctx.feed && online ? ctx.feed.list(userId, ctx.support?.isDev(userId) ?? false) : null, news: online ? { version: NEWS.version, en: { title: NEWS.title, intro: NEWS.intro, items: NEWS.items }, fr: { title: NEWS.fr.title, intro: NEWS.fr.intro, items: NEWS.fr.items } } : null,

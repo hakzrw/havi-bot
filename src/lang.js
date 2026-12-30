@@ -573,4 +573,12 @@ export const FR = {
   'How many people? 0 means no limit': 'Combien de personnes ? 0 = aucune limite',
   '🔓 Everyone can come in again.': '🔓 Tout le monde peut de nouveau entrer.',
   '🔒 Nobody new can come in.': '🔒 Personne d\'autre ne peut entrer.',
+  'Haki can\'t see all the members yet.': 'Haki ne voit pas encore tous les membres.',
+  'Haki can\'t read messages yet.': 'Haki ne peut pas encore lire les messages.',
+  'Pick at least one role.': 'Choisis au moins un rôle.',
+  'That is the limit. Use at most 1000 lines.': 'C\'est la limite. Utilise 1000 lignes au maximum.',
+  'This file is everything I keep about you on **{0}**. Only you see this message.': 'Ce fichier contient tout ce que je garde sur toi sur **{0}**. Personne d\'autre ne voit ce message.',
+  'Delete my data': 'Supprimer mes données',
+  'Delete your level, coins, birthday, invites, giveaway entries, suggestions and votes on this server? This can\'t be undone. The moderation history stays, because it belongs to the server\'s team.': 'Supprimer ton niveau, tes pièces, ton anniversaire, tes invitations, tes participations aux concours, tes suggestions et tes votes sur ce serveur ? C\'est définitif. L\'historique de modération reste, car il appartient à l\'équipe du serveur.',
+  'Done. I deleted your data on this server.': 'C\'est fait. J\'ai supprimé tes données sur ce serveur.',
 };

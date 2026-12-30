@@ -12,6 +12,8 @@ import { handleDirectMessage } from '../src/dm.js';
 import { Feed } from '../src/feed.js';
 import { Health } from '../src/health.js';
 import { JsonFile } from '../src/json-file.js';
+import { readLegal } from '../src/legal.js';
+import { LEGAL } from '../web/legal-text.js';
 import { Logins } from '../src/logins.js';
 import { Managers } from '../src/managers.js';
 import { Sessions } from '../src/sessions.js';
@@ -158,6 +160,10 @@ test('the team has its own sign-in page and link', async () => {
   assert.equal((await ask('nobody', 'GET', '/dev')).status, 200);
   assert.equal((await ask(BOSS, 'GET', '/dev')).headers.location, '/?page=dev');
   const link = async (id) => { const out = []; await handleDirectMessage({ guildId: null, content: 'dashboard', author: { id, bot: false, username: 'x' }, channel: { send: async (m) => out.push(m.content) } }, client, ctx); return out[0]; };
+  for (const url of ['/privacy', '/terms']) assert.equal((await ask('nobody', 'GET', url)).status, 303); // nobody is named yet
+  assert.equal(readLegal({ LEGAL_NAME: 'Sam', LEGAL_EMAIL: 'nope', LEGAL_COUNTRY: 'X' }), null); ctx.legal = readLegal({ LEGAL_NAME: 'Sam', LEGAL_EMAIL: 'a@example.com', LEGAL_COUNTRY: 'X' });
+  for (const url of ['/privacy', '/terms', '/legal.js', '/legal-text.js', '/api/legal']) assert.equal((await ask('nobody', 'GET', url)).status, 200, url);
+  for (const page of ['privacy', 'terms']) assert.deepEqual(LEGAL.en[page].parts.map(([, x]) => x.length), LEGAL.fr[page].parts.map(([, x]) => x.length));
   for (const url of ['/faq', '/faq.js', '/faq-text.js', '/tickets']) assert.equal((await ask('nobody', 'GET', url)).status, 200, url);
   assert.equal((await ask(OWNER, 'GET', '/tickets')).headers.location, '/?page=support');
   assert.match(await link(BOSS), /\/dev#/); assert.match(await link(OWNER), /\/login#/);

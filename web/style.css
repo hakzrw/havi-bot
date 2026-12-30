@@ -257,3 +257,5 @@ main p{overflow-wrap:anywhere}
 .who4{display:grid;gap:8px}.who4 summary small{font-weight:400}@media(max-width:760px){.finder{grid-template-columns:1fr}}
 #second .acts{justify-content:center;margin-top:10px}
 #server small{display:block;line-height:1.35}#server small[title]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#server div{min-width:0}
+
+.levelroles{display:grid;gap:8px}.mvrow{display:flex;align-items:center;gap:12px;margin:0}.mvrow input{width:92px;flex:none;margin:0}.legal .card{margin:0 0 14px}.legal h2{margin-bottom:8px}.legal p{margin:0 0 8px;line-height:1.55}.faq #intro{margin:12px 0 24px}#legal{margin-top:28px;text-align:center}#legal a{color:inherit}

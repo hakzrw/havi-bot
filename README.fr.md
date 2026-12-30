@@ -25,7 +25,7 @@ La nuit, il fait sa ronde avec une lampe de poche : il tient son journal, lave l
 
 Tout le monde a son mot à dire : sondages, idées, mur des célébrités, et un salon vocal à soi quand ça devient bruyant. 🗳️
 
-Tu as déjà un serveur ? Haki s'installe sans toucher aux meubles. 🪑
+Tu as déjà un serveur ? Haki s'installe sans toucher aux meubles. 🪑 Tu quittes un autre bot ? Il porte les cartons, et personne ne perd son niveau. 📦
 
 Il se souvient de toi : pas besoin de frapper à chaque fois. 👋
 

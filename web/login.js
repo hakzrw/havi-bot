@@ -131,6 +131,7 @@ else {
   }
   // The Discord button shows only when the person who runs Haki has set it up.
   fetch('/api/signin').then((r) => r.json()).then((r) => {
+    $('legal').hidden = team || !r.legal; $('privacy').textContent = say('Privacy', 'Confidentialité'); $('terms').textContent = say('Terms', 'Conditions');
     if (!team && r.open) newcomer(r.discord);
     if (!r.discord) return;
     $('discord').hidden = false; if (team) $('discord').classList.remove('main');

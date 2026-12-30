@@ -25,7 +25,7 @@ At night it walks around with a flashlight: it keeps a diary, washes out dirty m
 
 Everyone gets a say: polls, ideas, a wall of fame, and a voice room of their own when it gets loud. 🗳️
 
-Already have a server? Haki moves in without touching the furniture. 🪑
+Already have a server? Haki moves in without touching the furniture. 🪑 Leaving another bot? It carries the boxes, and nobody loses their level. 📦
 
 It remembers you, so you don't have to knock every time. 👋
 

@@ -28,6 +28,8 @@ import { handleMail, isMail, mailButton } from './modmail.js';
 import { handleForm } from './forms.js';
 import { handleIdea, onStar, pollCommand, suggest } from './club.js';
 import { handleRoom, isRoom, onRoom, tickVoice, tidyRooms } from './rooms.js';
+import { readLegal } from './legal.js';
+import { handleMyData } from './privacy.js';
 import { onLink } from './links.js';
 import { handleShield, lookNow, onPicture, onStatus } from './shield.js';
 import { Sessions } from './sessions.js';
@@ -70,6 +72,7 @@ const ctx = {
   assistant: new Assistant(process.env.ANTHROPIC_API_KEY),
   sessions: new Sessions(new JsonFile(path.join(dataDir, 'sessions.json'), {})),
   online, publicUrl, keepsData, dataDir,
+  legal: readLegal(process.env),
   seesJoins: seen.joins, seesMessages: seen.messages, seesStatuses: seen.statuses,
 };
 ctx.health = new Health(new JsonFile(path.join(dataDir, 'errors.json'), []), ctx);
@@ -236,7 +239,7 @@ client.on(Events.InteractionCreate, (i) => {
   if (i.guild && !ctx.serves(i.guild)) return;
   if (i.isChatInputCommand()) ctx.health.commands += 1;
   const kind = i.isButton() || i.isModalSubmit() ? i.customId.split(':')[0] : i.isChatInputCommand() ? `/${i.commandName}` : null;
-  const inside = i.inCachedGuild() ? { idea: handleIdea, '/suggest': suggest, '/poll': pollCommand, room: handleRoom, mail: handleMail, '/modmail': handleMail, app: handleForm, door: handleDoor, shd: handleShield, tkt: handleDesk, '/ticket': handleDesk, rm: handleMenu, gw: handleGiveaway, '/birthday': memberCommand, '/invites': memberCommand, buy: handleBuy, '/rank': levelCommand, '/top': levelCommand, '/daily': levelCommand, '/balance': levelCommand, '/shop': levelCommand, '/pay': levelCommand }[kind] : null;
+  const inside = i.inCachedGuild() ? { my: handleMyData, '/mydata': handleMyData, idea: handleIdea, '/suggest': suggest, '/poll': pollCommand, room: handleRoom, mail: handleMail, '/modmail': handleMail, app: handleForm, door: handleDoor, shd: handleShield, tkt: handleDesk, '/ticket': handleDesk, rm: handleMenu, gw: handleGiveaway, '/birthday': memberCommand, '/invites': memberCommand, buy: handleBuy, '/rank': levelCommand, '/top': levelCommand, '/daily': levelCommand, '/balance': levelCommand, '/shop': levelCommand, '/pay': levelCommand }[kind] : null;
   const work = i.isButton() && /^(?:dm|talk)$/.test(kind) ? handleButton(i, client, ctx) : !i.guild && kind === 'mail' ? mailButton(i, client, ctx) : inside ? inside(i, ctx) : handle(i, store, ctx);
   work.catch((e) => console.error('Could not finish a request:', e.message));
 });
