@@ -62,18 +62,35 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
     h('span', { className: 'who' }, h('b', {}, x.name), h('small', {}, x.last ? `${x.last.mine ? `${t('ct_you')} ` : ''}${x.last.text || t(x.last.kind === 'voice' ? 'vm_title' : x.last.kind === 'call' ? 'ca_call' : 'ct_file')}` : `${t(`sh_${x.status}`)} · ${position(x.title)}`)), badge(x.fresh));
 
   // Files
+  // Pictures get smaller before they are sent. That also takes out where a photo was made. A "Document" goes as it is.
+  async function shrink(file) {
+    const kind = file.type || (/\.hei[cf]$/i.test(file.name) ? 'image/heic' : '');
+    if (!/^image\/(jpeg|png|heic|heif)$/.test(kind)) return file;
+    try {
+      const picture = await createImageBitmap(file, { imageOrientation: 'from-image' }); const scale = Math.min(1, 2000 / Math.max(picture.width, picture.height));
+      const canvas = h('canvas', { width: Math.max(1, Math.round(picture.width * scale)), height: Math.max(1, Math.round(picture.height * scale)) }); const pen = canvas.getContext('2d');
+      const make = (type) => new Promise((done) => { canvas.toBlob(done, type, 0.85); });
+      pen.imageSmoothingQuality = 'high'; pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
+      let small1 = await make('image/webp');
+      // Some browsers can't write WebP. JPEG has no see-through parts, so those become white.
+      if (small1?.type !== 'image/webp') { pen.globalCompositeOperation = 'destination-over'; pen.fillStyle = '#fff'; pen.fillRect(0, 0, canvas.width, canvas.height); small1 = await make('image/jpeg'); }
+      picture.close(); canvas.width = 0;
+      if (!small1 || (small1.size >= file.size && !/hei/.test(kind))) return file;
+      return new File([small1], `${file.name.replace(/\.[^.]*$/, '') || 'image'}.${small1.type === 'image/webp' ? 'webp' : 'jpg'}`, { type: small1.type });
+    } catch { return file; } // a picture this browser can't read
+  }
   async function upload(file) {
     let res; try { res = await fetch(`/api/support/upload?name=${encodeURIComponent(file.name)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file }); } catch { throw new Error(t('offline')); }
     const r = await res.json().catch(() => ({ code: 'unknown' }));
     if (!res.ok) throw new Error(`${file.name}: ${t(`e_${r.code}`)}`);
     return r.file;
   }
-  async function add(files) {
+  async function add(files, whole = false) {
     const to = now(); busy += 1; redraw();
-    for (const file of [...files].slice(0, 10)) { try { waiting[to] = [...(waiting[to] ?? []), await upload(file)].slice(0, 10); } catch (e) { toast(e.message); } }
+    for (const file of [...files].slice(0, 10)) { try { waiting[to] = [...(waiting[to] ?? []), await upload(whole ? file : await shrink(file))].slice(0, 10); } catch (e) { toast(e.message); } }
     busy -= 1; redraw(); document.getElementById('team-text')?.focus();
   }
-  const pickFile = (accept) => { const input = h('input', { type: 'file', multiple: true, accept }); input.onchange = () => add(input.files); input.click(); };
+  const pickFile = (accept, whole) => { const input = h('input', { type: 'file', multiple: true, accept }); input.onchange = () => add(input.files, whole); input.click(); };
   const url = (f) => `/api/support/file/${f.id}`;
   const show = (f, voiced) => h('div', { className: `shared ${f.kind}` }, f.kind === 'image' ? h('a', { href: url(f), target: '_blank', rel: 'noreferrer' }, h('img', { src: url(f), alt: f.name, loading: 'lazy' })) : f.kind === 'audio' ? h('audio', { src: url(f), controls: true, preload: 'metadata' }) : f.kind === 'video' ? h('video', { src: url(f), controls: true, preload: 'metadata', playsInline: true }) : null,
     voiced ? null : h('a', { className: 'name', href: url(f), download: f.name }, icon('file'), h('span', {}, f.name), h('small', {}, size(f.size))));
@@ -92,7 +109,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
   const addMenu = () => {
     const boss = state().team?.boss; const item = (i, k, act) => h('button', { type: 'button', role: 'menuitem', onclick: () => { plus = false; redraw(); act(); } }, icon(i), t(k));
     return h('div', { className: 'plusMenu', role: 'menu', hidden: !plus }, boss ? null : item('escalate', 'ct_escalate', () => escalate()), item('devs', 'ct_assign', () => assign()), item('tickets', 'ct_ticket', ticketDialog),
-      item('image', 'ct_photo', () => pickFile('image/*,video/*')), item('sound', 'ct_audio', () => pickFile('audio/*')), item('file', 'ct_doc', () => pickFile('')), item('note', 'ct_note', noteDialog));
+      item('image', 'ct_photo', () => pickFile('image/*,video/*')), item('sound', 'ct_audio', () => pickFile('audio/*')), item('file', 'ct_doc', () => pickFile('', true)), item('note', 'ct_note', noteDialog));
   };
   const lasted = (s) => (s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`);
   // Links and names in a message. Everything is added as text.
@@ -135,6 +152,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
         m.kind === 'escalated' ? h('b', { className: 'flag' }, icon('escalate'), t('ct_escalated')) : m.kind === 'note' ? h('b', { className: 'flag' }, icon('note'), m.head) : m.kind === 'voice' ? h('b', { className: 'flag' }, icon('mic'), t('vm_title')) : null,
         m.ticket ? card(m.ticket, true) : null,
         m.text ? h('p', {}, rich(m), m.edited ? h('small', { className: 'edited' }, ` ${t('ct_edited')}`) : null) : null, m.files.length ? h('div', { className: 'files' }, m.files.map((f) => show(f, m.kind === 'voice'))) : null,
+        m.cleared ? h('p', { className: 'soft cleared' }, icon('file'), t(m.cleared > 1 ? 'ct_clearedMany' : 'ct_cleared').replace('{n}', m.cleared)) : null,
         m.pinned || m.reactions ? h('div', { className: 'marks' }, m.pinned ? h('span', { className: 'pinned' }, icon('pin'), t('ct_pinned')) : null, (m.reactions ?? []).map((r) => h('button', { type: 'button', className: 'reaction', 'aria-pressed': String(r.mine), title: names(r.names), 'aria-label': `${r.emoji} ${names(r.names)}`, onclick: () => act('react', { id: m.id, emoji: r.emoji }) }, r.emoji, h('span', {}, String(r.names.length))))) : null));
   }
   const fits = (box) => { box.style.height = 'auto'; box.style.height = `${Math.min(box.scrollHeight + 2, 160)}px`; };
@@ -218,7 +236,8 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
     const part = (title, list) => (list.length ? [h('h2', {}, `${title} `, h('small', {}, String(list.length))), ...list] : []);
     const all = [...part(t('ct_pins'), talk.pins.map((m) => h('button', { type: 'button', className: 'keep', onclick: () => goTo(m.id) }, h('b', {}, m.mine ? t('ct_self') : m.by), h('span', {}, m.head ? `${m.head}: ${m.text}` : inShort(m))))),
       ...part(t('s_tickets'), talk.tickets.map((id) => data().tickets.find((y) => y.id === id)).filter(Boolean).map((y) => h('button', { type: 'button', className: 'keep', onclick: () => openTicket(y) }, h('b', {}, `${y.id}. ${y.userName}`), h('span', {}, statusName(y.status, false))))),
-      ...part(t('ct_filesHere'), talk.files.map((f) => h('button', { type: 'button', className: 'keep', onclick: () => goTo(f.message) }, h('span', {}, f.name), h('small', {}, size(f.size)))))];
+      ...part(t('ct_filesHere'), talk.files.map((f) => h('button', { type: 'button', className: 'keep', onclick: () => goTo(f.message) }, h('span', {}, f.name), h('small', {}, size(f.size))))),
+      ...(talk.files.length ? [h('p', { className: 'soft' }, t('ct_filesDays'))] : [])];
     return h('section', { className: 'beside1', 'aria-label': t('ct_info') }, h('div', { className: 'sideHead' }, h('b', {}, t('ct_info')), h('button', { type: 'button', className: 'x', 'aria-label': t('ct_close'), title: t('ct_close'), onclick: () => { panel = false; redraw(); } }, '×')), all.length ? all : h('p', { className: 'soft' }, t(talk.mayPin ? 'ct_infoNone' : 'ct_infoNone2')));
   }
   function channelDialog(c) {

@@ -38,6 +38,8 @@ export class Health {
     process.on('uncaughtExceptionMonitor', (error) => { this.add([error], true); this.save(); });
   }
   clear() { this.file.data = []; this.save(); }
+  // What the team shares in its chat, in MB.
+  files() { const x = this.ctx.team?.space?.(); return x ? { used: near(x.used, 1), limit: near(x.limit, 10), full: x.used > x.limit * 0.85 } : null; }
   read(client, { version, signIn, open = true }) {
     const { ctx } = this; const cpu = process.cpuUsage();
     let free = null;
@@ -45,7 +47,7 @@ export class Health {
     const guilds = [...client.guilds.cache.values()];
     return {
       started: this.started, updated: ctx.settings.data._updated ?? null, version, connected: client.ws.status === 0, reconnects: this.reconnects,
-      memory: near(process.memoryUsage().rss, 10), cpu: Math.round((cpu.user + cpu.system) / 10_000 / process.uptime()), data: near(sizeOf(ctx.dataDir), 1), free,
+      memory: near(process.memoryUsage().rss, 10), cpu: Math.round((cpu.user + cpu.system) / 10_000 / process.uptime()), data: near(sizeOf(ctx.dataDir), 1), free, files: this.files(),
       node: process.versions.node, library, keepsData: ctx.keepsData !== false, joins: ctx.seesJoins === true, reads: ctx.seesMessages === true, statuses: ctx.seesStatuses === true, signIn, open, ai: ctx.assistant.ready,
       servers: guilds.length, unavailable: guilds.filter((g) => g.available === false).length, timers: Object.keys(ctx.store.items).length,
       commands: this.commands, dms: this.dms, errors: [...this.file.data].reverse(),

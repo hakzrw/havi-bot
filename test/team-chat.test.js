@@ -96,3 +96,24 @@ test('the chat of older versions moves into the new files once', async () => {
   const check = (x) => { assert.deepEqual([x.chat(BEN, 'team').chat[0].text, x.chat(BEN, dm).chat[0].text, x.chat(LEA, dm).chat.length, x.fresh(BEN, 'team'), x.fresh(BEN, dm), x.data.next], ['all', 'two', 0, 0, 1, 8]); };
   check(team); check(start()); assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'team.json'))).chat, undefined);
 });
+
+test('old files go after 90 days, except in pinned messages', async () => {
+  const { team, say, see } = await setup(); const DAY = 86_400_000;
+  const put = async (name) => (await team.upload(as(BEN), name, [Buffer.from('hello')])).id; const there = (id) => fs.existsSync(team.pathOf(id));
+  const [a, b, loose] = [await put('a.txt'), await put('b.txt'), await put('loose.txt')];
+  const m = say(BEN, 'Look', { files: [a] }); const p = say(BEN, 'Rules', { files: [b] }); team.pin(as(LEA), { id: p, on: true });
+  assert.equal(team.sweep(Date.now() + 2 * 3_600_000), 1); assert.equal(team.open(BEN, loose), null); // never sent
+  assert.equal(team.sweep(Date.now() + 89 * DAY), 0); assert.equal(team.sweep(Date.now() + 91 * DAY), 1);
+  await new Promise((r) => { setTimeout(r, 50); }); assert.deepEqual([there(a), there(b)], [false, true]);
+  const now = see(ANA).chat; assert.deepEqual([now.find((x) => x.id === m).text, now.find((x) => x.id === m).cleared, now.find((x) => x.id === m).files], ['Look', 1, []]); assert.equal(now.find((x) => x.id === p).cleared, undefined);
+  // Taking the pin off starts the 90 days again.
+  team.data.files[b].at = Date.now() - 200 * DAY; assert.equal(team.sweep(), 0); team.pin(as(LEA), { id: p, on: false }); assert.equal(team.sweep(), 0); assert.equal(team.sweep(Date.now() + 91 * DAY), 1);
+});
+
+test('the space for files follows the disk and leaves some free', async () => {
+  const { team, ctx } = await setup(); const MB = 1_000_000; const disk = (all, free) => { team.disk = () => ({ bsize: MB, blocks: all, bavail: free }); }; const limit = () => Math.round(team.space().limit / MB);
+  disk(500, 490); assert.equal(limit(), 300); disk(5000, 4900); assert.equal(limit(), 3000); disk(50_000, 49_000); assert.equal(limit(), 5000);
+  disk(500, 200); assert.equal(limit(), 50); disk(500, 100); assert.equal(limit(), 0);
+  await assert.rejects(team.upload(as(BEN), 'a.txt', [Buffer.from('hello')]), code('files_full')); assert.deepEqual(fs.readdirSync(team.dir), []);
+  team.disk = () => { throw new Error('no'); }; assert.equal(limit(), 300); disk(50_000, 49_000); ctx.keepsData = false; assert.equal(limit(), 300);
+});

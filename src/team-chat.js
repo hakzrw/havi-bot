@@ -149,7 +149,9 @@ export class TeamChat {
     const { room, own, entry } = this.message(user, id);
     if (!this.mayPin(user.id, room) || entry.kind === 'call') throw new UserError('Only a lead can do that.', 'pin_lead');
     if (on === true && !entry.pin && own.data.filter((x) => x.pin).length >= MAX_PINS) throw new UserError('That is the limit. Delete an old one first.', 'limit');
-    if (on === true) entry.pin = Date.now(); else delete entry.pin;
+    if (on === true) entry.pin = Date.now();
+    // Its files get their full time again, so they don't vanish the moment someone takes the pin off.
+    else if (entry.pin) { delete entry.pin; for (const x of entry.files ?? []) if (Object.hasOwn(this.data.files, x)) this.data.files[x].at = Date.now(); this.file.save(); }
     own.save();
     return {};
   }
@@ -218,6 +220,7 @@ export class TeamChat {
     const answers = Object.entries(reactions ?? {}).map(([emoji, ids]) => ({ emoji, mine: ids.includes(userId), names: ids.filter((id) => this.support.onTeam(id)).map((id) => this.nameNow(id)) })).filter((r) => r.names.length);
     return {
       ...x, text: this.read({ text: x.text, to }), by: this.support.staffName(by) ?? x.by, who: by, mine: by === userId, files: this.about(files), pinned: Boolean(pin),
+      ...(files?.some((id) => !Object.hasOwn(this.data.files, id)) ? { cleared: files.filter((id) => !Object.hasOwn(this.data.files, id)).length } : {}),
       ...(named.length ? { names: named.map((id) => this.support.staffName(id) ?? to[id]), you: named.includes(userId) } : {}), ...(answers.length ? { reactions: answers } : {}),
       ...(reply ? { reply: old ? { id: old.id, by: this.support.staffName(old.userId) ?? old.by, mine: old.userId === userId, kind: old.kind ?? null, text: (old.head ?? this.read(old)).slice(0, 90) } : { id: null } } : {}),
     };

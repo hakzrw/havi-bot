@@ -10,7 +10,9 @@ const QUIET = 10 * 60_000; // without the page open, someone counts as away
 const LONG = 12 * 3_600_000; // and later as off shift
 const MAX_TICKETS = 8; // that Haki gives to one person by itself
 const MAX_FILE = 25_000_000;
-const MAX_ALL = 300_000_000;
+const MAX_ALL = 5_000_000_000; // never more, because storage costs money
+const SPARE = 150_000_000; // stays free for settings, backups and tickets
+const FILE_DAYS = 90; // after that a file goes, unless its message is pinned
 const TYPES = {
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
   mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', weba: 'audio/webm',
@@ -83,13 +85,27 @@ export class Team extends TeamChat {
   about(ids) { return (ids ?? []).filter((id) => Object.hasOwn(this.data.files, id)).map((id) => { const f = this.data.files[id]; return { id, name: f.name, size: f.size, kind: this.kindOf(f.name) }; }); }
   pathOf(id) { return path.join(this.dir, id); }
   erase(id) { if (!Object.hasOwn(this.data.files, id)) return; delete this.data.files[id]; fs.rm(this.pathOf(id), { force: true }, () => {}); }
+  // How much the files take, and how much they may take: at most 60% of the disk, and never the last part of it.
+  space() {
+    const used = Object.values(this.data.files).reduce((n, f) => n + f.size, 0); let limit = 300_000_000;
+    if (this.ctx.keepsData !== false) try { const d = this.disk(); limit = Math.max(0, Math.min(MAX_ALL, d.blocks * d.bsize * 0.6, used + d.bavail * d.bsize - SPARE)); } catch { /* not every system says */ }
+    return { used, limit };
+  }
+  disk() { return fs.statfsSync(path.dirname(this.dir)); }
+  // Removes uploads that never made it into a message, and old files. The message stays.
+  sweep(now = Date.now()) {
+    const pinned = new Set(); for (const own of this.stores.values()) for (const x of own.data) if (x.pin) for (const id of x.files ?? []) pinned.add(id);
+    let n = 0;
+    for (const [id, f] of Object.entries(this.data.files)) if (!pinned.has(id) && f.at < now - (f.room ? FILE_DAYS * 86_400_000 : 3_600_000)) { this.erase(id); n += 1; }
+    if (n) this.file.save();
+    return n;
+  }
   async upload(user, name, stream) {
     this.check(user.id);
     const label = String(name ?? '').replace(/[\\/:*?"<>|\p{Cc}]/gu, '_').trim().slice(-120) || 'file';
     if (NEVER.has(endOf(label))) throw new UserError('Programs cannot be shared here.', 'bad_type');
-    // Files that never made it into a message
-    for (const [id, f] of Object.entries(this.data.files)) if (!f.room && f.at < Date.now() - 3_600_000) this.erase(id);
-    const used = Object.values(this.data.files).reduce((n, f) => n + f.size, 0);
+    this.sweep();
+    const { used, limit } = this.space();
     const id = crypto.randomBytes(16).toString('hex'); let size = 0;
     fs.mkdirSync(this.dir, { recursive: true });
     const out = fs.createWriteStream(this.pathOf(id), { mode: 0o600 });
@@ -98,7 +114,7 @@ export class Team extends TeamChat {
       for await (const chunk of stream) {
         size += chunk.length;
         if (size > MAX_FILE) throw new UserError('That file is larger than 25 MB.', 'big_file');
-        if (used + size > MAX_ALL) throw new UserError('The storage for files is full. Delete some messages with files first.', 'files_full');
+        if (used + size > limit) throw new UserError('The storage for files is full. Delete some messages with files first.', 'files_full');
         if (!out.write(chunk)) await Promise.race([new Promise((r) => { out.once('drain', r); }), failed]);
       }
       if (!size) throw new UserError('That file is empty.', 'empty_file');

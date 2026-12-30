@@ -284,6 +284,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
         x && h('section', { className: 'card' }, h('h2', {}, t('portal_checks')), checks(
           check(x.connected, t('portal_link'), `${t(x.connected ? 'portal_linkOn' : 'portal_linkOff')} ${t('portal_reconnects').replace('{n}', x.reconnects)}`),
           check(x.keepsData && (x.free === null || x.free > 100), t('portal_storage'), !x.keepsData ? t('portal_storageOff') : `${t('portal_storageOn').replace('{n}', x.data || '<1')}${x.free === null ? '' : ` ${t('portal_free').replace('{n}', x.free)}`}`, x.keepsData ? null : railway),
+          x.files && x.keepsData ? check(!x.files.full, t('portal_files'), t(x.files.full ? 'portal_filesFull' : 'portal_filesOn').replace('{n}', x.files.used || '<1').replace('{m}', x.files.limit), x.files.full ? railway : null) : null,
           check(x.errors.length === 0, t('portal_errors'), x.errors.length ? t('portal_errorsSome').replace('{n}', count(x.errors.length, 'portal_nErrors')).replace('{d}', when(x.errors[0].at)) : t('portal_errorsNone')),
           x.unavailable ? check(false, t('s_servers'), t('portal_away').replace('{n}', x.unavailable)) : null,
           check(x.joins, t('portal_joins'), t(x.joins ? 'portal_joinsOn' : 'portal_joinsOff'), x.joins ? null : portal),
@@ -295,7 +296,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
           check(x.ai || null, t('portal_ai'), t(x.ai ? 'portal_aiOn' : 'portal_aiOff')))),
         x && h('details', { className: 'card' }, h('summary', {}, t('portal_tech')), h('dl', { className: 'facts' }, [
           [t('portal_started'), when(x.started)], [t('portal_updated'), x.updated ? when(x.updated) : t('portal_unknown')], [t('portal_memory'), `${x.memory} ${t('mb')}`], [t('portal_cpu'), `${x.cpu}${t('mb') === 'Mo' ? ' ' : ''}%`],
-          [t('portal_commands'), x.commands], [t('portal_dms'), x.dms], [t('statTimers'), x.timers], ['Node.js', x.node], ['discord.js', x.library],
+          [t('portal_commands'), x.commands], [t('portal_dms'), x.dms], [t('statTimers'), x.timers], ...(x.free === null ? [] : [[t('portal_storage'), t('portal_free').replace('{n}', x.free)]]), ...(x.files ? [[t('portal_files'), `${x.files.used || '<1'} / ${x.files.limit} ${t('mb')}`]] : []), ['Node.js', x.node], ['discord.js', x.library],
         ].map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, String(v))))), boss && h('div', { className: 'acts' }, h('a', { className: 'btn', href: railway[1], target: '_blank', rel: 'noreferrer' }, railway[0]), h('a', { className: 'btn', href: portal[1], target: '_blank', rel: 'noreferrer' }, portal[0])))];
     },
     tickets() {

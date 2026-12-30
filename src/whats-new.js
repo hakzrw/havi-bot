@@ -7,7 +7,7 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.37.0',
+  version: '3.38.0',
   // The version these public lines came with. News channels that had them don't get them twice.
   since: '3.37.0',
   title: 'The Haki team learned to whisper 🤫',
@@ -15,9 +15,9 @@ export const NEWS = {
   items: ['🎫 They sort out your ticket together, so you get one good answer instead of five', '🔎 They find what they said last month, even the joke about the elephant'],
   // The same in French.
   fr: { title: 'L\'équipe de Haki a appris à chuchoter 🤫', intro: 'Derrière le comptoir, les personnes qui répondent à tes tickets ont un meilleur endroit pour parler.', items: ['🎫 Elles règlent ton ticket ensemble, pour te donner une bonne réponse au lieu de cinq', '🔎 Elles retrouvent ce qu\'elles ont dit le mois dernier, même la blague sur l\'éléphant'],
-    owner: ['💬 Dans la discussion d\'équipe : réponses, réactions, @mentions, salons, recherche et messages épinglés', '🤐 Chaque ticket a son côté « Équipe seulement »'] },
+    owner: ['🧹 Dans la discussion d\'équipe, les photos s\'envoient en plus petit et les fichiers partent après 90 jours', '📌 Épingle un message pour garder ses fichiers'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['💬 In the team chat: replies, reactions, @mentions, channels, search and pinned messages', '🤐 Each ticket has a "Team only" side'],
+  owner: ['🧹 In the team chat, photos are sent smaller and files go after 90 days', '📌 Pin a message to keep its files'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };
