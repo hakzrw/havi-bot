@@ -11,6 +11,7 @@ import { goodbyeFor, NICHES, rulesFor, welcomeFor } from './niches.js';
 import { GROUPS, pick } from './templates.js';
 import { add } from './logs.js';
 import { postable } from './desk.js';
+import { isOff } from './switches.js';
 
 const GOLD = 0xffd27a;
 export const DANGER = P.Administrator | P.ManageGuild | P.ManageRoles | P.ManageChannels | P.BanMembers | P.KickMembers | P.ModerateMembers | P.ManageMessages | P.MentionEveryone | P.ManageWebhooks;
@@ -227,10 +228,12 @@ export async function handleDoor(i, ctx) {
 // Welcome and goodbye
 export const filled = (text, member) => text.replaceAll('{user}', `<@${member.id}>`).replaceAll('{name}', member.displayName ?? member.user?.username ?? '').replaceAll('{server}', member.guild.name).replaceAll('{count}', String(member.guild.memberCount));
 export async function sayWelcome(member, { settings }) {
+  if (isOff('welcome')) return;
   const w = readWelcome(settings, member.guild); const channel = guildChannel(member.guild, w.channelId);
   if (w.on && channel) await sendWith(channel, { content: filled(w.text, member).slice(0, 2000), allowedMentions: { users: [member.id] } }, w.card ? await welcomeCard(member.guild, member) : null, 'welcome').catch((e) => console.error('Could not welcome a member:', e.message));
 }
 export async function sayGoodbye(member, { settings }) {
+  if (isOff('welcome')) return;
   const w = readWelcome(settings, member.guild); const channel = guildChannel(member.guild, w.channelId);
   if (w.bye && channel && !member.user?.bot) await channel.send({ content: filled(w.byeText, member).slice(0, 2000), allowedMentions: { parse: [] } }).catch((e) => console.error('Could not say goodbye:', e.message));
 }

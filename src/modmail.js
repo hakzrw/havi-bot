@@ -3,7 +3,8 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder
 import { findRoles, planAccess } from './build.js';
 import { isTeam, sorry, ticketCategory } from './desk.js';
 import { createChannel, styleOf } from './handlers.js';
-import { inGuild, inInteraction, langOfUser, teller } from './lang.js';
+import { inGuild, inInteraction, langOfUser, teller, translate } from './lang.js';
+import { isOff, PAUSED } from './switches.js';
 import { UserError } from './names.js';
 import { keepTranscript } from './transcript.js';
 
@@ -50,6 +51,7 @@ async function serversOf(client, userId, ctx) {
 // A DM from someone who has no server to manage. Returns true when it was for a team.
 export async function takeMail(message, client, ctx) {
   const { author } = message; const servers = await serversOf(client, author.id, ctx); if (!servers.length) return false;
+  if (isOff('mail')) { await message.channel.send(translate(PAUSED, langOfUser(author.id, servers[0]))); return true; }
   const t = teller(langOfUser(author.id, servers[0])); const now = Date.now(); const text = message.content.trim(); const attached = files(message);
   if (!text && !attached.length) return true;
   const times = (last.get(author.id) ?? []).filter((at) => now - at < 60_000); if (times.length >= 12) return true; last.set(author.id, [...times, now]); if (last.size > 10_000) last.clear();

@@ -9,7 +9,8 @@ export const LEGAL = {
         '• The server\'s settings, and backups of its channels, roles and permissions. Automatic backups go away after about two weeks. Those made by hand stay until someone deletes them or there are too many.',
         '• Moderation cases: who, what, why, when and by whom. A server keeps its latest 2,000. They can also come from the log of a bot the server used before.',
         '• If the feature is on: your points and coins with your display name, your birthday without the year, who invited you, your giveaway entries, your suggestions and votes, and the state of your applications.',
-        '• The number of messages, arrivals and departures per day, without names, for 31 days.']],
+        '• The number of messages, arrivals and departures per day, without names, for 31 days.',
+        '• How often each part of Haki is used and how many servers have Haki, as numbers without names, for 90 days. The Haki team can also write a short note about a server, for example which language its owner prefers. Only people of the team who may open servers see it. The owner sees in /mydata that there are notes, and can ask for a copy.']],
       ['What Haki reads but doesn\'t keep', [
         'Discord sends Haki the messages of a server so it can stop scams and bad words. Haki looks at the links, pictures and words in them for a moment. It doesn\'t store your chats. After a bad word, it remembers for 24 hours that you got a warning.',
         'Pictures are checked on Haki\'s own server and are not sent to anyone. Statuses are only checked for invites to adult servers, if an admin turned that on.',
@@ -18,8 +19,8 @@ export const LEGAL = {
       ['Your account on the website', [
         '• Your Discord ID and username. Haki uses them to find the servers with Haki that you may manage. It never gets your Discord password or email address.',
         '• A cookie that keeps you signed in, for 60 days after your last visit, with the kind of browser and device, so you can sign out others. Your language and color theme stay in your browser. There are no advertising or tracking cookies.',
-        '• If you use them: the secret for your authenticator app, your notifications, and your support tickets. Finished tickets are deleted after 90 days.',
-        '• For people on the Haki team: a name, a sign-in name and their messages to each other.']],
+        '• If you use them: the secret for your authenticator app, your notifications, and your support tickets. Finished tickets, with the stars and the comment you can give the answer, are deleted after 90 days. Only the number of stars stays, without your name, for the average of the person who helped you.',
+        '• For people on the Haki team: a name, a sign-in name, their messages to each other, the training they finished, and a list of what they did for support in the last 180 days.']],
       ['Who else gets data', [
         '• Discord, because Haki works there.', '• Railway, the company whose servers Haki runs on. It may process data outside your country, including in the United States.',
         '• Anthropic, only for the smart answers and only if they are on: what you write to Haki in a private message to set up your server, with the names of its channels and roles, or a support ticket for which the team asks for a draft.',
@@ -28,7 +29,7 @@ export const LEGAL = {
       ['Why this is allowed', ['Haki uses this data to do what you or your server\'s admins ask of it, to keep servers safe, and to answer you. Under the GDPR that is the contract with you and the legitimate interest in a service that is safe and works. Where the law asks for your consent, you can take it back at any time.']],
       ['Your rights', [
         'Write /mydata in a server to get a file with what Haki keeps about you there, and to delete it. The moderation history stays, because the server\'s team needs it. Ask them, or write to us.',
-        'When Haki is removed from a server, that server\'s settings, member data, cases and backups are kept for 30 days, in case it was a mistake, and then deleted.',
+        'When Haki is removed from a server, that server\'s settings, member data, cases, backups and the team\'s notes are kept for 30 days, in case it was a mistake, and then deleted. The owner can get one private message that asks why. Haki remembers for 30 days whom it asked, so it doesn\'t ask twice. The date, the reason, the number of members and how long Haki stayed are kept for a year, without the name of the server or the person.',
         'You can also ask for a copy, a correction or deletion at {mail}. You get an answer within 30 days. If you\'re not happy with it, you can complain to the data protection authority of your country.']],
       ['Safety and age', ['Data travels encrypted, sign-in secrets and access are protected, and few people can reach the data. No service is perfectly safe. If something goes wrong with your data, we tell the people concerned and Discord, as the rules require.', 'Haki is not for children under 13, or under the higher age that Discord requires in your country. If you know of such data, write to us and we delete it.']],
       ['Changes', ['When this page changes, the date at the top changes too. Bigger changes are announced in Haki\'s news.']],
@@ -51,7 +52,8 @@ export const LEGAL = {
         '• Les réglages du serveur, et des sauvegardes de ses salons, rôles et permissions. Les sauvegardes automatiques disparaissent après environ deux semaines. Celles faites à la main restent jusqu\'à ce que quelqu\'un les supprime ou qu\'il y en ait trop.',
         '• L\'historique de modération : qui, quoi, pourquoi, quand et par qui. Un serveur garde les 2 000 dernières entrées. Elles peuvent aussi venir du journal d\'un bot utilisé avant.',
         '• Si la fonction est active : tes points et tes pièces avec ton nom affiché, ton anniversaire sans l\'année, qui t\'a invité, tes participations aux concours, tes suggestions et tes votes, et l\'état de tes candidatures.',
-        '• Le nombre de messages, d\'arrivées et de départs par jour, sans noms, pendant 31 jours.']],
+        '• Le nombre de messages, d\'arrivées et de départs par jour, sans noms, pendant 31 jours.',
+        '• Combien de fois chaque partie de Haki sert et combien de serveurs ont Haki, en chiffres et sans noms, pendant 90 jours. L\'équipe de Haki peut aussi écrire une courte note sur un serveur, par exemple la langue que préfère son propriétaire. Seules les personnes de l\'équipe qui peuvent ouvrir des serveurs la voient. Le propriétaire voit dans /mydata que des notes existent, et peut en demander une copie.']],
       ['Ce que Haki lit sans le garder', [
         'Discord envoie à Haki les messages d\'un serveur pour qu\'il arrête les arnaques et les gros mots. Haki regarde un instant les liens, les images et les mots. Il n\'enregistre pas tes discussions. Après un gros mot, il retient pendant 24 heures que tu as reçu un avertissement.',
         'Les images sont vérifiées sur le propre serveur de Haki et ne sont envoyées à personne. Les statuts sont vérifiés seulement pour les invitations vers des serveurs pour adultes, si un admin l\'a activé.',
@@ -60,8 +62,8 @@ export const LEGAL = {
       ['Ton compte sur le site', [
         '• Ton identifiant et ton nom Discord. Haki s\'en sert pour trouver les serveurs avec Haki que tu peux gérer. Il ne reçoit jamais ton mot de passe Discord ni ton adresse e-mail.',
         '• Un cookie qui te garde connecté, pendant 60 jours après ta dernière visite, avec le type de navigateur et d\'appareil, pour que tu puisses déconnecter les autres. Ta langue et ton thème de couleurs restent dans ton navigateur. Il n\'y a aucun cookie publicitaire ni de suivi.',
-        '• Si tu les utilises : le secret de ton application d\'authentification, tes notifications et tes tickets d\'assistance. Les tickets terminés sont supprimés après 90 jours.',
-        '• Pour les personnes de l\'équipe de Haki : un nom, un identifiant et leurs messages entre elles.']],
+        '• Si tu les utilises : le secret de ton application d\'authentification, tes notifications et tes tickets d\'assistance. Les tickets terminés, avec les étoiles et le commentaire que tu peux donner à la réponse, sont supprimés après 90 jours. Seul le nombre d\'étoiles reste, sans ton nom, pour la moyenne de la personne qui t\'a aidé.',
+        '• Pour les personnes de l\'équipe de Haki : un nom, un identifiant, leurs messages entre elles, la formation terminée et la liste de ce qu\'elles ont fait pour l\'assistance ces 180 derniers jours.']],
       ['Qui d\'autre reçoit des données', [
         '• Discord, car Haki y travaille.', '• Railway, l\'entreprise dont les serveurs font tourner Haki. Elle peut traiter des données hors de ton pays, y compris aux États-Unis.',
         '• Anthropic, seulement pour les réponses intelligentes et si elles sont actives : ce que tu écris à Haki en message privé pour régler ton serveur, avec les noms de ses salons et de ses rôles, ou un ticket d\'assistance pour lequel l\'équipe demande un brouillon.',
@@ -70,7 +72,7 @@ export const LEGAL = {
       ['Pourquoi c\'est permis', ['Haki utilise ces données pour faire ce que toi ou les admins de ton serveur lui demandez, pour protéger les serveurs et pour te répondre. Selon le RGPD, il s\'agit du contrat avec toi et de l\'intérêt légitime à offrir un service sûr et qui marche. Quand la loi demande ton accord, tu peux le retirer à tout moment.']],
       ['Tes droits', [
         'Écris /mydata sur un serveur pour recevoir un fichier avec ce que Haki y garde sur toi, et pour le supprimer. L\'historique de modération reste, car l\'équipe du serveur en a besoin. Demande-lui, ou écris-nous.',
-        'Quand Haki est retiré d\'un serveur, les réglages, les données des membres, l\'historique de modération et les sauvegardes de ce serveur sont gardés 30 jours, au cas où ce serait une erreur, puis supprimés.',
+        'Quand Haki est retiré d\'un serveur, les réglages, les données des membres, l\'historique de modération, les sauvegardes et les notes de l\'équipe sur ce serveur sont gardés 30 jours, au cas où ce serait une erreur, puis supprimés. Le propriétaire peut recevoir un seul message privé qui demande pourquoi. Haki retient pendant 30 jours à qui il l\'a demandé, pour ne pas demander deux fois. La date, la raison, le nombre de membres et la durée sont gardés un an, sans le nom du serveur ni de la personne.',
         'Tu peux aussi demander une copie, une correction ou une suppression à {mail}. Tu reçois une réponse sous 30 jours. Si elle ne te convient pas, tu peux t\'adresser à l\'autorité de protection des données de ton pays.']],
       ['Sécurité et âge', ['Les données voyagent chiffrées, les secrets de connexion et les accès sont protégés, et peu de personnes peuvent atteindre les données. Aucun service n\'est parfaitement sûr. En cas de problème avec tes données, nous prévenons les personnes concernées et Discord, comme les règles le demandent.', 'Haki n\'est pas destiné aux enfants de moins de 13 ans, ou de moins de l\'âge plus élevé que Discord demande dans ton pays. Si tu as connaissance de telles données, écris-nous et nous les supprimons.']],
       ['Changements', ['Quand cette page change, la date en haut change aussi. Les changements importants sont annoncés dans les nouvelles de Haki.']],

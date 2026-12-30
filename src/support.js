@@ -1,11 +1,13 @@
 // Contact support: tickets from the dashboard, and the access that a server gives to the person who runs Haki.
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, PermissionFlagsBits as P } from 'discord.js';
-import { langOfUser, teller, wordIn } from './lang.js';
+import { inInteraction, langOfUser, localeOf, teller, translate, wordIn } from './lang.js';
 import { oldName, UserError } from './names.js';
 import { names } from './devs.js';
 import path from 'node:path';
 import { JsonFile } from './json-file.js';
 import { allows, checkReach, lower, rank, REACH } from './reach.js';
+import { LESSONS, Portal } from './portal.js';
+import { readSwitches } from './switches.js';
 import { Team } from './team.js';
 
 export const DEV = 'Haki Dev';
@@ -25,7 +27,7 @@ export const READS = new Set(['members', 'backupplan', 'memberlist', 'rolesortpl
 const words = {
   en: {
     question: 'Question', problem: 'Problem or complaint', request: 'Request', open: 'Open the dashboard', signIn: 'If it asks you to sign in, write `dashboard` to me here.',
-    answered: (n, who) => `${who} answered your ticket ${n}`, status: 'Status', signOff: 'You can follow it under **Support**.',
+    answered: (n, who) => `${who} answered your ticket ${n}`, status: 'Status', signOff: 'You can follow it under **Support**.', rate: 'How was the help? Press a star. Only the Haki team sees it.',
     got: (n) => `We got your ticket ${n}`,
     auto: (n) => `Thanks for writing! Your ticket number is ${n}. A real person reads it and answers here. You get a Discord message with each answer and each change of status. Want to add something? Just answer this ticket.`,
     names: { open: 'Open', progress: 'In progress', waiting: 'Waiting for you', escalated: 'Escalated', resolved: 'Resolved', closed: 'Closed' },
@@ -34,7 +36,7 @@ const words = {
   },
   fr: {
     question: 'Question', problem: 'Problème ou plainte', request: 'Demande', open: 'Ouvrir le tableau de bord', signIn: 'S\'il te demande de te connecter, écris-moi `tableau de bord` ici.',
-    answered: (n, who) => `${who} a répondu à ton ticket ${n}`, status: 'Statut', signOff: 'Tu peux le suivre sous **Assistance**.',
+    answered: (n, who) => `${who} a répondu à ton ticket ${n}`, status: 'Statut', signOff: 'Tu peux le suivre sous **Assistance**.', rate: 'Comment était l\'aide ? Appuie sur une étoile. Seule l\'équipe de Haki la voit.',
     got: (n) => `Nous avons reçu ton ticket ${n}`,
     auto: (n) => `Merci pour ton message ! Ton ticket porte le numéro ${n}. Une vraie personne le lit et te répond ici. Tu reçois un message Discord à chaque réponse et à chaque changement de statut. Tu veux ajouter quelque chose ? Réponds simplement à ce ticket.`,
     names: { open: 'Ouvert', progress: 'En cours', waiting: 'En attente de toi', escalated: 'Transmis au responsable', resolved: 'Résolu', closed: 'Fermé' },
@@ -48,6 +50,9 @@ const clean = (value, max) => {
   if (text.length > max) throw new UserError('That text is too long.', 'long_text');
   return text;
 };
+
+// One to five stars, to press.
+const stars = (id) => new ActionRowBuilder().addComponents([1, 2, 3, 4, 5].map((n) => new ButtonBuilder().setCustomId(`rate:${id}:${n}`).setLabel(String(n)).setEmoji('⭐').setStyle(ButtonStyle.Secondary)));
 
 // The words that say what a ticket is about, to find similar ones.
 const wordsOf = (text) => [...new Set(text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[a-z]{4,}/g) ?? [])].slice(0, 40);
@@ -63,6 +68,7 @@ export class Support {
       if (x.status === 'fixed') x.status = 'resolved';
       x.steps ??= [{ status: 'open', at: x.at }, ...(x.status === 'open' ? [] : [{ status: x.status, at: x.updated }])]; x.notes ??= [];
     }
+    ctx.portal = this.portal = new Portal(new JsonFile(path.join(path.dirname(file.file), 'portal.json'), {}), this);
     ctx.team = this.crew = new Team(new JsonFile(path.join(path.dirname(file.file), 'team.json'), {}), this, ctx);
   }
   get data() { return this.file.data; }
@@ -106,13 +112,13 @@ export class Support {
   team(except) { return [this.ctx.managers.operatorId(), ...(this.ctx.devs?.ids() ?? []).filter((id) => this.isDev(id))].filter((id) => id && id !== except); }
   hasTickets(userId) { return this.data.tickets.some((x) => x.userId === userId); }
 
-  async tell(userId, title, text, lang = 'en', page = '/tickets') {
+  async tell(userId, title, text, lang = 'en', page = '/tickets', more = []) {
     if (!userId) return false;
     const w = words[lang] ?? words.en;
     const embed = new EmbedBuilder().setColor(0xffd27a).setTitle(title.slice(0, 256)).setDescription(text.slice(0, 4000));
     const row = this.ctx.publicUrl && new ActionRowBuilder().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(w.open).setURL(`${this.ctx.publicUrl}${page}`));
     try {
-      await this.client.users.send(userId, { embeds: [embed], components: row ? [row] : [], allowedMentions: { parse: [] } });
+      await this.client.users.send(userId, { embeds: [embed], components: [...more, ...(row ? [row] : [])], allowedMentions: { parse: [] } });
       return true;
     } catch (error) { console.error('Could not send a support message:', error.message); return false; }
   }
@@ -187,7 +193,7 @@ export class Support {
     if (ticket.messages.length >= 200) throw new UserError('This ticket is full. Open a new one.', 'too_many');
     const now = Date.now(); const me = dev ? this.profile(user) : { name: user.name };
     ticket.messages.push({ dev, by: me.name, ...(dev ? { title: me.title } : {}), text: message, at: now });
-    if (dev) { this.ctx.devs?.note(user.id, 'reply', id); this.take(ticket, user.id); }
+    if (dev) { this.ctx.devs?.note(user.id, 'reply', id); this.take(ticket, user.id); ticket.helper = user.id; }
     // An escalated ticket stays with the person in charge until they answer.
     const stays = ticket.status === 'escalated' && !(dev && this.isLead(user.id));
     if (!stays) this.move(ticket, dev ? (['progress', 'waiting'].includes(status) ? status : 'waiting') : ticket.status === 'waiting' ? 'progress' : ticket.status === 'resolved' ? 'open' : ticket.status);
@@ -242,7 +248,37 @@ export class Support {
     if (ticket.assignee !== next) { this.give(ticket, next, user); this.ctx.devs?.note(user.id, 'assign', `${id}${next ? `: ${this.staff({ id: next }).name}` : ''}`); }
     return {};
   }
-  tellStatus(ticket) { this.notice(ticket.userId, 'ticket_status', { ticket: ticket.id, status: ticket.status }); const w = words[ticket.lang]; return this.tell(ticket.userId, `Ticket ${ticket.id}: ${w.names[ticket.status]}`, `${w.changed[ticket.status]}\n\n${w.signOff}`, ticket.lang); }
+  tellStatus(ticket) { this.notice(ticket.userId, 'ticket_status', { ticket: ticket.id, status: ticket.status }); const w = words[ticket.lang]; return this.tell(ticket.userId, `Ticket ${ticket.id}: ${w.names[ticket.status]}`, `${w.changed[ticket.status]}${this.mayRate(ticket) ? `\n\n${w.rate}` : ''}\n\n${w.signOff}`, ticket.lang, '/tickets', this.mayRate(ticket) ? [stars(ticket.id)] : []); }
+  // How long the person has been waiting for the team, or null when it's their turn or the ticket is over.
+  waiting(ticket) {
+    if (over(ticket) || ticket.status === 'waiting') return null;
+    const answered = ticket.messages.findLastIndex((m) => m.dev && !m.auto);
+    return ticket.messages.slice(answered + 1).find((m) => !m.dev)?.at ?? ticket.steps.at(-1).at;
+  }
+  // Whoever opened a finished ticket can say how the help was, once a person helped them.
+  mayRate(ticket) { return over(ticket) && Boolean(ticket.helper) && ticket.helper !== ticket.userId; }
+  rate(user, { id, stars: given, comment }) {
+    const ticket = this.find(id, user.id);
+    if (ticket.userId !== user.id || !this.mayRate(ticket)) throw new UserError('You can rate a ticket once it is finished.', 'no_rate');
+    if (!Number.isInteger(given) || given < 1 || given > 5) throw new UserError('Pick a number from the list.');
+    const text = typeof comment === 'string' && comment.trim() ? clean(comment, 500) : ticket.rating?.comment ?? '';
+    ticket.rating = { stars: given, comment: text, at: Date.now() };
+    this.save(); this.portal.rate(ticket.id, ticket.helper, given);
+    return {};
+  }
+  // The stars under a private message.
+  async rateButton(i) {
+    const [, id, given] = i.customId.split(':'); const t = inInteraction(i);
+    try {
+      this.rate({ id: i.user.id }, { id: Number(id), stars: Number(given) });
+      await i.update({ components: i.message.components.filter((r) => !r.components.some((c) => String(c.customId).startsWith('rate:'))) });
+      await i.followUp({ content: `${'⭐'.repeat(Number(given))}\n${t`Thank you! You can add a comment under **Support** in the dashboard.`}` });
+    } catch (e) {
+      const content = e instanceof UserError ? translate(e.message, localeOf(i)) : t`Something went wrong. The details are in the window where the bot is running.`;
+      if (!(e instanceof UserError)) console.error('Could not save a rating:', e.message);
+      await (i.replied || i.deferred ? i.followUp({ content }) : i.reply({ content })).catch(() => {});
+    }
+  }
   // Someone passes a ticket on to the leads. The note and the files stay inside the team, and the others see it in the chat.
   async escalate(user, { id, note, files = [] }) {
     const ticket = this.find(id, user.id);
@@ -286,7 +322,14 @@ export class Support {
   listFor(userId) {
     const all = this.isDev(userId);
     return this.data.tickets.filter((x) => all || x.userId === userId).sort((a, b) => b.updated - a.updated)
-      .map(({ seen, userId: author, lang, assignee, ...x }) => ({ ...x, assignee: all ? assignee ?? null : undefined, notes: all ? x.notes.map((n) => (n.files ? { ...n, files: this.crew.about(n.files) } : n)) : undefined, similar: all && !over(x) ? this.similar(x) : undefined, messages: x.messages.map(({ who, ...m }) => (all && who ? { ...m, by: who } : m)), mine: author === userId, fresh: this.isNew({ seen, updated: x.updated, userId: author }, userId) }));
+      .map(({ seen, userId: author, lang, assignee, helper: _helper, warned: _warned, ...x }) => ({ ...x, lang: all ? lang : undefined, since: all ? this.waiting({ ...x, userId: author }) : undefined, canRate: author === userId && this.mayRate({ ...x, userId: author, helper: _helper }), rating: author === userId || this.isLead(userId) || _helper === userId ? x.rating : undefined, assignee: all ? assignee ?? null : undefined, notes: all ? x.notes.map((n) => (n.files ? { ...n, files: this.crew.about(n.files) } : n)) : undefined, similar: all && !over(x) ? this.similar(x) : undefined, messages: x.messages.map(({ who, ...m }) => (all && who ? { ...m, by: who } : m)), mine: author === userId, fresh: this.isNew({ seen, updated: x.updated, userId: author }, userId) }));
+  }
+  // What the portal needs besides the tickets.
+  tools(userId) {
+    return {
+      replies: this.portal.replies(), trained: this.portal.trained(userId), practice: LESSONS.length, score: this.portal.score(userId), late: this.ctx.watch?.data.late ?? 24,
+      ...(this.isBoss(userId) ? { switches: readSwitches(), watch: this.ctx.watch?.read() ?? null } : {}),
+    };
   }
   unread(userId) { return this.data.tickets.filter((x) => (x.userId === userId || this.isDev(userId)) && this.isNew(x, userId)).length; }
 
@@ -423,10 +466,10 @@ export class Support {
     if (!now) return null;
     return { status: now.status, level: REACH.includes(now.level) ? now.level : this.ctx.managers.isOperator(now.askedBy) ? 'full' : 'basic', who: now.who ?? DEV, reason: now.reason, askedAt: now.askedAt, by: now.by ?? null, until: now.until ?? null, log: now.log.slice(-50).reverse(), backup: this.backupsOf(guild) };
   }
-  servers(ownIds) {
+  servers(ownIds, viewer) {
     return [...this.client.guilds.cache.values()].filter((g) => g.available !== false && this.ctx.serves(g)).map((g) => {
       const now = this.record(g.id);
-      return { id: g.id, name: g.name, members: g.memberCount, mine: ownIds.has(g.id), waiting: this.data.reviews.some((x) => x.status === 'open' && x.guildId === g.id), level: now?.level ?? null, status: now?.status ?? null, until: now?.until ?? null, backup: this.backupsOf(g) };
+      return { id: g.id, name: g.name, members: g.memberCount, mine: ownIds.has(g.id), notes: this.portal.notesFor(viewer, g.id), waiting: this.data.reviews.some((x) => x.status === 'open' && x.guildId === g.id), level: now?.level ?? null, status: now?.status ?? null, until: now?.until ?? null, backup: this.backupsOf(g) };
     }).sort((a, b) => a.name.localeCompare(b.name));
   }
   forget(isHere) {

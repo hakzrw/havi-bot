@@ -130,7 +130,7 @@ test('a dev who may open servers still needs that server to say yes, and loses i
   await post(BOSS, 'devchange', { id: HELPER, can: {} });
   assert.equal((await make(HELPER, 'z')).status, 404);
   assert.equal(ctx.support.record('10').status, 'ended');
-  const { log } = (await see(BOSS)).devs;
+  const log = (await ask(BOSS, 'GET', '/api/support/history')).json.list;
   assert.deepEqual(log.filter((l) => l.by === 'alex').map((l) => l.what), ['changed', 'did', 'ask', 'changed', 'reply', 'escalate', 'reply', 'changed', 'reply', 'joined']);
   await post(BOSS, 'devremove', { id: HELPER });
   assert.equal((await ask(HELPER, 'GET', '/api/state')).status, 401); // signed out

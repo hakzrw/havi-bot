@@ -97,6 +97,8 @@ function h(tag, props = {}, ...children) {
 }
 const ICONS = {
   fold: 'M9 6l6 6-6 6',
+  g_team: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.500a3 3 0 010 5M18 14a6 6 0 013 5', g_haki: 'M9 21l1.500-11h3L15 21zM10 10V7h4v3M12 3v1.500M5 7l3 1M19 7l-3 1',
+  replies: 'M4 5h16v11h-9l-4 4v-4H4zM9 10.500h6M12 7.500v6', training: 'M3 9l9-4 9 4-9 4zM7 11v5c3 2 7 2 10 0v-5M21 9v5', growth: 'M4 19h16M5 15l5-5 4 3 6-7M15 6h5v5', activity: 'M8 6h12M8 12h12M8 18h12M4 6v.010M4 12v.010M4 18v.010', switches: 'M8 7h8a4 4 0 010 8H8a4 4 0 010-8zM16 9.500a1.500 1.500 0 100 3 1.500 1.500 0 000-3z', alertset: 'M6 16v-5a6 6 0 0112 0v5l1.500 2h-15zM10 20.500h4',
   // The menu's sections
   g_channels: 'M5 9h15M4 15h15M10 4L8 20M16 4l-2 16', g_build: 'M4 5h11v5H4zM15 7h5v5h-8v3M10.500 15h3v6h-3z', g_door: 'M4 20V6l8-3v18zM12 6h7v14h-7M9 12v.010', g_life: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.500a3 3 0 010 5M18 14a6 6 0 013 5',
   g_talk: 'M4 10v4h3l9 5V5l-9 5zM19 9a4 4 0 010 6', g_protect: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z',
@@ -175,7 +177,7 @@ async function post(url, body) {
 }
 
 // Tickets are also only read on their own pages.
-const PORTAL = new Set(['dev', 'tickets', 'servers', 'errors', 'chat', 'devs', 'updates', 'me']); // only for the person who runs Haki and their devs
+const PORTAL = new Set(['dev', 'tickets', 'servers', 'errors', 'chat', 'devs', 'updates', 'me', 'replies', 'training', 'growth', 'activity', 'switches', 'alertset']); // only for the person who runs Haki and their devs
 const HELP = new Set(['support', ...PORTAL]);
 
 // Cases and AutoMod rules are only read when a page needs them.
@@ -873,7 +875,7 @@ function choose(id) {
   if (HELP.has(view)) { view = 'home'; shown = ''; }
   return load().then(() => { if (SAFETY.has(view)) loadSafety().then(render); });
 }
-const help = supportPages({ h, icon, charts: () => charts, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw: () => render(), isDialogOpen: () => $('dialog').open, state: () => state, account: () => account });
+const help = supportPages({ h, icon, charts: () => charts, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw: () => render(), isDialogOpen: () => $('dialog').open, state: () => state, account: () => account, inline });
 for (const v of HELP) views[v] = help[v];
 const ready = readyPart({ h, t, button, count, call, run, go, may, state: () => state, openForm, redraw: () => render(), hidden: (g, id) => (hiddenTips()[g.id]?.[`step-${id}`] ?? 0) > Date.now() - 12 * HIDE_TIME, hide: (g, id) => hideTip(g, `step-${id}`) });
 const niche = () => guild().door.niche;
@@ -922,6 +924,12 @@ function onlyLook() {
   for (const el of $('main').querySelectorAll('button,a.btn')) if (!el.closest('.notice,.storm,.plot,.bars')) el.hidden = true;
   for (const el of $('main').querySelectorAll('input,select,textarea')) if (el.type !== 'search') el.disabled = true;
 }
+// A feature that is switched off for repairs says so on its own page, and on the home page.
+const ON_PAGE = { verify: ['door'], desk: ['desk', 'mail'], guard: ['guard', 'shield'] };
+function pausedNotice() {
+  const off = (state.paused ?? []).filter((x) => view === 'home' || (ON_PAGE[view] ?? [view]).includes(x));
+  return off.length ? h('div', { className: 'notice', role: 'status' }, t('sw_paused').replace('{f}', off.map(help.feature).join(', '))) : null;
+}
 function render() {
   document.documentElement.lang = lang; document.title = `Haki · ${t('title')}`;
   const dark = localStorage.theme !== 'light';
@@ -948,7 +956,11 @@ function render() {
   const link = (v, label, n = 0) => LOCKED[v] && !may(LOCKED[v]) ? null : h('button', { type: 'button', 'aria-current': v === view ? 'page' : 'false', onclick: () => go(v) }, icon(v), label, n > 0 && h('span', { className: 'badge', 'aria-label': `${n} ${t('s_fresh')}` }, String(n)));
   const helpLinks = state.help ? [link('support', t('support'), state.team ? 0 : state.help.unread), state.team && link('dev', t('myPortal'), state.help.unread)].filter(Boolean) : [];
   // The portal has its own menu, with a way back to the person's own servers.
-  if (portal) $('nav').replaceChildren(link('dev', t('portal_overview')), link('tickets', t('s_tickets'), state.help?.unread), link('chat', t('chat'), state.team?.unread ?? 0), ...[state.team?.servers && link('servers', t('s_servers'), help.data()?.reviews?.filter((x) => x.status === 'open' && !x.mine && state.team.lead).length ?? 0), state.team?.status && link('errors', t('portal_errors')), state.team?.boss && link('devs', t('devs')), state.team?.boss && link('updates', t('up_title')), link('me', t('me'))].filter(Boolean),
+  if (portal) $('nav').replaceChildren(link('dev', t('portal_overview')), link('tickets', t('s_tickets'), state.help?.unread), link('chat', t('chat'), state.team?.unread ?? 0), ...[state.team?.servers && link('servers', t('s_servers'), help.data()?.reviews?.filter((x) => x.status === 'open' && !x.mine && state.team.lead).length ?? 0), ...(state.team?.boss ? [] : [link('replies', t('sr_title')), link('training', t('trn_title')), state.team?.status && link('errors', t('portal_errors'))]), link('me', t('me'))].filter(Boolean),
+    ...(state.team?.boss ? fold([
+      ['g_team', link('devs', t('devs')), link('activity', t('ac_title')), link('replies', t('sr_title')), link('training', t('trn_title'))],
+      ['g_haki', link('growth', t('gr_title')), link('switches', t('sw_title'), help.data()?.switches?.filter((x) => x.off).length ?? 0), link('alertset', t('al_title')), link('errors', t('portal_errors')), link('updates', t('up_title'))],
+    ]) : []),
     ...(state.guilds.some((x) => x.mine) ? [h('h2', {}, t('portal_mine')), ...state.guilds.filter((x) => x.mine).map((x) => h('button', { type: 'button', onclick: () => choose(x.id) }, icon('home'), x.name))] : []));
   else $('nav').replaceChildren(...(g ? [link('home', t('home')), ...helpLinks, ...fold([
     ['g_channels', link('channels', t('allChannels')), link('temp', t('temp')), link('rooms', t('rooms'))],
@@ -966,6 +978,7 @@ function render() {
     account.notice(),
     !HELP.has(view) && help.notice(g), g && !portal && jobNotice(g.job),
     state.keepsData === false && state.operator && !portal && view !== 'backups' && h('div', { className: 'notice' }, t('noVolume')),
+    g && !HELP.has(view) && pausedNotice(),
     g?.missing.length && !HELP.has(view) ? h('div', { className: 'notice' }, h('p', {}, t('accessText')), h('a', { className: 'btn', href: g.access, target: '_blank', rel: 'noreferrer' }, t('giveAccess'))) : null,
     ...(g || HELP.has(view) ? views[view](g).flat() : [state.online ? h('div', { className: 'empty' }, h('h1', {}, t('new_title')), h('p', {}, t('new_text')), h('ol', { className: 'steps3' }, ['new_1', 'new_2', 'new_3'].map((k) => h('li', {}, t(k)))), h('a', { className: 'btn main', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('add')), h('p', { className: 'soft' }, t('new_admin'))) : h('div', { className: 'empty' }, h('h1', {}, t('notIn')), h('p', {}, t('notInText')), h('a', { className: 'btn main', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('add'))), account.card()]),
   ].filter(Boolean));
@@ -1011,7 +1024,7 @@ function showSearch() {
   if (!state || problem || !guild()) return;
   const q = plain($('search').value.trim());
   found = [
-    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['social', 'social'], ['setups', 'setups'], ['roles', 'roles'], ['members', 'members_t'], ['verify', 'verify'], ['rules', 'rules'], ['welcome', 'welcome'], ['desk', 'desk'], ['menus', 'menus'], ['birthdays', 'birthdays'], ['giveaways', 'giveaways'], ['levels', 'levels'], ['coins', 'coins'], ['invites', 'invites'], ['schedule', 'schedule'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : []), ...(state.help && state.team ? [['dev', 'myPortal'], ['tickets', 's_tickets'], ['chat', 'chat'], ...(state.team.servers ? [['servers', 's_servers']] : []), ...(state.team.status ? [['errors', 'portal_errors']] : []), ...(state.team.boss ? [['devs', 'devs'], ['updates', 'up_title']] : [])] : [])].filter(([v]) => !LOCKED[v] || may(LOCKED[v])).map(([v, k]) => [icon(v), t(k), () => go(v)]),
+    ...[['home', 'home'], ['channels', 'allChannels'], ['temp', 'temp'], ['announce', 'announce'], ['social', 'social'], ['setups', 'setups'], ['roles', 'roles'], ['members', 'members_t'], ['verify', 'verify'], ['rules', 'rules'], ['welcome', 'welcome'], ['desk', 'desk'], ['menus', 'menus'], ['birthdays', 'birthdays'], ['giveaways', 'giveaways'], ['levels', 'levels'], ['coins', 'coins'], ['invites', 'invites'], ['schedule', 'schedule'], ['guard', 'guard'], ['moderation', 'moderation'], ['automod', 'automod'], ['backups', 'backups'], ['settings', 'settings'], ...(state.help ? [['support', 'support']] : []), ...(state.help && state.team ? [['dev', 'myPortal'], ['tickets', 's_tickets'], ['chat', 'chat'], ...(state.team.servers ? [['servers', 's_servers']] : []), ...(state.team.status ? [['errors', 'portal_errors']] : []), ['replies', 'sr_title'], ['training', 'trn_title'], ...(state.team.boss ? [['devs', 'devs'], ['updates', 'up_title'], ['growth', 'gr_title'], ['activity', 'ac_title'], ['switches', 'sw_title'], ['alertset', 'al_title']] : [])] : [])].filter(([v]) => !LOCKED[v] || may(LOCKED[v])).map(([v, k]) => [icon(v), t(k), () => go(v)]),
     ...quickActions().map(([i, label, act]) => [icon(i), label, act]),
     ...(q ? guild().channels.map((c) => [icon('channels'), c.fullName, () => { go('channels'); editDialog(c); }]) : []),
   ].filter(([, label]) => plain(label).includes(q)).slice(0, 12);

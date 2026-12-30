@@ -1,5 +1,8 @@
 // The team that helps the person who runs Haki. A dev only answers tickets, unless they get more.
+import path from 'node:path';
+import { JsonFile } from './json-file.js';
 import { UserError } from './names.js';
+import { Activity } from './portal.js';
 import { REACH } from './reach.js';
 
 // ask to open servers; see how Haki is doing; AI drafts, paid by the owner's key; approve requests and give out tickets
@@ -13,21 +16,24 @@ export const JOBS = {
   lead: { title: 'Team Lead', can: { servers: true, status: true, approve: true }, level: 'full' },
 };
 const MAX = 20;
-const MAX_LOG = 300;
 // A first name and a surname, or neither. No line breaks or signs that change a Discord message.
 export const names = ({ first, surname }) => { const [a, b] = [first, surname].map((x) => String(x ?? '').replace(/[\p{C}*_~`|<>\\]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40)); return { first: a, surname: a ? b : '' }; };
 const rights = (can) => Object.fromEntries(RIGHTS.map((r) => [r, can?.[r] === true]));
 
 export class Devs {
-  // file: a JsonFile with { list: { [userId]: { name, can, at, last } }, log: [] }
-  constructor(file, client, ctx, { keepsData }) { this.file = file; this.client = client; this.ctx = ctx; this.keepsData = keepsData; file.data = { list: {}, log: [], ...file.data }; }
+  // file: a JsonFile with { list: { [userId]: { name, can, at, last } } }
+  constructor(file, client, ctx, { keepsData }) { this.file = file; this.client = client; this.ctx = ctx; this.keepsData = keepsData; file.data = { list: {}, ...file.data };
+    this.activity = ctx.activity = new Activity(new JsonFile(path.join(path.dirname(file.file), 'activity.json'), []));
+    // The history was kept with the devs before 3.35.
+    if (file.data.log) { if (!this.activity.file.data.length && file.data.log.length) { this.activity.file.data = file.data.log.map((x) => ({ userId: null, ...x })); this.activity.file.save(); } delete file.data.log; file.save(); }
+  }
   get(userId) { return Object.hasOwn(this.file.data.list, String(userId)) ? this.file.data.list[userId] : null; }
   has(userId) { return Boolean(this.get(userId)); }
   can(userId, right) { return this.get(userId)?.can[right] === true; }
   // How far they may reach into servers that let them in.
   level(userId) { return REACH.includes(this.get(userId)?.level) ? this.get(userId).level : 'basic'; }
   ids() { return Object.keys(this.file.data.list); }
-  list() { return Object.entries(this.file.data.list).map(([id, x]) => ({ id, ...x, staff: this.ctx.support?.staffName(id) ?? null, level: this.level(id), two: this.ctx.twoFactor?.on(id) ?? false })); }
+  list() { return Object.entries(this.file.data.list).map(([id, x]) => ({ id, ...x, staff: this.ctx.support?.staffName(id) ?? null, level: this.level(id), two: this.ctx.twoFactor?.on(id) ?? false, score: this.ctx.portal?.score(id) ?? null, trained: this.ctx.portal?.trained(id).length ?? 0 })); }
 
   // A user ID, or the exact username of someone in a server of the person who runs Haki.
   async find(who) {
@@ -65,14 +71,14 @@ export class Devs {
     delete this.file.data.list[id];
     this.file.save();
   }
-  // What each dev did, for the person who runs Haki. Their own steps are not listed.
+  // What everyone on the team did, for the person who runs Haki.
   note(userId, what, detail = '') {
     const dev = this.get(userId);
-    if (!dev) return;
-    const at = Date.now();
-    if (!['joined', 'changed', 'removed', 'reset'].includes(what)) dev.last = at;
-    this.file.data.log = [...this.file.data.log, { at, by: this.ctx.support?.staffName(userId) ?? dev.name, what, detail: String(detail ?? '').slice(0, 120) }].slice(-MAX_LOG);
-    this.file.save();
+    if (!dev && !this.ctx.managers.isOperator(userId)) return;
+    if (dev && !['joined', 'changed', 'removed', 'reset'].includes(what)) { dev.last = Date.now(); this.file.save(); }
+    const by = this.nameIn(userId); const often = ['signin', 'opened'].includes(what);
+    this.activity[often ? 'once' : 'add'](userId, by, what, detail);
   }
-  log() { return this.file.data.log.slice(-100).reverse(); }
+  nameIn(userId) { return this.ctx.support?.staffName(userId) ?? this.get(userId)?.name ?? this.ctx.support?.staff({ id: userId }).name ?? 'Haki Dev'; }
+  log() { return this.activity.list().slice(0, 8); }
 }

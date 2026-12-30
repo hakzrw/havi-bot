@@ -28,6 +28,7 @@ export class Health {
     const last = this.file.data.at(-1);
     if (last?.text === text) Object.assign(last, { at: Date.now(), n: last.n + 1 });
     else this.file.data = [...this.file.data, { at: Date.now(), text, n: 1, crash }].slice(-KEEP);
+    this.ctx.watch?.error(text);
     this.saving ??= setTimeout(() => this.save(), 2000).unref();
   }
   save() { clearTimeout(this.saving); this.saving = null; try { this.file.save(); } catch { /* a full disk must not cause more errors */ } }
