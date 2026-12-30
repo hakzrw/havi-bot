@@ -48,6 +48,7 @@ test('strangers see only the welcome and sign-in pages', async () => {
   assert.equal((await ask('GET', '/health', { host: 'healthcheck' })).text, 'ok');
   const front = await ask('GET', '/');
   assert.equal(front.status, 200); assert.match(front.text, /welcome\.js/);
+  for (const url of ['/welcome.js', '/welcome-text.js', '/welcome.css', '/lighthouse.svg', '/scene.js', '/faq-text.js']) assert.equal((await ask('GET', url)).status, 200, url);
   assert.equal((await ask('GET', '/invite')).headers.location, 'x');
   const { application } = client; client.application = { ...application, botPublic: false, fetch: async () => {} }; // then only the bot's creator can add it
   assert.equal((await ask('GET', '/invite')).headers.location, '/');

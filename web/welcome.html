@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Haki · Your Discord server, without the headache</title>
-<meta name="description" content="Haki builds your Discord server, looks after it, and guards the door while you sleep.">
+<meta name="description" content="Haki builds your Discord server, looks after it, and guards the door while you sleep. In English and in French.">
 <meta property="og:title" content="Haki">
 <meta property="og:description" content="Your Discord server, without the headache. Add Haki and it takes it from there.">
 <link rel="icon" href="/icon.svg">
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/welcome.css">
 </head>
-<body class="welcome">
-<div id="top"><img src="/icon.svg" alt="" width="36" height="36"><b>Haki</b><a class="btn" href="/faq" id="faq"></a><button type="button" id="lang"></button><a class="btn" href="/login" id="sign"></a></div>
+<body class="welcome front">
+<div id="top"><img src="/icon.svg" alt="" width="36" height="36"><b>Haki</b><nav id="links"></nav><button type="button" id="lang"></button><a class="btn" href="/login" id="sign"></a></div>
 <main>
   <section id="pitch">
     <h1 id="title"></h1>
@@ -21,10 +22,15 @@
     <p id="note" class="soft" hidden></p>
   </section>
   <div id="window"></div>
-  <ul id="points"></ul>
-  <section id="how" class="card" hidden><h2 id="howTitle"></h2><ol id="steps"></ol></section>
+  <section class="part" id="setups"></section>
+  <section class="part" id="start"></section>
+  <section class="part" id="features"></section>
+  <section class="part" id="why"></section>
+  <section class="part" id="how"></section>
+  <section class="part" id="faq"></section>
+  <section class="part" id="end"></section>
 </main>
-<p id="legal" class="soft" hidden><a href="/privacy" id="privacy"></a> · <a href="/terms" id="terms"></a></p>
+<footer id="foot"></footer>
 <script type="module" src="/welcome.js"></script>
 </body>
 </html>

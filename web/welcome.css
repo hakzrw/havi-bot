@@ -1,0 +1,51 @@
+/* The public front page. The colors and the glass come from style.css. */
+html:has(.front){scroll-behavior:smooth}
+.front #top{position:sticky;top:0;z-index:4;margin:0 calc(50% - 50vw);padding:12px max(clamp(16px,4vw,40px),calc(50vw - 540px));background:light-dark(#e9ebfae6,#0a0918e0);backdrop-filter:blur(18px)}
+body.front{padding-top:0;overflow-x:clip}
+#top nav{display:flex;flex-direction:row;flex:none;padding:0;gap:4px;margin-right:12px}#top nav a:not(.btn){flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:14px;color:var(--soft);font-size:15px}#top nav a:hover{color:var(--ink);background:var(--field)}#top nav a[hidden]{display:none}
+.front main{max-width:none;width:auto;padding-bottom:0}
+.front .part{grid-column:1/-1;margin:clamp(56px,9vw,112px) 0 0;scroll-margin-top:84px}
+.partHead{display:grid;gap:12px;max-width:720px;margin-bottom:28px}.partHead h2,#end h2{font:700 clamp(28px,3.8vw,42px)/1.12 var(--title);letter-spacing:-.026em;margin:0;text-wrap:balance}.partHead p{font-size:18px;color:var(--soft)}
+.front h1{text-wrap:balance}.front h3{font:650 19px/1.3 var(--title);letter-spacing:-.012em;margin:0}
+.front .big{min-height:52px;padding:0 26px;border-radius:26px;font-size:17px}.front .cta{display:flex;flex-wrap:wrap;gap:12px}
+/* Tabs */
+.choices{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}.choices button{gap:8px;font-size:15px}.choices button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:650}
+.panel{border-radius:26px}
+/* A piece of Discord. It keeps Discord's dark look in both themes. */
+.mock{color-scheme:dark;background:#1d1a31;color:#e4e1f2;border:1px solid #ffffff1f;border-radius:26px;box-shadow:0 20px 50px #0a091847;font-size:15px;overflow:hidden}
+.server{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:460px}
+.side{background:#141126;padding:18px 14px 22px;border-right:1px solid #ffffff14}.serverName{display:flex;gap:10px;font-weight:650;font-size:17px;padding:0 10px 14px}
+.rooms h3{font:600 13px/1.4 var(--title);letter-spacing:0;color:#a79fc6;padding:0 10px;margin:12px 0 4px}.rooms ul,.ticks,.paths,.saves,.walk{list-style:none;margin:0;padding:0}
+.rooms li{display:flex;gap:10px;align-items:center;padding:5px 10px;border-radius:10px;color:#cfc9e6;overflow-wrap:anywhere;animation:arrive .32s calc(var(--n)*45ms) both ease-out}.rooms li span{width:20px;text-align:center;flex:none}
+.rooms:nth-of-type(2) li:first-child{background:#ffffff1a;color:#fff}
+@keyframes arrive{from{opacity:0;transform:translateX(-10px)}}
+.chat{padding:26px clamp(18px,3vw,36px);display:flex;flex-direction:column;justify-content:end;gap:22px}
+.line{display:flex;gap:14px}.line>img,.line>.pic{width:38px;height:38px;border-radius:50%;flex:none;font-size:16px}.line .crewPic{background:#0b7355}.line>div{flex:1;display:grid;gap:6px;justify-items:start}.line>div>b{color:#fff}
+.app{background:#7c4dff;color:#fff;font:600 11px/16px var(--title);border-radius:5px;padding:0 5px;margin-left:8px;display:inline-block;vertical-align:1px}
+.ping{background:#7c4dff59;color:#e6dcff;border-radius:6px;padding:1px 6px}
+.ticks{display:grid;gap:6px;margin:4px 0}.ticks li{display:flex;gap:10px}.ticks li::before{content:"✓";color:#6ee7a8;font-weight:700}
+.quote{border-left:4px solid var(--gold);border-radius:6px;background:#ffffff12;padding:12px 16px}
+/* Where people start */
+.paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(24px,5vw,72px)}.paths li{display:flex;gap:18px;padding:22px 0;border-top:1px solid var(--edge)}.paths li>span{font-size:30px;line-height:1.1;flex:none}.paths p,.reasons p,.walk p{color:var(--soft);margin-top:6px}
+/* What Haki does */
+#feature-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(24px,5vw,64px);align-items:center;min-height:360px}.tell h3{font-size:clamp(24px,2.8vw,32px);line-height:1.15;letter-spacing:-.022em;text-wrap:balance}.tell p{margin-top:12px;font-size:18px;color:var(--soft)}
+.talkBox{display:grid;gap:22px;padding:26px clamp(18px,3vw,30px)}
+.caseCard{width:100%;border-left:4px solid #ff9f97;border-radius:8px;background:#ffffff12;padding:14px 16px;display:grid;gap:6px}.caseCard.gold{border-color:var(--gold)}
+.hiddenPic{height:84px;border-radius:12px;display:grid;place-items:center;color:#bcb5d6;font-size:14px;background:repeating-linear-gradient(135deg,#ffffff12 0 12px,#ffffff08 12px 24px)}
+.fakes{display:flex;flex-wrap:wrap;gap:8px}.fake{padding:6px 14px;border-radius:10px;background:#ffffff1f;color:#fff;font-size:14px;font-weight:600}.fake.red{background:#b3303c}.fake.gold{background:var(--gold);color:#1b1233}
+.word{font:700 24px/1.2 var(--title);color:#fff}.word::first-letter{text-transform:uppercase}.pictures{display:flex;flex-wrap:wrap;gap:8px;min-height:52px}.pictures button{width:52px;min-height:52px;padding:0;justify-content:center;font-size:25px;border-radius:14px;background:#ffffff1f;color:#fff}.pictures button:hover{background:#ffffff33}.pictures .againBtn{width:auto;padding:0 18px;font-size:15px}.answer{min-height:1.5em;color:#ffd27a}
+.only{font-size:14px;color:#bcb5d6}
+.saves li{display:flex;gap:14px;align-items:center;padding:18px 22px;border-top:1px solid #ffffff14}.saves li:first-child{border:0}.saves div{flex:1;display:grid}.saves small{color:#bcb5d6;font-size:14px}.saves>li>span:first-child{font-size:22px}
+/* Three things */
+.reasons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px clamp(24px,4vw,56px)}.reasons>div{border-top:3px solid var(--accent);padding-top:18px}.reasons h3,.walk h3{font-size:22px}
+/* The steps */
+.walk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:step}.walk li{margin:0;padding:24px;counter-increment:step}.walk li::before{content:counter(step);display:grid;place-items:center;width:40px;height:40px;margin-bottom:16px;border-radius:50%;background:var(--accent);color:var(--on);font:700 18px/1 var(--title)}
+#faq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);gap:24px clamp(24px,5vw,72px);align-items:start}.asked .card{margin:0 0 12px;padding:0}.asked summary,.asked[class] details[open]>summary{margin:0}.asked summary{cursor:pointer;font-weight:600;padding:16px 20px}.asked details p{color:var(--soft);padding:0 20px 18px}
+/* The last word, under the beam of the lighthouse */
+#end{position:relative;overflow:hidden;display:grid;gap:18px;justify-items:start;padding:clamp(32px,6vw,72px);padding-right:clamp(32px,34vw,420px);border-radius:32px;color:#f7f5ff;color-scheme:dark;background:url(/lighthouse.svg) right bottom/auto 100% no-repeat,linear-gradient(#11183f,#3c4a9c)}#end p{font-size:18px;color:#d9d6f2;max-width:34em}
+#foot{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;border:0;margin-top:40px;padding:0;color:var(--soft);font-size:14px}#foot div{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}#foot a{color:inherit;display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:960px){#links{display:none!important}}
+@media(max-width:860px){#faq,#feature-panel{grid-template-columns:minmax(0,1fr)}#feature-panel{align-items:start}.server{grid-template-columns:240px minmax(0,1fr)}#end{padding-right:clamp(32px,6vw,72px);padding-bottom:240px;background-size:auto 260px,auto}}
+@media(max-width:640px){.server,.paths,.reasons,.walk{grid-template-columns:minmax(0,1fr)}.side{border-right:0;border-bottom:1px solid #ffffff14}.partHead p,.tell p,#end p{font-size:17px}.walk li{padding:20px;display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:16px}.walk li::before{grid-row:span 2;margin:0}
+.choices{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 calc(50% - 50vw) 16px;padding:4px clamp(16px,4vw,40px)}.choices button{flex:none}.front .cta .btn{width:100%;justify-content:center}.front .cta{width:100%}}
+@media(prefers-reduced-motion:reduce){html:has(.front){scroll-behavior:auto}.rooms li{animation:none}}
