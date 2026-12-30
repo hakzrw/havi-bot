@@ -105,3 +105,10 @@ test('hidden channels are marked and safety data loads', async () => {
   const safety = await (await fetch(`${origin}/api/guilds/10/safety`, { headers: { cookie } })).json();
   assert.equal(safety.automod.features.spam.on, false);
 });
+
+test('the pictures of the cards are only for people who are signed in', async () => {
+  const card = (kind, headers) => fetch(`${origin}/api/guilds/10/card/${kind}`, { headers });
+  assert.equal((await card('level', {})).status, 401);
+  for (const kind of ['level', 'welcome']) { const res = await card(kind, { cookie }); assert.equal(res.status, 200); assert.equal(res.headers.get('content-type'), 'image/png'); }
+  assert.equal((await card('other', { cookie })).status, 404);
+});

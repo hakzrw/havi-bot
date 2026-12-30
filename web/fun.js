@@ -20,10 +20,10 @@ export function funPages({ h, t, button, field, select, heading, call, openForm,
   function levelsDialog() {
     const { levels } = guild(); const on = check('f-on', t('lv_on'), true); const where = select('f-where', [['here', t('lv_here')], ['channel', t('lv_channel')], ['none', t('lv_quiet')]], levels.where); const channel = field(t('postIn'), room('f-channel', levels.channelId, /level|niveau|general|général/i));
     const text = h('input', { id: 'f-text', maxLength: 500, value: levels.text }); const rewards = numbered(levels.rewards.map((r) => [r.roleId, r.level]), t('lv_rewards'), 5);
-    const voice = check('f-voice', t('lv_voice'), levels.voice);
+    const voice = check('f-voice', t('lv_voice'), levels.voice); const card = check('f-card', t('lv_card'), levels.card);
     const show = () => { channel.hidden = where.value !== 'channel'; }; where.onchange = show; show();
-    openForm(t('levels'), [levels.on ? on.el : null, field(t('lv_where'), where), channel, field(t('message'), text), h('p', { className: 'soft' }, t('lv_words')), voice.el, rewards.el].filter(Boolean), t('save'),
-      () => call('levels', { on: on.box.checked, voice: voice.box.checked, where: where.value, channelId: channel.querySelector('select').value, text: text.value, rewards: rewards.values().map(([roleId, level]) => ({ roleId, level })) }));
+    openForm(t('levels'), [levels.on ? on.el : null, field(t('lv_where'), where), channel, field(t('message'), text), h('p', { className: 'soft' }, t('lv_words')), card.el, voice.el, rewards.el].filter(Boolean), t('save'),
+      () => call('levels', { on: on.box.checked, voice: voice.box.checked, card: card.box.checked, where: where.value, channelId: channel.querySelector('select').value, text: text.value, rewards: rewards.values().map(([roleId, level]) => ({ roleId, level })) }));
   }
   function coinsDialog() {
     const { coins } = guild(); const on = check('f-on', t('co_on'), true); const name = h('input', { id: 'f-name', maxLength: 30, value: coins.name }); const emoji = h('input', { id: 'f-emoji', maxLength: 30, value: coins.emoji });
@@ -57,12 +57,13 @@ export function funPages({ h, t, button, field, select, heading, call, openForm,
     levels(g) {
       const x = g.levels; const rewards = x.rewards.filter((r) => roleName(r.roleId));
       return wrap('levels', 'lv_help', lost(), status(x.on, t(x.on ? 'lv_isOn' : 'lv_isOff'), levelsDialog),
-        h('div', { className: 'charts' }, charts.meters(t('lv_top'), x.top.length ? x.top.map((p) => [`${p.name ?? '?'} · ${t('lv_level')} ${p.level}`, p.xp]) : []), rewards.length ? charts.meters(t('lv_rewards'), rewards.map((r) => [roleName(r.roleId), r.level])) : null), x.top.length ? h('div', { className: 'acts' }, reset('xp', 'lv_resetText')) : h('p', { className: 'soft' }, t('lv_nobody')));
+        h('section', { className: 'card' }, h('h2', {}, t('lv_board')), x.top.length ? h('ol', { className: 'board' }, x.top.map((p, n) => { const bar = h('i'); bar.style.width = `${p.part}%`; return h('li', {}, h('b', {}, String(n + 1)), h('span', { className: 'pic', 'aria-hidden': 'true' }, [...(p.name ?? '?')][0].toUpperCase()), h('div', {}, h('b', {}, p.name ?? '?'), h('span', { className: 'meter', 'aria-hidden': 'true' }, bar)), h('small', {}, `${t('lv_level')} ${p.level}`)); })) : h('p', { className: 'soft' }, t('lv_nobody'))),
+        rewards.length ? h('section', { className: 'card' }, h('h2', {}, t('lv_rewards')), rewards.map((r) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, roleName(r.roleId))), h('small', { className: 'soft' }, `${t('lv_level')} ${r.level}`)))) : null, x.top.length ? h('div', { className: 'acts' }, reset('xp', 'lv_resetText')) : null);
     },
     coins(g) {
       const x = g.coins; const shop = x.shop.filter((r) => roleName(r.roleId));
       return wrap('coins', 'co_help', lost(), status(x.on, t(x.on ? 'co_isOn' : 'co_isOff').replace('{n}', `${charts.number(x.daily)} ${x.emoji}`), coinsDialog),
-        h('div', { className: 'charts' }, charts.meters(t('co_top'), x.top.map((p) => [p.name ?? '?', p.coins])), shop.length ? charts.meters(t('co_shop'), shop.map((r) => [roleName(r.roleId), r.price])) : null), x.top.length ? h('div', { className: 'acts' }, reset('coins', 'co_resetText')) : h('p', { className: 'soft' }, t('lv_nobody')));
+        h('div', { className: 'charts' }, x.top.length ? charts.meters(t('co_top'), x.top.map((p) => [p.name ?? '?', p.coins])) : null, shop.length ? charts.meters(t('co_shop'), shop.map((r) => [roleName(r.roleId), r.price])) : null), x.top.length ? h('div', { className: 'acts' }, reset('coins', 'co_resetText')) : h('p', { className: 'soft' }, t('lv_nobody')));
     },
     social(g) {
       if (!rooms().length) return [heading(t('social')), h('div', { className: 'empty' }, t('noPost'))];

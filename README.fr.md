@@ -17,7 +17,9 @@ Gérer un serveur devrait ressembler à une fête, pas à une déclaration d'imp
 - 🔔 **Il te fait signe** quand il se passe quelque chose, et annonce tes nouveaux TikTok.
 - 🌊 **Il a du style.** Oui, c'est bien un phare dans la tempête.
 
-Il organise la fête : anniversaires, concours, niveaux, pièces et rôles au choix. 🎉
+Il organise la fête : anniversaires, concours, niveaux, pièces et rôles au choix. Chacun a sa photo sur une carte. 🖼️
+
+Pas sûr que tout marche ? Un bouton teste toute la maison, et les voisins n'entendent rien. 🧪
 
 Il tient aussi la porte d'entrée : pas de robots, chaussures enlevées, règles acceptées. 🚪
 

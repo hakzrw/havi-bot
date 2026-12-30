@@ -58,20 +58,21 @@ export function doorPages({ h, t, button, field, select, heading, call, run, toa
       const targets = g.channels.filter((c) => ['text', 'announcement'].includes(c.type) && c.canPost);
       if (!targets.length) return [heading(t('welcome')), h('div', { className: 'empty' }, t('noPost'))];
       const w = welcomeDraft?.id === g.id ? welcomeDraft : { ...g.welcome, id: g.id };
-      const on = h('input', { type: 'checkbox', id: 'w-on', checked: w.on }); const bye = h('input', { type: 'checkbox', id: 'w-bye', checked: w.bye });
+      const on = h('input', { type: 'checkbox', id: 'w-on', checked: w.on }); const bye = h('input', { type: 'checkbox', id: 'w-bye', checked: w.bye }); const card = h('input', { type: 'checkbox', id: 'w-card', checked: w.card });
       const channel = select('w-channel', targets.map((c) => [c.id, c.fullName]), w.channelId ?? targets.find((c) => /welcome|bienvenue/i.test(c.name))?.id ?? targets[0].id);
       const text = h('textarea', { id: 'team-text', rows: 4, maxLength: 1500, value: w.text }); const byeText = h('textarea', { id: 'w-byetext', rows: 3, maxLength: 1500, value: w.byeText });
       const body = h('div', { className: 'body' }); const byeField = field(t('welcome_byeText'), byeText);
+      const drawn = h('img', { className: 'drawn', src: `/api/guilds/${g.id}/card/welcome`, alt: '' }); drawn.onerror = () => drawn.remove();
       const fill = (x) => x.replaceAll('{user}', `@${g.owner}`).replaceAll('{name}', g.owner).replaceAll('{server}', g.name).replaceAll('{count}', String(g.members));
-      const read = () => ({ on: on.checked, bye: bye.checked, channelId: channel.value, text: text.value, byeText: byeText.value });
-      const draw = () => { byeField.hidden = !bye.checked; body.replaceChildren(h('b', {}, state().bot.name), h('span', { className: 'app' }, 'APP'), ...markdown(fill(text.value))); };
+      const read = () => ({ on: on.checked, bye: bye.checked, card: card.checked, channelId: channel.value, text: text.value, byeText: byeText.value });
+      const draw = () => { byeField.hidden = !bye.checked; body.replaceChildren(h('b', {}, state().bot.name), h('span', { className: 'app' }, 'APP'), ...markdown(fill(text.value)), ...(card.checked ? [drawn] : [])); };
       const typed = () => { welcomeDraft = { ...read(), id: g.id }; draw(); };
-      for (const el of [on, bye, channel, text, byeText]) { el.oninput = typed; el.onchange = typed; } draw();
+      for (const el of [on, bye, card, channel, text, byeText]) { el.oninput = typed; el.onchange = typed; } draw();
       const save = (test) => async (e) => { const el = e.currentTarget; el.disabled = true; try { await call('welcome', { ...read(), test }); welcomeDraft = null; toast(t(test ? 'welcome_tested' : 'done')); } catch (err) { toast(err.message); } finally { el.disabled = false; } };
       return [heading(t('welcome')), h('p', { className: 'soft' }, t('welcome_help')), h('br'),
         !state().joins && !g.door.on ? h('div', { className: 'notice' }, t('welcome_need')) : !state().joins ? h('div', { className: 'notice' }, t('welcome_byeOff')) : null,
         h('section', { className: 'card compose' }, h('div', { className: 'stack' }, h('label', { className: 'check' }, on, t('welcome_on')), field(t('postIn'), channel), field(t('message'), text),
-          h('div', { className: 'acts' }, button(t('welcome_idea'), () => { text.value = welcomeFor(niche(), lang()); typed(); })), h('p', { className: 'soft' }, t('welcome_words')),
+          h('div', { className: 'acts' }, button(t('welcome_idea'), () => { text.value = welcomeFor(niche(), lang()); typed(); })), h('p', { className: 'soft' }, t('welcome_words')), h('label', { className: 'check' }, card, t('welcome_card')),
           h('label', { className: 'check' }, bye, t('welcome_bye')), byeField, h('div', { className: 'end' }, button(t('welcome_test'), save(true)), button(t('save'), save(false), 'main'))),
         h('div', {}, h('p', { className: 'label' }, t('preview')), h('br'), h('div', { className: 'preview' }, h('img', { src: state().bot.avatar, alt: '' }), body)))].filter(Boolean);
     },
