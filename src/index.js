@@ -109,6 +109,11 @@ if (online) ctx.devs = new Devs(new JsonFile(path.join(dataDir, 'devs.json'), {}
 if (online) ctx.feed = new Feed(new JsonFile(path.join(dataDir, 'notices.json'), {}), updater.version);
 if (online) ctx.logins = new Logins(new JsonFile(path.join(dataDir, 'logins.json'), {}));
 if (online) ctx.support = new Support(new JsonFile(path.join(dataDir, 'support.json'), {}), client, ctx);
+// The team's workspace is a guest in here: if it can't start, Haki works without it.
+if (online) try {
+  const [{ Hexi }, { hakiDesk }] = await Promise.all([import('../hexi/server.js'), import('../hexi/haki.js')]);
+  ctx.hexi = new Hexi(new JsonFile(path.join(dataDir, 'hexi.json'), {}), hakiDesk(client, ctx));
+} catch (e) { console.error('The team workspace could not start:', e.message); }
 const register = (guild) => guild.commands.set(commands)
   .then(() => console.log(`Commands are ready in ${guild.name}.`))
   .catch((e) => console.error(`Could not add commands in ${guild.name}:`, e.message));
@@ -126,6 +131,7 @@ function forgetRemoved() {
   ctx.cases.data = ctx.cases.data.filter((c) => here(c.guildId));
   ctx.cases.save();
   ctx.support?.forget(here);
+  ctx.hexi?.tidy(here);
   for (const id of ctx.backups.saved()) if (!here(id)) ctx.backups.forget(id);
 }
 
