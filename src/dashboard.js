@@ -306,6 +306,8 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         return send(200, '{"ok":true}', { 'Content-Type': 'application/json', 'Set-Cookie': cookieFor(cookieName, sessions.create(id, false, req.headers['user-agent'])) });
       }
       const userId = online ? sessions.user(cookie) : null;
+      // The team's workspace, which lives in its own folder.
+      if (online && ctx.hexi && await ctx.hexi.handle({ req, url, userId, ours, cookies: req.headers.cookie?.split('; ') ?? [], send, json, readBody })) return undefined;
       if (online && !userId) {
         if (req.method === 'GET' && url.pathname === '/') return send(200, fs.readFileSync(path.join(here, FILES['/welcome'][0])), { 'Content-Type': 'text/html; charset=utf-8' });
         return json(401, { code: 'session' });
