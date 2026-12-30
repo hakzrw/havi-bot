@@ -15,9 +15,9 @@ export const NEWS = {
   items: ['🏗️ Pick a server and watch it build itself', '🐘 Try the door, and find the elephant before the robots do', '🌍 All of it in English and in French'],
   // The same in French.
   fr: { title: 'Une nouvelle porte d\'entrée 🚪', intro: 'Haki a enfin une vraie page d\'accueil. Entre, regarde, essuie tes pieds.', items: ['🏗️ Choisis un serveur et regarde-le se construire', '🐘 Essaie la porte, et trouve l\'éléphant avant les robots', '🌍 Le tout en français et en anglais'],
-    owner: ['👀 Tu es connecté, donc tu vois ton tableau de bord. Ouvre /welcome à la fin de ton adresse pour voir la nouvelle page'] },
+    owner: ['👀 Tu es connecté, donc tu vois ton tableau de bord. Ouvre /welcome à la fin de ton adresse pour voir la nouvelle page', '⚖️ La politique de confidentialité et les conditions sont prêtes. Elles s\'affichent dès que LEGAL_NAME, LEGAL_EMAIL et LEGAL_COUNTRY sont dans les variables de ton hébergeur'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['👀 You\'re signed in, so you see your dashboard. Open /welcome at the end of your address to see the new page'],
+  owner: ['👀 You\'re signed in, so you see your dashboard. Open /welcome at the end of your address to see the new page', '⚖️ The Privacy Policy and Terms are ready. They show up once LEGAL_NAME, LEGAL_EMAIL and LEGAL_COUNTRY are in the variables of your host'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };
