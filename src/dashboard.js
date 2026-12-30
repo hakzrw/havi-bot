@@ -50,6 +50,9 @@ const FILES = {
   '/icon.svg': ['../web/icon.svg', 'image/svg+xml'],
   '/welcome': ['../web/welcome.html', 'text/html'],
   '/welcome.js': ['../web/welcome.js', 'text/javascript'],
+  '/welcome-text.js': ['../web/welcome-text.js', 'text/javascript'],
+  '/welcome.css': ['../web/welcome.css', 'text/css'],
+  '/lighthouse.svg': ['../web/lighthouse.svg', 'image/svg+xml'],
   '/login': ['../web/login.html', 'text/html'],
   '/dev': ['../web/login.html', 'text/html'],
   '/tickets': ['../web/login.html', 'text/html'],
@@ -117,7 +120,7 @@ function describe(channel, store, style) {
   };
 }
 
-const PUBLIC_FILES = new Set(['/welcome', '/welcome.js', '/scene.js', '/login', '/dev', '/tickets', '/faq', '/faq.js', '/faq-text.js', '/privacy', '/terms', '/legal.js', '/legal-text.js', '/login.js', '/style.css', '/fonts.css', '/icon.svg']);
+const PUBLIC_FILES = new Set(['/welcome', '/welcome.js', '/welcome-text.js', '/welcome.css', '/lighthouse.svg', '/scene.js', '/login', '/dev', '/tickets', '/faq', '/faq.js', '/faq-text.js', '/privacy', '/terms', '/legal.js', '/legal-text.js', '/login.js', '/style.css', '/fonts.css', '/icon.svg']);
 
 // Full details of one server only; the others are just names to switch to.
 function describeGuild(guild, by, ctx, invite, ownerIs) {
