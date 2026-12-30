@@ -47,6 +47,11 @@ test('strangers are kept out', async () => {
   assert.equal(startDashboard.server.address().address, '127.0.0.1');
 });
 
+test('every file the page asks for is there', async () => {
+  const page = await (await fetch(`${origin}/`, { headers: { cookie } })).text(); const files = [...page.matchAll(/(?:href|src)="(\/[^"]+)"/g)].map((m) => m[1]);
+  assert.ok(files.includes('/app.css')); for (const f of files) assert.equal((await fetch(`${origin}${f}`, { headers: { cookie } })).status, 200, f);
+});
+
 test('channels can be created, edited, locked and deleted', async () => {
   await post('category', { name: 'Fun' });
   const categoryId = named('Fun').id;

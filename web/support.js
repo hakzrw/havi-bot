@@ -47,31 +47,56 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
       async () => { sent = await send('open', { kind: kind.value, text: text.value, guildId: guild()?.id, lang: document.documentElement.lang }); }, false, () => t(sent.told ? 'sent' : 'sentQuiet').replace('{n}', sent.id));
   }
 
+  const seen = (x) => { if (x.fresh) post('/api/support/see', { id: x.id }).then(refresh).then(() => { if (!isDialogOpen()) redraw(); }).catch(() => {}); };
+  const titleOf = (x) => `${t('s_ticket')} ${x.id}: ${t(`s_${x.kind}`)}`;
+  const messages = (x) => h('div', { className: 'talk' }, x.messages.map((m) => h('div', { className: m.auto ? 'msg auto' : 'msg' }, h('div', { className: 'from' }, h('b', {}, m.by), (m.title || m.auto) && h('span', {}, m.title ? position(m.title) : t('st_auto')), h('small', {}, when(m.at))), h('div', { className: 'told' }, h('p', {}, m.auto ? t('s_auto').replace('{n}', x.id) : m.text)))));
+  const stepsOf = (x) => h('ol', { className: 'steps', 'aria-label': t('st_history') }, x.steps.slice(-6).map((s) => h('li', {}, `${statusName(s.status, x.mine)} · ${when(s.at)}`)));
+  const rated = (x) => (x.rating ? h('p', {}, tools.starsOf(x.rating.stars), x.rating.comment ? ` ${x.rating.comment}` : '') : null);
+  const setStatus = (x, status, after = () => {}) => async (e) => { const el = e.currentTarget; el.disabled = true; try { await send('status', { id: x.id, status }); after(); toast(t('done')); } catch (err) { toast(err.message); el.disabled = false; } };
+
+  // The team reads a ticket next to the list. Someone's own ticket opens in a window.
   function openTicket(x) {
-    if (x.fresh) post('/api/support/see', { id: x.id }).then(refresh).then(() => { if (!isDialogOpen()) redraw(); }).catch(() => {});
-    const text = h('textarea', { id: 'f-text', rows: 4, maxLength: 2000, required: true });
-    const dev = data.dev && !x.mine; const boss = state().team?.boss;
-    const talk = h('div', { className: 'talk' }, x.messages.map((m) => h('div', { className: m.auto ? 'said dev auto' : m.dev ? 'said dev' : 'said' }, h('b', {}, m.by), (m.title || m.auto) && h('span', { className: 'tag' }, m.title ? position(m.title) : t('st_auto')), h('small', {}, when(m.at)), h('p', {}, m.auto ? t('s_auto').replace('{n}', x.id) : m.text))));
-    const steps = h('ol', { className: 'steps', 'aria-label': t('st_history') }, x.steps.slice(-6).map((s) => h('li', {}, `${statusName(s.status, x.mine)} · ${when(s.at)}`)));
-    const close = () => document.getElementById('dialog').close();
-    const set = (status) => async (e) => { const el = e.currentTarget; el.disabled = true; try { await send('status', { id: x.id, status }); close(); toast(t('done')); } catch (err) { toast(err.message); el.disabled = false; } };
-    const next = select('f-status', [['waiting', t('st_waitingTeam')], ['progress', t('st_progress')]], 'waiting');
-    const draft = async (e) => { const el = e.currentTarget; el.disabled = true; el.textContent = t('ai_thinking'); try { text.value = (await post('/api/support/suggest', { id: x.id })).text; text.focus(); } catch (err) { toast(err.message); } finally { el.disabled = false; el.textContent = t('ai_suggest'); } };
-    const inside = (title, list) => (list?.length ? h('div', { className: 'inside' }, h('b', {}, title), list.map((n) => h('p', {}, n))) : null);
-    const top = [h('p', { className: 'soft' }, dev ? `${[x.userName, x.guildName].filter(Boolean).join(' · ')} ` : `${t('st_now')} `, chip(x), dev ? h('span', { className: 'tag' }, chat.name(x.assignee)) : null, dev ? tools.timer(x) : null), steps, talk,
-      x.rating ? h('p', {}, tools.starsOf(x.rating.stars), x.rating.comment ? ` ${x.rating.comment}` : '') : null,
-      dev ? inside(t('pn_title'), data.servers?.find((s) => s.id === x.guildId)?.notes?.map((n) => `${n.by}: ${n.text}`)) : null,
-      dev ? inside(t('note_team'), x.notes.map((n) => `${n.by} (${t(`note_${n.kind}`)}): ${n.text}${n.files?.length ? ` 📎 ${n.files.map((f) => f.name).join(', ')}` : ''}`)) : null, dev && x.notes.some((n) => n.files?.length) ? h('div', { className: 'acts' }, x.notes.flatMap((n) => n.files ?? []).map((f) => h('a', { className: 'btn', href: `/api/support/file/${f.id}`, target: '_blank', rel: 'noreferrer' }, f.name))) : null, dev ? inside(t('note_similar'), x.similar?.map((n) => `${n.id}. ${n.note}`)) : null];
-    const acts = h('div', { className: 'acts' }, ...(dev ? [state().team?.ai && !over(x) && button(t('ai_suggest'), draft), x.status === 'open' && button(t('st_take'), set('progress')), !over(x) && button(t('tk_assign'), () => { close(); assignDialog(x); }), !boss && !over(x) && x.status !== 'escalated' && button(t('st_escalate'), () => { close(); escalateDialog(x); }),
-      !over(x) && button(t('st_finish'), () => { close(); finishDialog(x); }), over(x) && button(t('st_reopen'), set('open')), x.guildId && data.servers && button(t('s_server'), () => { close(); go('servers'); })] : [x.canRate && button(t(x.rating ? 'rt_change' : 'rt_do'), () => { close(); tools.rateDialog(x); }, x.rating ? '' : 'main'), x.status !== 'closed' && button(t('s_close'), set('closed'))]).filter(Boolean));
-    const title = `${t('s_ticket')} ${x.id}: ${t(`s_${x.kind}`)}`;
-    if (x.status === 'closed') openForm(title, [...top, h('p', { className: 'soft' }, t('st_isClosed')), acts].filter(Boolean), dev ? t('two_done') : t('s_new'), async () => {}, false, () => { if (!dev) setTimeout(newTicket); return ''; });
+    if (data.dev && !x.mine) { chosen = x.id; reading = true; low = true; seen(x); go('tickets'); return; }
+    seen(x);
+    const text = h('textarea', { id: 'f-text', rows: 4, maxLength: 2000, required: true }); const close = () => document.getElementById('dialog').close();
+    const talk = messages(x);
+    const top = [h('p', { className: 'soft' }, `${t('st_now')} `, chip(x)), stepsOf(x), talk, rated(x)];
+    const acts = h('div', { className: 'acts' }, ...[x.canRate && button(t(x.rating ? 'rt_change' : 'rt_do'), () => { close(); tools.rateDialog(x); }, x.rating ? '' : 'main'), x.status !== 'closed' && button(t('s_close'), setStatus(x, 'closed', close))].filter(Boolean));
+    if (x.status === 'closed') openForm(titleOf(x), [...top, h('p', { className: 'soft' }, t('st_isClosed')), acts].filter(Boolean), t('s_new'), async () => {}, false, () => { setTimeout(newTicket); return ''; });
     else {
       let told;
-      openForm(title, [...top, dev ? tools.replyPicker(x, text) : null, field(t('s_answer'), text), dev && (x.status !== 'escalated' || boss) ? field(t('st_after'), next) : null, x.status === 'resolved' ? h('p', { className: 'soft' }, t('s_reopens')) : null, acts].filter(Boolean),
-        t('s_send'), async () => { told = (await send('reply', { id: x.id, text: text.value, status: next.value })).told; }, false, () => t(told ? 's_answered' : 's_answeredQuiet'));
+      openForm(titleOf(x), [...top, field(t('s_answer'), text), x.status === 'resolved' ? h('p', { className: 'soft' }, t('s_reopens')) : null, acts].filter(Boolean),
+        t('s_send'), async () => { told = (await send('reply', { id: x.id, text: text.value, status: 'waiting' })).told; }, false, () => t(told ? 's_answered' : 's_answeredQuiet'));
     }
     talk.scrollTop = talk.scrollHeight;
+  }
+  // One ticket on the tickets page: who asks, what was said, and the answer. What someone types stays when the page is drawn again.
+  let chosen = null; let reading = false; let low = true; let height = 0; const answers = {}; const after = {};
+  function reader(x) {
+    const boss = state().team?.boss; const box = (title, list) => (list?.length ? h('details', { className: 'inside', open: true }, h('summary', {}, title), list) : null);
+    const lines = (list) => list?.map((n) => h('p', {}, n));
+    const files = x.notes.flatMap((n) => n.files ?? []);
+    const acts = [x.status === 'open' && button(t('st_take'), setStatus(x, 'progress')), !over(x) && button(t('tk_assign'), () => assignDialog(x)), !boss && !over(x) && x.status !== 'escalated' && button(t('st_escalate'), () => escalateDialog(x)), !over(x) && button(t('st_finish'), () => finishDialog(x)),
+      over(x) && button(t('st_reopen'), setStatus(x, 'open')), x.guildId && data.servers && button(t('s_server'), () => go('servers'))].filter(Boolean);
+    const page = h('div', { className: 'stream', tabIndex: 0, role: 'region', 'aria-label': titleOf(x), onscroll: () => { low = page.scrollHeight - page.scrollTop - page.clientHeight < 60; height = page.scrollTop; } },
+      h('h1', {}, t(`s_${x.kind}`)),
+      h('p', { className: 'about1' }, `${t('k_from')} `, h('b', {}, x.userName), x.guildName ? ` · ${x.guildName}` : '', ' ', chip(x), h('span', { className: 'tag' }, chat.name(x.assignee)), tools.timer(x)),
+      stepsOf(x), messages(x), rated(x),
+      box(t('note_team'), x.notes.length ? [...lines(x.notes.map((n) => `${n.by} (${t(`note_${n.kind}`)}): ${n.text}`)), files.length ? h('div', { className: 'acts' }, files.map((f) => h('a', { className: 'btn', href: `/api/support/file/${f.id}`, target: '_blank', rel: 'noreferrer' }, f.name))) : null].filter(Boolean) : null),
+      box(t('pn_title'), lines(data.servers?.find((s) => s.id === x.guildId)?.notes?.map((n) => `${n.by}: ${n.text}`))), box(t('note_similar'), lines(x.similar?.map((n) => `${n.id}. ${n.note}`))));
+    const bar = h('div', { className: 'talkHead' }, h('button', { type: 'button', className: 'back', 'aria-label': t('ct_back'), onclick: () => { reading = false; redraw(); } }, '‹'), h('b', { className: 'who' }, `${t('s_ticket')} ${x.id}`), h('div', { className: 'acts' }, acts));
+    requestAnimationFrame(() => { page.scrollTop = low ? page.scrollHeight : height; });
+    if (x.status === 'closed') return h('section', { className: 'conversation' }, bar, page, h('p', { className: 'soft shutNote' }, t('st_isClosed')));
+    const text = h('textarea', { id: 'k-text', rows: 2, maxLength: 2000, required: true, value: answers[x.id] ?? '', placeholder: t('k_answer').replace('{n}', x.userName), 'aria-label': t('s_answer'), oninput: (e) => { answers[x.id] = e.target.value; e.target.style.height = 'auto'; e.target.style.height = `${Math.min(e.target.scrollHeight + 2, 220)}px`; } });
+    const next = select('k-after', [['waiting', t('st_waitingTeam')], ['progress', t('st_progress')]], after[x.id] ?? 'waiting'); next.onchange = () => { after[x.id] = next.value; };
+    const draft = async (e) => { const el = e.currentTarget; el.disabled = true; el.textContent = t('ai_thinking'); try { answers[x.id] = (await post('/api/support/suggest', { id: x.id })).text; if (chosen === x.id) { redraw(); document.getElementById('k-text')?.focus(); } } catch (err) { toast(err.message); } finally { el.disabled = false; el.textContent = t('ai_suggest'); } };
+    const ok = h('button', { type: 'submit', className: 'main' }, t('s_send'));
+    const form = h('form', { onsubmit: async (e) => {
+      e.preventDefault(); ok.disabled = true; const words = text.value;
+      try { low = true; delete answers[x.id]; const { told } = await send('reply', { id: x.id, text: words, status: next.value }); toast(t(told ? 's_answered' : 's_answeredQuiet')); } catch (err) { answers[x.id] = words; toast(err.message); redraw(); } finally { ok.disabled = false; }
+    } }, h('div', { className: 'glass compose1' }, x.status === 'resolved' ? h('p', { className: 'soft' }, t('s_reopens')) : null, text,
+      h('div', { className: 'under' }, state().team?.ai && !over(x) && button(t('ai_suggest'), draft), tools.replyPicker(x, text), x.status !== 'escalated' || boss ? h('label', { className: 'then' }, `${t('k_after')} `, next) : null, ok)));
+    return h('section', { className: 'conversation' }, bar, page, form);
   }
   function escalateDialog(one) {
     const list = one ? [one] : active().filter((x) => x.status !== 'escalated');
@@ -93,10 +118,9 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
   // The longest waiting first. Tickets where it's the person's turn come after.
   const byWait = (list) => [...list].sort((a, b) => (a.since ?? Infinity) - (b.since ?? Infinity) || b.updated - a.updated);
   // One button for each status, with how many tickets have it.
-  const pick = (list, current, change, mine) => h('div', { className: 'tabs', role: 'group', 'aria-label': t('st_filter') }, ['active', ...(mine ? [] : ['mine']), ...STATUSES, 'all'].map((s) => {
-    const n = list.filter((x) => s === 'all' || (s === 'mine' && own(x)) || (s === 'active' ? !over(x) : x.status === s)).length;
-    return ['active', 'mine', 'all', current].includes(s) || n ? h('button', { type: 'button', 'aria-pressed': String(s === current), onclick: () => { change(s); redraw(); } }, `${s === 'active' ? t('st_active') : s === 'all' ? t('st_all') : s === 'mine' ? t('tk_mine') : statusName(s, mine)} ${n}`) : null;
-  }).filter(Boolean));
+  const filters = (list, current, mine) => ['active', ...(mine ? [] : ['mine']), ...STATUSES, 'all'].map((s) => [s, only(list, s).length]).filter(([s, n]) => ['active', 'mine', 'all', current].includes(s) || n)
+    .map(([s, n]) => [s, `${s === 'active' ? t('st_active') : s === 'all' ? t('st_all') : s === 'mine' ? t('tk_mine') : statusName(s, mine)} ${n}`]);
+  const pick = (list, current, change, mine) => h('div', { className: 'tabs', role: 'group', 'aria-label': t('st_filter') }, filters(list, current, mine).map(([s, name]) => h('button', { type: 'button', 'aria-pressed': String(s === current), onclick: () => { change(s); redraw(); } }, name)));
   const own = (x) => x.assignee && x.assignee === data.people?.find((p) => p.me)?.id && !over(x);
   const only = (list, s) => list.filter((x) => s === 'all' || (s === 'mine' && own(x)) || (s === 'active' ? !over(x) : x.status === s));
 
@@ -272,18 +296,22 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     },
     tickets() {
       if (!data?.dev) return [heading(t('s_tickets')), h('p', {}, t('loading'))];
-      const box = h('div', {});
+      const box = h('div', { className: 'queue' }); const lines = (x) => h('button', { type: 'button', className: 'ticket', 'aria-current': String(x.id === chosen), onclick: () => openTicket(x) },
+        h('b', {}, `${x.id}. ${x.userName}`, x.fresh && h('span', { className: 'badge' }, t('s_fresh'))), h('span', { className: 'soft' }, x.messages.findLast((m) => !m.auto).text), h('small', {}, chip(x), tools.timer(x) ?? '', x.assignee ? h('span', { className: 'tag' }, chat.name(x.assignee)) : null, x.rating && tools.starsOf(x.rating.stars)));
       // Searches tickets, and the closing notes of tickets that are gone.
       const show = () => {
         const q = plain(query.trim()); const has = (...texts) => plain(texts.filter(Boolean).join(' ')).includes(q);
         const list = q ? data.tickets.filter((x) => has(String(x.id), x.userName, x.guildName, ...x.messages.map((m) => m.text), ...x.notes.map((n) => n.text))) : ['resolved', 'closed', 'all'].includes(tab) ? only(data.tickets, tab) : byWait(only(data.tickets, tab));
         const notes = data.lessons.filter((n) => !q || has(String(n.id), n.note));
-        box.replaceChildren(h('section', { className: 'card' }, list.length ? list.map(row) : h('p', { className: 'soft' }, t('st_noneHere'))),
-          h('details', { className: 'card answers', open: Boolean(q && notes.length) }, h('summary', {}, `${t('note_all')} (${notes.length})`), notes.length ? notes.slice(0, 50).map((n) => h('p', {}, `${n.id}. ${t(`s_${n.kind}`)} · ${n.by} · ${when(n.at)}: ${n.note}`)) : h('p', {}, t('note_none'))));
+        box.replaceChildren(...(list.length ? list.map(lines) : [h('p', { className: 'soft none' }, t('st_noneHere'))]),
+          h('details', { className: 'answers', open: Boolean(q && notes.length) }, h('summary', {}, `${t('note_all')} (${notes.length})`), notes.length ? notes.slice(0, 50).map((n) => h('p', {}, `${n.id}. ${t(`s_${n.kind}`)} · ${n.by} · ${when(n.at)}: ${n.note}`)) : h('p', {}, t('note_none'))));
       };
       const search = h('input', { id: 't-find', type: 'search', value: query, placeholder: t('st_find'), 'aria-label': t('st_find'), autocomplete: 'off', oninput: (e) => { query = e.target.value; show(); } });
+      const kind = select('t-tab', filters(data.tickets, tab), tab); kind.setAttribute('aria-label', t('st_filter')); kind.onchange = () => { tab = kind.value; query = ''; kind.blur(); redraw(); };
       show();
-      return [heading(t('s_tickets')), pick(data.tickets, tab, (x) => { tab = x; query = ''; }), search, h('br'), h('br'), box];
+      const x = data.tickets.find((y) => y.id === chosen && !y.mine);
+      return [h('div', { className: x && reading ? 'teams tickets open' : 'teams tickets' }, h('div', { className: 'mates' }, h('div', { className: 'listHead' }, h('div', { className: 'pairOf' }, h('h1', {}, t('s_tickets')), kind), search), box),
+        x ? reader(x) : h('section', { className: 'conversation' }, h('p', { className: 'soft none' }, t('k_pickOne'))))];
     },
     servers() {
       if (!data?.servers) return [heading(t('s_servers')), h('p', {}, t('loading'))];

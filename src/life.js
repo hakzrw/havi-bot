@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags } from 'discord.js';
 import { checkRole } from './build.js';
 import { clean, postable, sorry } from './desk.js';
+import { noteDone, readDone } from './done.js';
 import { DANGER } from './door.js';
 import { announcement } from './handlers.js';
 import { inGuild, inInteraction, localeOf } from './lang.js';
@@ -164,7 +165,7 @@ async function schedule(guild, ctx, now) {
     if (next) x.at = next; else life.scheduled = life.scheduled.filter((e) => e !== x);
     ctx.life.save(); // first, so it is never posted twice
     // After a long time offline, an old message is no longer wanted.
-    if (late < DAY / 2) await channelIn(guild, x.channelId)?.send(announcement(x.text, x.ping)).catch((e) => console.error('Could not post a scheduled message:', e.message));
+    if (late < DAY / 2) await channelIn(guild, x.channelId)?.send(announcement(x.text, x.ping)).then(() => noteDone(ctx, guild, 'posted', channelIn(guild, x.channelId)?.name)).catch((e) => console.error('Could not post a scheduled message:', e.message));
   }
 }
 let ticking = false;
@@ -232,6 +233,7 @@ export function describeLife(guild, ctx) {
   return {
     birthday: { ...readBirthday(ctx.settings, guild), list: Object.entries(life.birthdays).map(([userId, b]) => ({ userId, name: name(userId) ?? b.name, d: b.d, m: b.m })) },
     giveaways: life.giveaways.map((g) => ({ id: g.id, channelId: g.channelId, prize: g.prize, winners: g.winners, endsAt: g.endsAt, done: g.done, joined: g.entries.length, won: g.won.map((x) => name(x) ?? x) })).reverse(),
+    done: readDone(life),
     scheduled: life.scheduled.map(({ first, ...x }) => x).sort((a, b) => a.at - b.at),
     invites: { ...readInvites(ctx.settings, guild), top: Object.entries(life.invited).map(([userId, x]) => ({ userId, name: name(userId) ?? x.name, in: x.in, out: x.out })).sort((a, b) => (b.in - b.out) - (a.in - a.out)).slice(0, 25) },
   };

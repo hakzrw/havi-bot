@@ -7,17 +7,17 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.35.0',
+  version: '3.36.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.35.0',
-  title: 'Five stars, please ⭐',
-  intro: 'Haki went to customer service school and came back with a gold star.',
-  items: ['⭐ Give the help you got one to five stars, right after your ticket', '🚑 Tickets don\'t get forgotten: one that waits too long starts tapping its foot', '🧯 If one feature has a bad day, it takes a nap and the rest of Haki carries on'],
+  since: '3.36.0',
+  title: 'Haki tidied its desk 🧹',
+  intro: 'Fewer boxes, more air, and a little glass. The lighthouse stays.',
+  items: ['☕ A calm home page: what needs you, what is running, and what Haki did today while you had coffee', '🪟 A new look on every page, day and night', '👍 On your phone, a bar at the bottom, right under your thumb'],
   // The same in French.
-  fr: { title: 'Cinq étoiles, s\'il te plaît ⭐', intro: 'Haki a suivi des cours de service client, et revient avec une étoile dorée.', items: ['⭐ Donne une à cinq étoiles à l\'aide reçue, juste après ton ticket', '🚑 Aucun ticket oublié : celui qui attend trop longtemps se met à taper du pied', '🧯 Si une fonction passe une mauvaise journée, elle fait une sieste et le reste de Haki continue'],
-    owner: ['🧰 Ton portail a de nouvelles pages : **Activité**, **Réponses enregistrées**, **Formation**, **Croissance**, **Interrupteurs** et **Alertes**', '⏰ Sous **Alertes**, suis les 4 étapes pour savoir aussi quand Haki est complètement hors ligne'] },
+  fr: { title: 'Haki a rangé son bureau 🧹', intro: 'Moins de cases, plus d\'air, et un peu de verre. Le phare reste.', items: ['☕ Un accueil tout calme : ce qui t\'attend, ce qui est en cours, et ce que Haki a fait aujourd\'hui pendant ton café', '🪟 Un nouveau look sur chaque page, de jour comme de nuit', '👍 Sur ton téléphone, une barre en bas, juste sous ton pouce'],
+    owner: ['🎫 Dans ton portail, un ticket s\'ouvre à côté de la liste, avec ta réponse en dessous'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🧰 Your portal has new pages: **Activity**, **Saved replies**, **Training**, **Growth**, **Feature switch** and **Alerts**', '⏰ Under **Alerts**, follow the 4 steps to also hear when Haki is completely offline'],
+  owner: ['🎫 In your portal, a ticket opens next to the list, with your answer below it'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

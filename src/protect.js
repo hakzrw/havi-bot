@@ -1,5 +1,6 @@
 // Protection against raids, new throwaway accounts and unwanted bots.
 import { AuditLogEvent, PermissionFlagsBits as P } from 'discord.js';
+import { noteDone } from './done.js';
 import { AUTOMOD, log, setAutomod } from './moderation.js';
 import { inGuild, langOfUser, teller } from './lang.js';
 import { UserError } from './names.js';
@@ -48,7 +49,8 @@ export async function secure(guild, by, ctx) {
 
 const joins = new Map(); // guild id -> { list: [{ at, member }], until }
 
-export async function onJoin(member, { settings }) {
+export async function onJoin(member, ctx) {
+  const { settings } = ctx;
   const { guild, user } = member;
   const guard = readGuard(settings, guild.id);
   const t = inGuild(guild);
@@ -61,7 +63,7 @@ export async function onJoin(member, { settings }) {
     const logs = await guild.fetchAuditLogs({ type: AuditLogEvent.BotAdd, limit: 5 });
     const adder = logs.entries.find((e) => e.targetId === user.id)?.executorId ?? null;
     if (adder === guild.ownerId) return;
-    await member.kick(t`Only the server owner may add bots`);
+    await member.kick(t`Only the server owner may add bots`); noteDone(ctx, guild, 'guard');
     await say(adder ? t`🤖 I removed the bot ${who}. <@${adder}> added it, and only the owner may add bots.` : t`🤖 I removed the bot ${who}. I could not see who added it, and only the owner may add bots.`);
     return;
   }
@@ -72,12 +74,12 @@ export async function onJoin(member, { settings }) {
     joins.set(guild.id, state);
     state.list = [...state.list.filter((j) => now - j.at < guard.raid.seconds * 1000), { at: now, member }];
     if (state.until > now) {
-      if (guard.raid.kick) { await member.kick(t`Joined during a raid`).catch(() => {}); return; }
+      if (guard.raid.kick) { await member.kick(t`Joined during a raid`).then(() => noteDone(ctx, guild, 'guard'), () => {}); return; }
     } else if (state.list.length >= guard.raid.count) {
       state.until = now + HOUR;
       const burst = state.list.map((j) => j.member);
       await setPause(guild, { on: true }).catch((e) => console.error('Could not pause invites:', e.message));
-      if (guard.raid.kick) for (const m of burst) await m.kick(t`Joined during a raid`).catch(() => {});
+      if (guard.raid.kick) for (const m of burst) await m.kick(t`Joined during a raid`).then(() => noteDone(ctx, guild, 'guard'), () => {});
       const text = (w) => (guard.raid.kick ? w`🚨 Possible raid: ${burst.length} people joined **${guild.name}** within ${guard.raid.seconds} seconds. I paused invites for an hour and removed them.` : w`🚨 Possible raid: ${burst.length} people joined **${guild.name}** within ${guard.raid.seconds} seconds. I paused invites for an hour.`);
       await say(text(t));
       await guild.client.users.send(guild.ownerId, text(teller(langOfUser(guild.ownerId, guild)))).catch(() => {});
@@ -90,6 +92,7 @@ export async function onJoin(member, { settings }) {
       await user.send(t`Your account is too new to join **${guild.name}**. Try again when it is at least ${guard.age.days} days old.`).catch(() => {});
       await member.kick(t`Account younger than ${guard.age.days} days`);
     } else await member.timeout(24 * HOUR, t`Account younger than ${guard.age.days} days`);
+    noteDone(ctx, guild, 'guard');
     await say(guard.age.kick ? t`🌱 ${who} has an account younger than ${guard.age.days} days, so I removed them.` : t`🌱 ${who} has an account younger than ${guard.age.days} days, so I stopped them from talking for a day.`);
   }
 }

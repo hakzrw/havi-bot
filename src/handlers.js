@@ -7,6 +7,7 @@ import { suggestEmojis } from './emojis.js';
 import { formatName, parseName, placeOf, planNames, UserError, usesEmoji, withNew } from './names.js';
 import { inGuild, inInteraction, localeOf, teller, translate } from './lang.js';
 import { featuresMessage } from './whats-new.js';
+import { noteDone } from './done.js';
 
 export const TYPES = { text: ChannelType.GuildText, voice: ChannelType.GuildVoice, announcement: ChannelType.GuildAnnouncement, forum: ChannelType.GuildForum, stage: ChannelType.GuildStageVoice };
 const VOICE = new Set([ChannelType.GuildVoice, ChannelType.GuildStageVoice]);
@@ -312,7 +313,7 @@ export async function handle(i, store, ctx = {}) {
   }
 }
 
-export async function closeExpired(client, store) {
+export async function closeExpired(client, store, ctx = {}) {
   for (const [id, item] of store.due()) {
     try {
       const channel = await client.channels.fetch(id);
@@ -322,6 +323,7 @@ export async function closeExpired(client, store) {
         await channel.send?.(inGuild(channel.guild)`🔒 This channel is now closed. Thank you, everyone!`)?.catch(() => {});
       }
       store.remove(id);
+      noteDone(ctx, channel.guild, 'closed', channel.name);
     } catch (error) {
       // Someone already deleted it, or Haki is no longer in that server.
       if (error.code === 10003 || (error.code === 50001 && !client.channels.cache?.has(id))) store.remove(id);
