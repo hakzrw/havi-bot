@@ -487,4 +487,5 @@ export const FR = {
   'Not a scam, says {0}': 'Pas une arnaque, d\'après {0}',
   '✅ Not a scam, says {0}. They can write again.': '✅ Pas une arnaque, d\'après {0}. Cette personne peut de nouveau écrire.',
   'Invite to an adult server in their status: {0}': 'Invitation vers un serveur pour adultes dans son statut : {0}',
+  'TikTok is not connected yet.': 'TikTok n\'est pas encore connecté.',
 };

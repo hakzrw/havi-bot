@@ -6,6 +6,7 @@ import { defaultRoles, ownerName, saveGroup } from './groups.js';
 import { announcement, applyNames, createChannel, layout, lockChannel, makeTemporary, placeForNew, startTimer, styleOf, TYPES, unlockChannel } from './handlers.js';
 import { clearMessages, findMembers, moderate, setAutomod, setLogChannel } from './moderation.js';
 import { checkStyle, formatName, parseName, placeOf, UserError } from './names.js';
+import { dropLink, startLink } from './tiktok-link.js';
 import { postTiktok, saveTiktok } from './tiktok.js';
 import { setDoor, setRules, setWelcome } from './door.js';
 import { deleteMenu, saveMenu, setDesk } from './desk.js';
@@ -139,6 +140,8 @@ export const actions = {
     return { url: message.url };
   },
   tiktok: postTiktok,
+  tiktoklink: startLink,
+  tiktokunlink: dropLink,
   tiktoksave: async (guild, body, ctx) => saveTiktok(guild, body, ctx),
   async members(guild, body) { return { members: await findMembers(guild, body.query) }; },
   async moderate(guild, body, ctx) {

@@ -1,6 +1,7 @@
 // The control page. It listens on this computer only, and every request needs the private key.
 import { readDoor, readWelcome } from './door.js';
 import { readTiktok } from './tiktok.js';
+import { finishLink, readLink, takeLink, tiktokReady } from './tiktok-link.js';
 import { NEWS } from './whats-new.js';
 import { HISTORY } from './history.js';
 import { spawn } from 'node:child_process';
@@ -115,7 +116,7 @@ function describeGuild(guild, by, ctx, invite, ownerIs) {
   const details = {
     members: guild.memberCount,
     access: invite(guild.id),
-    desk: readDesk(settings, guild), menus: readMenus(settings, guild), ...describeLife(guild, ctx), ...describeLevels(guild, ctx), alerts: readAlerts(settings, guild), twitch: twitchReady(), news: readNews(settings, guild),
+    desk: readDesk(settings, guild), menus: readMenus(settings, guild), ...describeLife(guild, ctx), ...describeLevels(guild, ctx), alerts: readAlerts(settings, guild), twitch: twitchReady(), tiktokAuto: tiktokReady(), tiktokLink: readLink(ctx, guild), news: readNews(settings, guild),
     tiktok: readTiktok(settings, guild), door: readDoor(settings, guild), welcome: readWelcome(settings, guild), lang: settings.data[guild.id]?.lang ?? 'auto', speaks: langOfGuild(guild),
     logs: readLogs(settings, guild), shield: readShield(settings, guild),
     logChannelId: settings.data[guild.id]?.logChannelId ?? null,
@@ -291,6 +292,12 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       if (online && !userId) {
         if (req.method === 'GET' && url.pathname === '/') return send(200, fs.readFileSync(path.join(here, FILES['/welcome'][0])), { 'Content-Type': 'text/html; charset=utf-8' });
         return json(401, { code: 'session' });
+      }
+      // Back from TikTok, where someone allowed Haki to see their videos.
+      if (online && req.method === 'GET' && url.pathname === '/auth/tiktok') {
+        const guild = client.guilds.cache.get(takeLink(url.searchParams.get('state'), userId)); const code = url.searchParams.get('code'); const by = guild && await manager(guild, userId);
+        const linked = by && !by.support && code ? await finishLink(guild, code, ctx).then(() => true, (e) => { console.error('Could not connect TikTok:', e.message); return false; }) : false;
+        return send(303, '', { Location: `/?page=social&tiktok=${linked ? 'yes' : 'no'}${guild ? `&server=${guild.id}` : ''}` });
       }
       if (!online && !sameKey(cookie, key)) {
         return send(401, /^fr/i.test(req.headers['accept-language'] ?? '') ? 'Ouvre le tableau de bord avec le lien affiché dans la fenêtre de Haki.' : 'Open the dashboard with the link shown in the bot window.', { 'Content-Type': 'text/plain; charset=utf-8' });

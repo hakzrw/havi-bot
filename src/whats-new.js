@@ -7,7 +7,7 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.28.0',
+  version: '3.29.0',
   // The version these public lines came with. News channels that had them don't get them twice.
   since: '3.28.0',
   title: 'The night watch 🔦',
@@ -15,9 +15,9 @@ export const NEWS = {
   items: ['🧾 Server logs: who did what, and when', '🤬 Bad words get a warning, then a five-minute time-out', '🕵️ Fake giveaways with famous faces are shown the door', '📜 Rules in any channel you like, no role needed'],
   // The same in French.
   fr: { title: 'La ronde de nuit 🔦', intro: 'Haki a reçu une lampe de poche, un carnet et de très bonnes manières.', items: ['🧾 Le journal du serveur : qui a fait quoi, et quand', '🤬 Un gros mot vaut un avertissement, puis cinq minutes de pause', '🕵️ Les faux cadeaux avec des visages connus prennent la porte', '📜 Des règles dans le salon de ton choix, sans rôle'],
-    owner: ['🔌 Active « Message Content Intent » et « Presence Intent » dans le portail développeur, sous Bot, puis redémarre Haki'] },
+    owner: ['🎬 Alertes TikTok automatiques : crée une application TikTok, les étapes sont sous Alertes réseaux', '🔌 Active « Message Content Intent » et « Presence Intent » dans le portail développeur, sous Bot, puis redémarre Haki'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🔌 Turn on Message Content Intent and Presence Intent in the Developer Portal, under Bot, then restart Haki'],
+  owner: ['🎬 Automatic TikTok alerts: create a TikTok app, the steps are under Social alerts', '🔌 Turn on Message Content Intent and Presence Intent in the Developer Portal, under Bot, then restart Haki'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

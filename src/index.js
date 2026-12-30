@@ -15,6 +15,7 @@ import { handleGiveaway, invited, memberCommand, rememberInvites, tickLife, unin
 import { countMessage, handleBuy, levelCommand, tally } from './levels.js';
 import { tellNews } from './news-channel.js';
 import { checkAlerts } from './social.js';
+import { checkTiktok } from './tiktok-link.js';
 import { goOn, handleDoor, joined, sayGoodbye } from './door.js';
 import { greetOwner, handleButton, handleDirectMessage } from './dm.js';
 import { JsonFile } from './json-file.js';
@@ -59,6 +60,7 @@ const ctx = {
   store,
   cases: new JsonFile(path.join(dataDir, 'cases.json'), []),
   life: new JsonFile(path.join(dataDir, 'life.json'), {}),
+  tiktok: new JsonFile(path.join(dataDir, 'tiktok.json'), {}),
   settings: new JsonFile(path.join(dataDir, 'settings.json'), {}),
   assistant: new Assistant(process.env.ANTHROPIC_API_KEY),
   sessions: new Sessions(new JsonFile(path.join(dataDir, 'sessions.json'), {})),
@@ -110,6 +112,8 @@ function forgetRemoved() {
   for (const id of Object.keys(data)) if (/^\d+$/.test(id) && !here(id)) delete data[id];
   for (const id of Object.keys(ctx.life.data)) if (!here(id)) delete ctx.life.data[id];
   ctx.life.save();
+  for (const id of Object.keys(ctx.tiktok.data)) if (!here(id)) delete ctx.tiktok.data[id];
+  ctx.tiktok.save();
   ctx.settings.save();
   ctx.cases.data = ctx.cases.data.filter((c) => here(c.guildId));
   ctx.cases.save();
@@ -146,7 +150,7 @@ client.once(Events.ClientReady, async () => {
   };
   await tick();
   setInterval(tick, 30_000);
-  const lookAround = () => checkAlerts(client, ctx).catch((e) => console.error('Could not check the social alerts:', e.message));
+  const lookAround = () => { checkAlerts(client, ctx).catch((e) => console.error('Could not check the social alerts:', e.message)); checkTiktok(client, ctx).catch((e) => console.error('Could not look at TikTok:', e.message)); };
   setTimeout(lookAround, 10_000); setInterval(lookAround, 4 * 60_000);
   const count = () => { for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) tally(guild, ctx); };
   count(); setInterval(count, 60 * 60_000);

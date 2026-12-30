@@ -618,8 +618,13 @@ function tiktokCard(g, targets) {
     e.preventDefault(); go2.disabled = true; error.hidden = true;
     try { await call('tiktok', { url: url.value, text: text.value, channelId, ping }); videoText = { url: '', text: '' }; url.value = ''; text.value = ''; toast(t('posted')); } catch (err) { error.textContent = err.message; error.hidden = false; } finally { go2.disabled = false; }
   } }, h('div', { className: 'two' }, field(t('tk_link'), url), field(t('tk_text'), text)), error, h('div', { className: 'end' }, go2));
+  // Automatic alerts, once the owner of the TikTok account allows it.
+  const link = g.tiktokLink; const signIn = async (e) => { const el = e.currentTarget; el.disabled = true; try { location.href = (await call('tiktoklink', {})).url; } catch (err) { toast(err.message); el.disabled = false; } };
+  const auto = !g.tiktokAuto ? h('div', {}, h('p', { className: 'soft' }, t(state.operator ? 'tk_autoOwner' : 'tk_autoOff').replace('{a}', `${state.address}/auth/tiktok`)), state.operator && h('div', { className: 'acts' }, h('a', { className: 'btn', href: 'https://developers.tiktok.com/apps/', target: '_blank', rel: 'noreferrer' }, t('tk_apps'))))
+    : h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, link ? link.name : t('tk_auto')), h('span', { className: link && !link.lost ? 'tag good' : 'tag' }, t(link && !link.lost ? 'on' : 'off')), h('p', { className: 'soft' }, t(link?.lost ? 'tk_lost' : link ? channel ? 'tk_autoOn' : 'tk_noChannel' : 'tk_autoHelp'))),
+      h('div', { className: 'acts' }, (!link || link.lost) && may('tiktoklink') && button(t('tk_connect'), signIn, 'main'), link && button(t('tk_drop'), (e) => run(e.currentTarget, 'tiktokunlink', {}))));
   return h('section', { className: 'card stack' }, h('div', { className: 'head' }, h('h2', {}, `🎬 TikTok${account ? ` · @${account}` : ''}`), button(t('tk_setup'), setup)),
-    h('p', { className: 'soft' }, channel ? t('tk_help').replace('{c}', channel.fullName) : t('tk_noChannel')), channel && form);
+    h('p', { className: 'soft' }, channel ? t('tk_help').replace('{c}', channel.fullName) : t('tk_noChannel')), channel && form, auto);
 }
 
 Object.assign(views, {
@@ -1018,10 +1023,12 @@ $('again').onclick = async () => {
 };
 $('theme').onclick = () => { localStorage.theme = localStorage.theme === 'light' ? 'dark' : 'light'; render(); };
 // Links in Haki's messages open the support page.
-const page = new URLSearchParams(location.search).get('page');
-if (['support', 'dev'].includes(page)) { view = page; history.replaceState(null, '', '/'); }
+const asked = new URLSearchParams(location.search); const page = asked.get('page');
+if (/^\d{5,25}$/.test(asked.get('server') ?? '')) guildId = localStorage.guild = asked.get('server');
+if (['support', 'dev', 'social'].includes(page)) { view = page; history.replaceState(null, '', '/'); }
 render();
 await load();
+if (['yes', 'no'].includes(asked.get('tiktok'))) toast(t(`tk_${asked.get('tiktok')}`));
 if (view === 'support' && state?.operator && state.help) go('tickets');
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 // Haki writes to this person in the language of the page.

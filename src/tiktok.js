@@ -3,6 +3,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType } from 'disco
 import { announcement } from './handlers.js';
 import { inGuild } from './lang.js';
 import { UserError } from './names.js';
+import { sawVideo } from './tiktok-link.js';
 
 const POSTABLE = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
 const PINGS = ['none', 'everyone', 'here'];
@@ -25,20 +26,22 @@ export function checkAccount(value) {
 }
 export const readTiktok = (settings, guild) => ({ account: '', ping: 'none', channelId: [...guild.channels.cache.values()].find((c) => POSTABLE.includes(c.type) && /tiktok/i.test(c.name))?.id ?? null, ...settings.data[guild.id]?.tiktok });
 
-export async function postTiktok(guild, body, { settings }) {
+export async function postTiktok(guild, body, ctx) {
+  const { settings } = ctx;
   const video = videoLink(body.url);
   if (!video) throw new UserError('That is not a link to a TikTok video.', 'bad_video');
   const saved = readTiktok(settings, guild);
-  if (saved.account && video.account && video.account !== saved.account) throw new UserError('That video is from another TikTok account.', 'other_tiktok');
+  if (!body.own && saved.account && video.account && video.account !== saved.account) throw new UserError('That video is from another TikTok account.', 'other_tiktok');
   const channel = guild.channels.cache.get(String(body.channelId ?? saved.channelId));
   if (!channel || !POSTABLE.includes(channel.type)) throw new UserError('Pick a text channel.', 'no_tiktok_channel');
   const text = String(body.text ?? '').trim();
   if (text.length > 1500) throw new UserError('That text is too long.', 'long_text');
   const ping = PINGS.includes(body.ping) ? body.ping : saved.ping;
   const link = (label, url) => new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(label).setURL(url);
-  const account = saved.account || video.account; const t = inGuild(guild);
+  const account = (body.own && video.account) || saved.account || video.account; const t = inGuild(guild);
   const row = new ActionRowBuilder().addComponents(link(t`Watch on TikTok`, video.url), ...(account ? [link(`@${account}`, `https://www.tiktok.com/@${account}`)] : []));
   const message = await channel.send({ ...announcement(`🎬 **${text || t`New TikTok!`}**\n${video.url}`.replace(/\*\*([^\n]*)\n([\s\S]*)\*\*\n(https)/, '**$1**\n$2\n$3'), ping), components: [row] });
+  sawVideo(ctx, guild, video.url);
   return { url: message.url, name: channel.name };
 }
 export function saveTiktok(guild, body, { settings }) {
