@@ -12,6 +12,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ChannelType, PermissionFlagsBits as P, RateLimitError } from 'discord.js';
 import { actions, TYPE_NAMES } from './actions.js';
+import { readTranscripts } from './transcript.js';
+import { readMail } from './modmail.js';
+import { readForms } from './forms.js';
+import { describeClub } from './club.js';
+import { readRooms } from './rooms.js';
 import { readShield } from './shield.js';
 import { readLogs } from './logs.js';
 import { READS } from './support.js';
@@ -53,6 +58,7 @@ const FILES = {
   '/login.js': ['../web/login.js', 'text/javascript'],
   '/templates.js': ['templates.js', 'text/javascript'],
   '/shield.js': ['../web/shield.js', 'text/javascript'],
+  '/club.js': ['../web/club.js', 'text/javascript'],
   '/people.js': ['../web/people.js', 'text/javascript'],
   '/door.js': ['../web/door.js', 'text/javascript'],
   '/life.js': ['../web/life.js', 'text/javascript'],
@@ -118,6 +124,8 @@ function describeGuild(guild, by, ctx, invite, ownerIs) {
     access: invite(guild.id),
     desk: readDesk(settings, guild), menus: readMenus(settings, guild), ...describeLife(guild, ctx), ...describeLevels(guild, ctx), alerts: readAlerts(settings, guild), twitch: twitchReady(), tiktokAuto: tiktokReady(), tiktokLink: readLink(ctx, guild), news: readNews(settings, guild),
     tiktok: readTiktok(settings, guild), door: readDoor(settings, guild), welcome: readWelcome(settings, guild), lang: settings.data[guild.id]?.lang ?? 'auto', speaks: langOfGuild(guild),
+    transcripts: readTranscripts(settings, guild), mail: readMail(settings, guild), forms: readForms(settings, guild),
+    ...describeClub(guild, ctx), rooms: readRooms(settings, guild),
     logs: readLogs(settings, guild), shield: readShield(settings, guild),
     logChannelId: settings.data[guild.id]?.logChannelId ?? null,
     owner: by.name, isOwner: by.id === guild.ownerId, ownerName: ownerIs, groups: readGroups(guild, settings, ownerIs),

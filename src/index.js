@@ -24,6 +24,11 @@ import { makeServes, place, setEnvLine } from './online.js';
 import { onJoin } from './protect.js';
 import { onArrive, onAudit, onBulk, onDelete, onEdit, onLeave, onVoice } from './logs.js';
 import { onCensor } from './censor.js';
+import { handleMail, isMail, mailButton } from './modmail.js';
+import { handleForm } from './forms.js';
+import { handleIdea, onStar, pollCommand, suggest } from './club.js';
+import { handleRoom, isRoom, onRoom, tickVoice, tidyRooms } from './rooms.js';
+import { onLink } from './links.js';
 import { handleShield, lookNow, onPicture, onStatus } from './shield.js';
 import { Sessions } from './sessions.js';
 import { TempStore } from './store.js';
@@ -80,9 +85,9 @@ async function checkForUpdate() {
   return version;
 }
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.DirectMessages, GatewayIntentBits.GuildInvites, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildModeration, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.AutoModerationExecution,
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.DirectMessages, GatewayIntentBits.GuildInvites, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildModeration, GatewayIntentBits.GuildMessageReactions, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.AutoModerationExecution,
     ...(ctx.seesJoins ? [GatewayIntentBits.GuildMembers] : []), ...(ctx.seesMessages ? [GatewayIntentBits.MessageContent] : []), ...(ctx.seesStatuses ? [GatewayIntentBits.GuildPresences] : [])],
-  partials: [Partials.Channel, Partials.GuildMember], // needed to receive direct messages
+  partials: [Partials.Channel, Partials.GuildMember, Partials.Message, Partials.Reaction], // needed to receive direct messages, and stars on older messages
   // Say so instead of hanging when a channel was renamed too often.
   rest: { rejectOnRateLimit: (r) => r.method === 'PATCH' && r.route === '/channels/:id' },
 });
@@ -150,6 +155,8 @@ client.once(Events.ClientReady, async () => {
   };
   await tick();
   setInterval(tick, 30_000);
+  setInterval(() => tickVoice(client, ctx).catch((e) => console.error('Could not count voice time:', e.message)), 60_000);
+  for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) tidyRooms(guild, ctx).catch((e) => console.error('Could not tidy the voice rooms:', e.message));
   const lookAround = () => { checkAlerts(client, ctx).catch((e) => console.error('Could not check the social alerts:', e.message)); checkTiktok(client, ctx).catch((e) => console.error('Could not look at TikTok:', e.message)); };
   setTimeout(lookAround, 10_000); setInterval(lookAround, 4 * 60_000);
   const count = () => { for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) tally(guild, ctx); };
@@ -198,7 +205,7 @@ client.once(Events.ClientReady, async () => {
   const look = () => checkForUpdate().catch((e) => console.error('Could not check for updates:', e.message));
   if (updater.source) { setTimeout(look, 15_000); setInterval(look, 5 * 60_000); }
 });
-const changed = (thing) => { const guild = thing.guild ?? thing; if (guild?.roles && ctx.serves(guild) && !isTicket(thing)) ctx.backups.touch(guild); };
+const changed = (thing) => { const guild = thing.guild ?? thing; if (guild?.roles && ctx.serves(guild) && !isTicket(thing) && !isMail(thing) && !isRoom(thing, ctx)) ctx.backups.touch(guild); };
 for (const event of [Events.ChannelCreate, Events.ChannelDelete, Events.GuildRoleCreate, Events.GuildRoleDelete]) client.on(event, changed);
 for (const event of [Events.ChannelUpdate, Events.GuildRoleUpdate, Events.GuildUpdate]) client.on(event, (_, now) => changed(now));
 client.on(Events.GuildDelete, forgetRemoved);
@@ -217,19 +224,20 @@ if (ctx.seesStatuses) client.on(Events.PresenceUpdate, (_, now) => onStatus(now,
 client.on(Events.MessageDelete, (message) => onDelete(message, ctx));
 client.on(Events.MessageUpdate, (old, now) => onEdit(old, now, ctx));
 client.on(Events.MessageBulkDelete, (messages, channel) => onBulk(messages, channel, ctx));
-client.on(Events.VoiceStateUpdate, (old, now) => onVoice(old, now, ctx));
+client.on(Events.VoiceStateUpdate, (old, now) => { onVoice(old, now, ctx); onRoom(old, now, ctx).catch((e) => console.error('Could not look after a voice room:', e.message)); });
+for (const event of [Events.MessageReactionAdd, Events.MessageReactionRemove]) client.on(event, (reaction) => onStar(reaction, ctx));
 client.on(Events.ShardResume, () => { ctx.health.reconnects += 1; });
 client.on(Events.Error, (error) => console.error('Discord connection problem:', error.message));
 client.on(Events.MessageCreate, (message) => {
-  if (message.guildId) { if (message.guild && ctx.serves(message.guild)) { countMessage(message, ctx).catch((e) => console.error('Could not count a message:', e.message)); onPicture(message, ctx).catch((e) => console.error('Could not check a picture:', e.message)); } return undefined; }
+  if (message.guildId) { if (message.guild && ctx.serves(message.guild)) { countMessage(message, ctx).catch((e) => console.error('Could not count a message:', e.message)); onLink(message, ctx).then((found) => found ?? onPicture(message, ctx)).catch((e) => console.error('Could not check a picture:', e.message)); } return undefined; }
   if (!message.guildId && !message.author.bot) ctx.health.dms += 1; return handleDirectMessage(message, client, ctx); });
 client.on(Events.ChannelDelete, (channel) => store.remove(channel.id));
 client.on(Events.InteractionCreate, (i) => {
   if (i.guild && !ctx.serves(i.guild)) return;
   if (i.isChatInputCommand()) ctx.health.commands += 1;
   const kind = i.isButton() || i.isModalSubmit() ? i.customId.split(':')[0] : i.isChatInputCommand() ? `/${i.commandName}` : null;
-  const inside = i.inCachedGuild() ? { door: handleDoor, shd: handleShield, tkt: handleDesk, '/ticket': handleDesk, rm: handleMenu, gw: handleGiveaway, '/birthday': memberCommand, '/invites': memberCommand, buy: handleBuy, '/rank': levelCommand, '/top': levelCommand, '/daily': levelCommand, '/balance': levelCommand, '/shop': levelCommand, '/pay': levelCommand }[kind] : null;
-  const work = i.isButton() && /^(?:dm|talk)$/.test(kind) ? handleButton(i, client, ctx) : inside ? inside(i, ctx) : handle(i, store, ctx);
+  const inside = i.inCachedGuild() ? { idea: handleIdea, '/suggest': suggest, '/poll': pollCommand, room: handleRoom, mail: handleMail, '/modmail': handleMail, app: handleForm, door: handleDoor, shd: handleShield, tkt: handleDesk, '/ticket': handleDesk, rm: handleMenu, gw: handleGiveaway, '/birthday': memberCommand, '/invites': memberCommand, buy: handleBuy, '/rank': levelCommand, '/top': levelCommand, '/daily': levelCommand, '/balance': levelCommand, '/shop': levelCommand, '/pay': levelCommand }[kind] : null;
+  const work = i.isButton() && /^(?:dm|talk)$/.test(kind) ? handleButton(i, client, ctx) : !i.guild && kind === 'mail' ? mailButton(i, client, ctx) : inside ? inside(i, ctx) : handle(i, store, ctx);
   work.catch((e) => console.error('Could not finish a request:', e.message));
 });
 

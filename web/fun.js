@@ -20,9 +20,10 @@ export function funPages({ h, t, button, field, select, heading, call, openForm,
   function levelsDialog() {
     const { levels } = guild(); const on = check('f-on', t('lv_on'), true); const where = select('f-where', [['here', t('lv_here')], ['channel', t('lv_channel')], ['none', t('lv_quiet')]], levels.where); const channel = field(t('postIn'), room('f-channel', levels.channelId, /level|niveau|general|général/i));
     const text = h('input', { id: 'f-text', maxLength: 500, value: levels.text }); const rewards = numbered(levels.rewards.map((r) => [r.roleId, r.level]), t('lv_rewards'), 5);
+    const voice = check('f-voice', t('lv_voice'), levels.voice);
     const show = () => { channel.hidden = where.value !== 'channel'; }; where.onchange = show; show();
-    openForm(t('levels'), [levels.on ? on.el : null, field(t('lv_where'), where), channel, field(t('message'), text), h('p', { className: 'soft' }, t('lv_words')), rewards.el].filter(Boolean), t('save'),
-      () => call('levels', { on: on.box.checked, where: where.value, channelId: channel.querySelector('select').value, text: text.value, rewards: rewards.values().map(([roleId, level]) => ({ roleId, level })) }));
+    openForm(t('levels'), [levels.on ? on.el : null, field(t('lv_where'), where), channel, field(t('message'), text), h('p', { className: 'soft' }, t('lv_words')), voice.el, rewards.el].filter(Boolean), t('save'),
+      () => call('levels', { on: on.box.checked, voice: voice.box.checked, where: where.value, channelId: channel.querySelector('select').value, text: text.value, rewards: rewards.values().map(([roleId, level]) => ({ roleId, level })) }));
   }
   function coinsDialog() {
     const { coins } = guild(); const on = check('f-on', t('co_on'), true); const name = h('input', { id: 'f-name', maxLength: 30, value: coins.name }); const emoji = h('input', { id: 'f-emoji', maxLength: 30, value: coins.emoji });

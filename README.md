@@ -23,6 +23,8 @@ It also minds the front door: no robots, shoes off, rules signed. 🚪
 
 At night it walks around with a flashlight: it keeps a diary, washes out dirty mouths and shows fake millionaires the exit. 🔦
 
+Everyone gets a say: polls, ideas, a wall of fame, and a voice room of their own when it gets loud. 🗳️
+
 Already have a server? Haki moves in without touching the furniture. 🪑
 
 It remembers you, so you don't have to knock every time. 👋

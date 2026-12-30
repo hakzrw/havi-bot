@@ -7,6 +7,7 @@ import { createChannel, explain, styleOf } from './handlers.js';
 import { inGuild, inInteraction, localeOf } from './lang.js';
 import { lifeOf } from './life.js';
 import { checkEmoji, UserError } from './names.js';
+import { keepTranscript, readTranscripts, writeTranscript } from './transcript.js';
 
 const GOLD = 0xffd27a;
 const set = (settings, guild, change) => { settings.data[guild.id] = { ...settings.data[guild.id], ...change }; settings.save(); };
@@ -48,7 +49,7 @@ export async function setDesk(guild, body, ctx) {
   }
   set(settings, guild, { desk: saved });
 }
-async function ticketCategory(guild, id, roleIds, reason) {
+export async function ticketCategory(guild, id, roleIds, reason) {
   const t = inGuild(guild); const all = guild.channels.cache.filter((c) => c.type === ChannelType.GuildCategory);
   let category = all.get(id) ?? all.find((c) => ['Tickets', '🎫 Tickets'].includes(c.name));
   category ??= await guild.channels.create({ name: 'Tickets', type: ChannelType.GuildCategory, permissionOverwrites: [{ id: guild.roles.everyone.id, deny: [P.ViewChannel] }], reason });
@@ -61,7 +62,7 @@ const line = (id, label, { long = false, needed = true, max = 100, hint } = {}) 
   new TextInputBuilder().setCustomId(id).setStyle(long ? TextInputStyle.Paragraph : TextInputStyle.Short).setMaxLength(max).setRequired(needed).setPlaceholder(hint ?? '…'));
 const opening = new Set(); const last = new Map(); // against two tickets at once, and against a flood of them
 
-const isTeam = (i, desk) => i.memberPermissions?.has(P.ManageChannels) || desk.roleIds.some((r) => i.member.roles.cache.has(r));
+export const isTeam = (i, desk) => i.memberPermissions?.has(P.ManageChannels) || desk.roleIds.some((r) => i.member.roles.cache.has(r));
 const mine = (guild, userId) => guild.channels.cache.find((c) => c.topic?.match(MARK)?.[1] === userId && sees(c, userId));
 function ticketModal(t) {
   return new ModalBuilder().setCustomId('tkt:new').setTitle(t`Open a ticket`)
@@ -116,12 +117,13 @@ export async function handleDesk(i, ctx) {
     } else if (step === 'end') {
       await i.deferReply();
       const note = i.fields.getTextInputValue('note').trim();
+      const copy = readTranscripts(ctx.settings, guild).toMember ? await writeTranscript(channel, channel.name, ctx).catch((e) => { console.error('Could not copy a ticket:', e.message); return null; }) : null;
       await channel.permissionOverwrites.delete(owner, g`Ticket closed`);
       await i.editReply({
         content: `${g`🔒 Closed by ${`<@${user.id}>`}. Only the team sees this channel now.`}${note ? `\n> ${note.replaceAll('\n', '\n> ')}` : ''}`, allowedMentions: { parse: [] },
         components: [row(new ButtonBuilder().setCustomId('tkt:again').setLabel(g`Open again`).setEmoji('🔓').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('tkt:delete').setLabel(g`Delete`).setEmoji('🗑️').setStyle(ButtonStyle.Danger))],
       });
-      if (user.id !== owner) await guild.client.users.send(owner, { content: `${g`🔒 Your ticket in **${guild.name}** is closed.`}${note ? `\n> ${note.replaceAll('\n', '\n> ')}` : ''}`, allowedMentions: { parse: [] } }).catch(() => {}); // their DMs may be closed
+      if (user.id !== owner || copy) await guild.client.users.send(owner, { content: `${g`🔒 Your ticket in **${guild.name}** is closed.`}${note ? `\n> ${note.replaceAll('\n', '\n> ')}` : ''}`, files: copy ? [copy.file] : [], allowedMentions: { parse: [] } }).catch(() => {}); // their DMs may be closed
     } else if (step === 'again') {
       await i.deferReply();
       await channel.permissionOverwrites.edit(owner, { ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true });
@@ -129,7 +131,7 @@ export async function handleDesk(i, ctx) {
     } else if (step === 'delete') {
       await i.reply(quiet(t`Delete this ticket and all its messages?`, { components: [row(new ButtonBuilder().setCustomId('tkt:gone').setLabel(t`Delete`).setStyle(ButtonStyle.Danger))] }));
     } else if (step === 'gone') {
-      await i.deferUpdate(); await channel.delete(g`Ticket closed`);
+      await i.deferUpdate(); await keepTranscript(channel, `${channel.name}${channel.topic.match(MARK)[2] ? ` · ${channel.topic.match(MARK)[2]}` : ''}`, ctx, i.member.displayName ?? user.username); await channel.delete(g`Ticket closed`);
       const { [channel.id]: _, ...taken } = lifeSafe(ctx.settings, guild); set(ctx.settings, guild, { taken });
     }
   } catch (e) { await sorry(i, e); }

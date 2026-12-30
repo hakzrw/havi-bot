@@ -7,17 +7,17 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.29.0',
+  version: '3.30.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.28.0',
-  title: 'The night watch 🔦',
-  intro: 'Haki got a flashlight, a notebook and very good manners.',
-  items: ['🧾 Server logs: who did what, and when', '🤬 Bad words get a warning, then a five-minute time-out', '🕵️ Fake giveaways with famous faces are shown the door', '📜 Rules in any channel you like, no role needed'],
+  since: '3.30.0',
+  title: 'The town hall is open 🗳️',
+  intro: 'Haki put out chairs, a ballot box and a very big microphone.',
+  items: ['🗳️ Polls and suggestions: everyone gets a say', '⭐ The best messages get a wall of fame', '🔊 Your own voice room, gone when the last guest leaves', '✉️ Write to the team in private, or apply to join it', '🎣 Fishy links go back in the sea'],
   // The same in French.
-  fr: { title: 'La ronde de nuit 🔦', intro: 'Haki a reçu une lampe de poche, un carnet et de très bonnes manières.', items: ['🧾 Le journal du serveur : qui a fait quoi, et quand', '🤬 Un gros mot vaut un avertissement, puis cinq minutes de pause', '🕵️ Les faux cadeaux avec des visages connus prennent la porte', '📜 Des règles dans le salon de ton choix, sans rôle'],
-    owner: ['🎬 Alertes TikTok automatiques : crée une application TikTok, les étapes sont sous Alertes réseaux', '🔌 Active « Message Content Intent » et « Presence Intent » dans le portail développeur, sous Bot, puis redémarre Haki'] },
+  fr: { title: 'La mairie est ouverte 🗳️', intro: 'Haki a sorti les chaises, une urne et un très gros micro.', items: ['🗳️ Sondages et suggestions : tout le monde a son mot à dire', '⭐ Les meilleurs messages ont leur mur des célébrités', '🔊 Ton propre salon vocal, qui disparaît avec le dernier invité', "✉️ Écris à l'équipe en privé, ou postule pour la rejoindre", "🎣 Les liens louches retournent à la mer"],
+    owner: ['🔌 Les liens et le texte des copies de tickets ont besoin de « Message Content Intent », dans le portail développeur, sous Bot'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🎬 Automatic TikTok alerts: create a TikTok app, the steps are under Social alerts', '🔌 Turn on Message Content Intent and Presence Intent in the Developer Portal, under Bot, then restart Haki'],
+  owner: ['🔌 Links, and the text in copies of tickets, need Message Content Intent, in the Developer Portal, under Bot'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

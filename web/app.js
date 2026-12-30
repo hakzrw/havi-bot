@@ -1,6 +1,7 @@
 import { accountPages } from '/account.js';
 import { charts as makeCharts } from '/charts.js';
 import { peoplePages } from '/people.js';
+import { clubPages } from '/club.js';
 import { doorPages } from '/door.js';
 import { suggestEmojis } from '/emojis.js';
 import { formatName, isJoined, placeOf, planNames, STYLES, UserError, usesEmoji, withNew } from '/names.js';
@@ -74,7 +75,7 @@ const $ = (id) => document.getElementById(id);
 const guild = () => state.guilds.find((g) => g.id === state.selected);
 // A visitor from the Haki team only gets what the server allowed. Haki checks this again for each action.
 const may = (action) => !guild()?.may || guild().may.includes(action);
-const LOCKED = { members: 'memberlist', moderation: 'moderate', automod: 'automod', guard: 'guard', announce: 'announce', schedule: 'schedule', logs: 'logs' };
+const LOCKED = { members: 'memberlist', moderation: 'moderate', automod: 'automod', guard: 'guard', announce: 'announce', schedule: 'schedule', logs: 'logs', polls: 'poll' };
 const isVoice = (type) => type === 'voice' || type === 'stage';
 const when = (ms) => new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms);
 
@@ -90,6 +91,8 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 const ICONS = {
+  polls: 'M4 5h10v4H4zM4 11h16v4H4zM4 17h6v3H4z', ideas: 'M9 17a6 6 0 116 0v2H9zM10 21.500h4', stars: 'M12 4l2.500 5 5.500.800-4 3.900 1 5.500-5-2.700-5 2.700 1-5.500-4-3.900 5.500-.800z', rooms: 'M12 4a3 3 0 013 3v4a3 3 0 01-6 0V7a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v3M9 20h6',
+  forms: 'M6 4h12v17H6zM9 2.500h6v3H9zM9 11l1.500 1.500L13 10M9 16h6',
   logs: 'M5 3h14v18H5zM9 8h.010M12 8h4M9 12h.010M12 12h4M9 16h.010M12 16h4',
   members: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0M18 4.500a3 3 0 010 5.500', again: 'M20 11a8 8 0 00-14.500-3.500L3 10M3 4v6h6M4 13a8 8 0 0014.500 3.500L21 14M21 20v-6h-6', phone: 'M6 3h3l2 5-2.500 1.500a11 11 0 006 6L16 13l5 2v3a3 3 0 01-3 3A15 15 0 013 6a3 3 0 013-3z', video: 'M3 7h12v10H3zM15 11l6-3v8l-6-3z', novideo: 'M3 7h12v10H3zM15 11l6-3v8l-6-3zM3 3l18 18', hang: 'M3 14c5-5 13-5 18 0l-2.500 3-4-1.500v-3a12 12 0 00-5 0v3l-4 1.500z', mic: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4', muted: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4M4 4l16 16', screen: 'M3 5h18v11H3zM8 20h8M12 13V8M9.500 10.500L12 8l2.500 2.500', shrink: 'M6 17h12', grow: 'M5 5h14v14H5z', bin: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5',
   escalate: 'M12 20V5M6 11l6-6 6 6', image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9v.010', sound: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0zM19 16a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0z', file: 'M7 3h7l4 4v14H7zM14 3v4h4', note: 'M5 4h14v11l-5 5H5zM14 20v-5h5M9 9h6', send: 'M4 12l16-8-5 16-3-7z',
@@ -874,6 +877,7 @@ for (const v of HELP) views[v] = help[v];
 const niche = () => guild().door.niche;
 const shield = shieldPages({ h, t, button, field, select, heading, state: () => state, run, call, toast, openForm, render: () => render(), guild });
 views.logs = shield.logs;
+Object.assign(views, clubPages({ h, t, button, field, select, heading, call, run, openForm, guild, state: () => state, when }));
 const people = peoplePages({ h, t, button, field, select, heading, call, toast, openForm, guild, state: () => state, lang: () => lang, when, may, moderate: moderateDialog, redraw: () => { if (view === 'members' && !$('dialog').open) render(); }, groupName, styleSample, count });
 views.members = (g) => people.members(g);
 Object.assign(views, doorPages({ h, t, button, field, select, heading, call, run, toast, openForm, guild, state: () => state, lang: () => lang, niche, markdown }));
@@ -934,11 +938,11 @@ function render() {
   if (portal) $('nav').replaceChildren(link('dev', t('portal_overview')), link('tickets', t('s_tickets'), state.help?.unread), link('chat', t('chat'), state.team?.unread ?? 0), ...[state.team?.servers && link('servers', t('s_servers'), help.data()?.reviews?.filter((x) => x.status === 'open' && !x.mine && state.team.lead).length ?? 0), state.team?.status && link('errors', t('portal_errors')), state.team?.boss && link('devs', t('devs')), state.team?.boss && link('updates', t('up_title')), link('me', t('me'))].filter(Boolean),
     ...(state.guilds.some((x) => x.mine) ? [h('h2', {}, t('portal_mine')), ...state.guilds.filter((x) => x.mine).map((x) => h('button', { type: 'button', onclick: () => choose(x.id) }, icon('home'), x.name))] : []));
   else $('nav').replaceChildren(...(g ? tidy([link('home', t('home')), ...helpLinks,
-    h('h2', {}, t('g_channels')), link('channels', t('allChannels')), link('temp', t('temp')),
+    h('h2', {}, t('g_channels')), link('channels', t('allChannels')), link('temp', t('temp')), link('rooms', t('rooms')),
     h('h2', {}, t('g_build')), link('setups', t('setups')), link('roles', t('roles')), link('members', t('members_t')),
     h('h2', {}, t('g_door')), link('verify', t('verify')), link('rules', t('rules')), link('welcome', t('welcome')),
-    h('h2', {}, t('g_life')), link('desk', t('desk')), link('menus', t('menus')), link('birthdays', t('birthdays')), link('giveaways', t('giveaways')), link('levels', t('levels')), link('coins', t('coins')), link('invites', t('invites')),
-    h('h2', {}, t('g_talk')), link('announce', t('announce')), link('schedule', t('schedule')), link('social', t('social')),
+    h('h2', {}, t('g_life')), link('desk', t('desk')), link('forms', t('forms')), link('ideas', t('ideas')), link('stars', t('stars')), link('menus', t('menus')), link('birthdays', t('birthdays')), link('giveaways', t('giveaways')), link('levels', t('levels')), link('coins', t('coins')), link('invites', t('invites')),
+    h('h2', {}, t('g_talk')), link('announce', t('announce')), link('schedule', t('schedule')), link('polls', t('polls')), link('social', t('social')),
     h('h2', {}, t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('logs', t('logs')), link('backups', t('backups')), link('settings', t('settings'))]) : helpLinks));
   $('foot').replaceChildren(h('span', { className: 'live' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); help.callText(); tellLang(); }));
   $('where').textContent = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format();

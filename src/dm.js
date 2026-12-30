@@ -10,6 +10,7 @@ import { findMembers, getAutomod } from './moderation.js';
 import { suggestEmojis } from './emojis.js';
 import { parseName, UserError, usesEmoji } from './names.js';
 import { readTiktok, videoLink } from './tiktok.js';
+import { takeMail } from './modmail.js';
 import { GREETING, newsMessage } from './whats-new.js';
 
 const CONFIRM = new Set(['delete', 'moderate', 'clear', 'announce', 'tiktok']);
@@ -270,7 +271,7 @@ async function answer(message, client, ctx) {
   }
   // A dev may not have a server of their own.
   if (!guild && dashboard && ctx.online && ctx.publicUrl && (ctx.support?.onTeam(message.author.id) || ctx.support?.hasTickets(message.author.id))) { await sendLink(message, ctx, t); return; }
-  if (!guild) return;
+  if (!guild) { await takeMail(message, client, ctx); return; }
   const ai = ctx.assistant.ready && ctx.managers.isOperator(message.author.id); // the AI key is the operator's
   const { channel, author } = message;
   const say = async (text) => { for (let at = 0; at < text.length; at += 1990) await channel.send({ content: text.slice(at, at + 1990), allowedMentions: { parse: [] } }); };

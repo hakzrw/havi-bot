@@ -1,6 +1,8 @@
 // Scam pictures (hijacked accounts posting a fake MrBeast casino) and invites to adult servers in a status.
 import { ActionRowBuilder, ActivityType, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags, PermissionFlagsBits as P } from 'discord.js';
-import { inGuild, inInteraction } from './lang.js';
+import { explain } from './handlers.js';
+import { inGuild, inInteraction, localeOf } from './lang.js';
+import { calmDown, loadList } from './links.js';
 import { moderate } from './moderation.js';
 import { logRoom } from './logs.js';
 import { UserError } from './names.js';
@@ -10,23 +12,28 @@ const HOLD = 24 * 60;
 const KEEP = 300; // fingerprints per server
 export function readShield(settings, guild) {
   const s = settings.data[guild.id]?.shield ?? {};
-  return { scam: s.scam === true, hold: s.hold !== false, status: s.status === true };
+  return { scam: s.scam === true, hold: s.hold !== false, status: s.status === true, links: s.links === true, allowed: s.allowed ?? [] };
 }
 const saved = (settings, guild) => settings.data[guild.id]?.shield ?? {};
 const save = (settings, guild, change) => { settings.data[guild.id] = { ...settings.data[guild.id], shield: { ...saved(settings, guild), ...change } }; settings.save(); };
 
 export async function setShield(guild, body, ctx) {
-  const change = {}; for (const k of ['scam', 'hold', 'status']) if (typeof body[k] === 'boolean') change[k] = body[k];
-  if (!Object.keys(change).length) throw new UserError('Unknown option.');
-  if (change.scam && !ctx.seesMessages) throw new UserError('Haki can\'t read messages yet, so this can\'t be turned on.', 'need_messages');
+  const change = {}; for (const k of ['scam', 'hold', 'status', 'links']) if (typeof body[k] === 'boolean') change[k] = body[k];
+  if (Array.isArray(body.allowed)) {
+    change.allowed = [...new Set(body.allowed.map((x) => String(x).trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[/?#].*$/, '')).filter(Boolean))];
+    if (change.allowed.length > 200 || change.allowed.some((x) => !/^[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+$/u.test(x) || x.length > 253)) throw new UserError('Write one website per line, such as example.com.', 'bad_sites');
+  }
+  if ((change.scam || change.links) && !ctx.seesMessages) throw new UserError('Haki can\'t read messages yet, so this can\'t be turned on.', 'need_messages');
   if (change.status && !ctx.seesStatuses) throw new UserError('Haki can\'t see statuses yet, so this can\'t be turned on.', 'need_statuses');
-  if (change.scam || change.status) await logRoom(guild, ctx);
+  if (!Object.keys(change).length) throw new UserError('Unknown option.');
+  if (change.links) loadList(ctx.dataDir).catch(() => {});
+  if (change.scam || change.status || change.links) await logRoom(guild, ctx);
   save(ctx.settings, guild, change);
   if (change.status) lookNow(guild, ctx);
 }
 
 const me = (guild) => ({ id: guild.client.user.id, name: guild.client.user.username });
-const trusted = (member) => member.id === member.guild.ownerId || member.permissions.has(P.ManageMessages) || member.permissions.has(P.BanMembers);
+export const trusted = (member) => member.id === member.guild.ownerId || member.permissions.has(P.ManageMessages) || member.permissions.has(P.BanMembers);
 const bannable = (guild) => guild.members.me.permissions.has(P.BanMembers);
 
 // What each person posted in the last minutes, to see one picture in many channels and to delete all of it.
@@ -83,27 +90,29 @@ export async function onPicture(message, ctx, look = pictures, now = Date.now())
   await ask(guild, member, found, count, ctx); return 'unsure';
 }
 
-async function ask(guild, member, { hash, data }, count, ctx) {
+const ask = (guild, member, { hash, data }, count, ctx) => askMods(guild, member, { kind: 'p', hash, data, count }, ctx);
+// A case for the moderators: a picture (p), a link (l), or the same thing everywhere (h).
+export async function askMods(guild, member, { kind, hash, data, host, text, count }, ctx) {
   const t = inGuild(guild); const { hold } = readShield(ctx.settings, guild);
-  const held = hold && member.moderatable ? await member.timeout(HOLD * 60_000, t`Possible scam picture, waiting for a moderator`).then(() => true, () => false) : false;
-  const embed = new EmbedBuilder().setColor(0xffb454).setTitle(t`🕵️ Is this a scam picture?`)
-    .setDescription([t`<@${member.id}> (${member.user.username}) posted it. I deleted ${count} message(s).`, held ? t`They can't write for 24 hours, or until you decide.` : null, t`Someone who can ban members decides.`].filter(Boolean).join('\n'))
-    .setFooter({ text: hash });
-  const row = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`shd:ban:${member.id}`).setLabel(t`Ban`).setEmoji('🔨').setStyle(ButtonStyle.Danger), new ButtonBuilder().setCustomId(`shd:ok:${member.id}`).setLabel(t`Not a scam`).setEmoji('✅').setStyle(ButtonStyle.Secondary));
+  const held = hold && member.moderatable ? await member.timeout(HOLD * 60_000, kind === 'p' ? t`Possible scam picture, waiting for a moderator` : t`Possible hacked account, waiting for a moderator`).then(() => true, () => false) : false;
+  const embed = new EmbedBuilder().setColor(0xffb454).setTitle(kind === 'p' ? t`🕵️ Is this a scam picture?` : kind === 'l' ? t`🔗 Is this a scam link?` : t`👥 Is this account hacked?`)
+    .setDescription([t`<@${member.id}> (${member.user.username}) posted it. I deleted ${count} message(s).`, kind === 'h' ? t`The same message appeared in many channels within a minute.` : null, text ? `> ${String(text).slice(0, 600).replace(/https?:\/\//gi, '').replaceAll('.', '[.]').replaceAll('\n', '\n> ')}` : null, held ? t`They can't write for 24 hours, or until you decide.` : null, t`Someone who can ban members decides.`].filter(Boolean).join('\n'))
+    .setFooter(hash || host ? { text: hash ?? host } : null);
+  const row = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`shd:ban:${member.id}:${kind}`).setLabel(t`Ban`).setEmoji('🔨').setStyle(ButtonStyle.Danger), new ButtonBuilder().setCustomId(`shd:ok:${member.id}:${kind}`).setLabel(kind === 'h' ? t`All good` : t`Not a scam`).setEmoji('✅').setStyle(ButtonStyle.Secondary));
   const channel = guild.channels.cache.get(ctx.settings.data[guild.id]?.logChannelId) ?? await logRoom(guild, ctx);
-  await channel.send({ embeds: [embed], components: [row], files: [{ attachment: data, name: 'SPOILER_picture.png' }], allowedMentions: { parse: [] } });
+  await channel.send({ embeds: [embed], components: [row], files: data ? [{ attachment: data, name: 'SPOILER_picture.png' }] : [], allowedMentions: { parse: [] } });
 }
 
 const keep = (list = [], hash) => [...list.filter((x) => x !== hash), hash].slice(-KEEP);
 export async function handleShield(i, ctx) {
-  const [, choice, userId] = i.customId.split(':'); const { guild } = i; const t = inInteraction(i); const say = inGuild(guild);
+  const [, choice, userId, kind = 'p'] = i.customId.split(':'); const { guild } = i; const t = inInteraction(i); const say = inGuild(guild);
   if (!i.memberPermissions.has(P.BanMembers)) return i.reply({ content: t`Only someone who can ban members decides this.`, flags: MessageFlags.Ephemeral });
   await i.deferUpdate();
   const hash = i.message.embeds[0]?.footer?.text; const mine = saved(ctx.settings, guild); const valid = /^[0-9a-f]{128}$/.test(hash ?? '');
   const by = { id: i.user.id, name: i.user.username, member: i.member }; let end;
   try {
     if (choice === 'ban') {
-      await moderate(guild, { action: 'ban', userId, reason: say`Posted a scam picture.`, deleteHours: 24 }, by, ctx);
+      await moderate(guild, { action: 'ban', userId, reason: kind === 'p' ? say`Posted a scam picture.` : kind === 'l' ? say`Posted a scam link.` : say`Hacked account that posted the same thing everywhere.`, deleteHours: 24 }, by, ctx);
       if (valid) save(ctx.settings, guild, { bad: keep(mine.bad, hash), good: (mine.good ?? []).filter((x) => x !== hash) });
       // What the person who runs Haki confirms counts everywhere.
       if (valid && ctx.managers?.operatorId() === i.user.id) { ctx.settings.data._badPictures = keep(ctx.settings.data._badPictures, hash); ctx.settings.save(); }
@@ -112,12 +121,13 @@ export async function handleShield(i, ctx) {
       const member = await guild.members.fetch(userId).catch(() => null);
       if (member?.communicationDisabledUntilTimestamp > Date.now()) await member.timeout(null, say`Not a scam, says ${by.name}`);
       if (valid) save(ctx.settings, guild, { good: keep(mine.good, hash), bad: (mine.bad ?? []).filter((x) => x !== hash) });
-      working.delete(`${guild.id}:${userId}`); recent.delete(`${guild.id}:${userId}`);
+      if (kind === 'l' && hash) { const now = readShield(ctx.settings, guild).allowed; save(ctx.settings, guild, { allowed: [...new Set([...now, hash])].slice(-200) }); }
+      calmDown(guild, userId); working.delete(`${guild.id}:${userId}`); recent.delete(`${guild.id}:${userId}`);
       end = say`✅ Not a scam, says ${by.name}. They can write again.`;
     }
   } catch (e) {
     if (!(e instanceof UserError)) throw e;
-    return i.followUp({ content: e.message, flags: MessageFlags.Ephemeral });
+    return i.followUp({ content: explain(e, localeOf(i)), flags: MessageFlags.Ephemeral });
   }
   return i.editReply({ embeds: [EmbedBuilder.from(i.message.embeds[0]).setColor(choice === 'ban' ? 0xff6b78 : 0x5ec28a).addFields({ name: '\u200b', value: end })], components: [] });
 }

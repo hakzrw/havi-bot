@@ -14,6 +14,11 @@ import { addBirthday, deleteGiveaway, deleteInvite, deleteScheduled, endGiveaway
 import { giveCoins, resetLevels, setCoins, setLevels } from './levels.js';
 import { adopt, look } from './adopt.js';
 import { holdGroups, keepSorted, listMembers, renameRole, setMemberRoles, sortRoles } from './people.js';
+import { setTranscripts } from './transcript.js';
+import { setMail } from './modmail.js';
+import { deleteForm, saveForm } from './forms.js';
+import { endPoll, forgetPoll, setIdeas, setStars, startPoll } from './club.js';
+import { setRooms } from './rooms.js';
 import { setCensor } from './censor.js';
 import { setShield } from './shield.js';
 import { setLogs } from './logs.js';
@@ -157,6 +162,16 @@ export const actions = {
     if (body.channelId && findChannel(guild, body.channelId).type !== ChannelType.GuildText) throw new UserError('Pick a text channel.');
     await setLogChannel(guild, body.channelId, ctx);
   },
+  transcripts: (guild, body, ctx) => setTranscripts(guild, body, ctx),
+  mail: (guild, body, ctx) => setMail(guild, body, ctx),
+  formsave: (guild, body, ctx) => saveForm(guild, body, ctx),
+  formdelete: (guild, body, ctx) => deleteForm(guild, body, ctx),
+  poll: (guild, body, ctx) => startPoll(guild, body, ctx),
+  pollend: (guild, body, ctx) => endPoll(guild, body, ctx),
+  pollforget: (guild, body, ctx) => forgetPoll(guild, body, ctx),
+  ideas: (guild, body, ctx) => setIdeas(guild, body, ctx),
+  stars: (guild, body, ctx) => setStars(guild, body, ctx),
+  rooms: (guild, body, ctx) => setRooms(guild, body, ctx),
   censor: (guild, body, ctx) => setCensor(guild, body, ctx),
   shield: (guild, body, ctx) => setShield(guild, body, ctx),
   logs: (guild, body, ctx) => setLogs(guild, body, ctx),

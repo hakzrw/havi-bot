@@ -16,14 +16,14 @@ export function levelOf(xp) { let level = 0; let rest = xp; while (rest >= point
 
 export const readLevels = (settings, guild) => {
   const saved = settings.data[guild.id]?.levels ?? {};
-  return { on: false, where: 'here', channelId: null, rewards: [], ...saved, text: saved.text || inGuild(guild)`🎉 ${'{user}'} is now level ${'{level}'}!` };
+  return { on: false, voice: false, where: 'here', channelId: null, rewards: [], ...saved, text: saved.text || inGuild(guild)`🎉 ${'{user}'} is now level ${'{level}'}!` };
 };
 export async function setLevels(guild, body, { settings, by }) {
   if (!['here', 'channel', 'none'].includes(body.where)) throw new UserError('Unknown choice.');
   const channel = body.where === 'channel' ? postable(guild, body.channelId) : null;
   if (!Array.isArray(body.rewards) || body.rewards.length > 20) throw new UserError('Pick 1 to 20 roles.', 'menu_roles');
   const rewards = body.rewards.map(({ level, roleId }) => { if (!Number.isInteger(level) || level < 1 || level > 500) throw new UserError('Pick a level from 1 to 500.', 'bad_amount'); return { level, roleId: harmless(guild, roleId, by) }; }).sort((a, b) => a.level - b.level);
-  set(settings, guild, { levels: { on: body.on === true, where: body.where, channelId: channel?.id ?? null, text: clean(body.text, 500), rewards } });
+  set(settings, guild, { levels: { on: body.on === true, voice: body.voice === true, where: body.where, channelId: channel?.id ?? null, text: clean(body.text, 500), rewards } });
 }
 function harmless(guild, id, by) {
   const role = checkRole(guild, id, by);
@@ -38,7 +38,7 @@ export async function setCoins(guild, body, { settings, by }) {
   const shop = body.shop.map(({ roleId, price }) => { if (!Number.isInteger(price) || price < 1 || price > 10_000_000) throw new UserError('That price is not allowed.', 'bad_amount'); return { roleId: harmless(guild, roleId, by), price }; });
   set(settings, guild, { coins: { on: body.on === true, name: clean(body.name, 30) || inGuild(guild)`coins`, emoji: clean(body.emoji, 40) || '💰', daily: body.daily, shop } });
 }
-const purse = (life, userId, name) => { life.people ??= {}; const p = life.people[userId] ??= { xp: 0, coins: 0, said: 0 }; if (name) p.name = name; return p; };
+export const purse = (life, userId, name) => { life.people ??= {}; const p = life.people[userId] ??= { xp: 0, coins: 0, said: 0 }; if (name) p.name = name; return p; };
 
 // The numbers of today. One line for each day, for a month.
 const dayOf = (at = Date.now()) => new Date(at).toISOString().slice(0, 10);
@@ -55,18 +55,25 @@ export async function countMessage(message, ctx, now = Date.now()) {
   const levels = readLevels(ctx.settings, guild); const coins = readCoins(ctx.settings, guild); if (!levels.on && !coins.on) return;
   const key = `${guild.id}:${author.id}`; if (last.get(key) > now - MINUTE) return;
   if (last.size > 50_000) last.clear(); last.set(key, now);
-  const life = lifeOf(ctx, guild); const p = purse(life, author.id, message.member?.displayName ?? author.username);
-  if (coins.on) p.coins += 1;
-  if (!levels.on) { ctx.life.soon?.(); return; }
-  const before = levelOf(p.xp).level; p.xp += 15 + Math.floor(Math.random() * 11); const { level } = levelOf(p.xp); ctx.life.soon?.();
+  const life = lifeOf(ctx, guild);
+  if (coins.on) { purse(life, author.id, message.member?.displayName ?? author.username).coins += 1; ctx.life.soon?.(); }
+  if (levels.on) await award(guild, message.member ?? { id: author.id, displayName: author.username }, 15 + Math.floor(Math.random() * 11), channel, ctx);
+}
+// Adds points, and tells everyone about a new level.
+export async function award(guild, member, points, channel, ctx) {
+  const levels = readLevels(ctx.settings, guild); const p = purse(lifeOf(ctx, guild), member.id, member.displayName);
+  const before = levelOf(p.xp).level; p.xp += points; const { level } = levelOf(p.xp); ctx.life.soon?.();
   if (level === before) return;
-  for (const r of levels.rewards.filter((x) => x.level <= level)) {
-    const role = guild.roles.cache.get(r.roleId);
-    if (role && !(role.permissions.bitfield & DANGER) && message.member && !message.member.roles.cache.has(role.id)) await message.member.roles.add(role, inGuild(guild)`Reached level ${r.level}`).catch((e) => console.error('Could not give a level role:', e.message));
-  }
+  await reward(guild, member, level, levels);
   if (levels.where === 'none') return;
   const target = levels.where === 'channel' ? guild.channels.cache.get(levels.channelId) : channel;
-  await target?.send?.({ content: levels.text.replaceAll('{user}', `<@${author.id}>`).replaceAll('{name}', p.name).replaceAll('{level}', String(level)).slice(0, 2000), allowedMentions: { users: [author.id] } }).catch((e) => console.error('Could not post a level:', e.message));
+  await target?.send?.({ content: levels.text.replaceAll('{user}', `<@${member.id}>`).replaceAll('{name}', p.name).replaceAll('{level}', String(level)).slice(0, 2000), allowedMentions: { users: [member.id] } }).catch((e) => console.error('Could not post a level:', e.message));
+}
+export async function reward(guild, member, level, levels) {
+  for (const r of levels.rewards.filter((x) => x.level <= level)) {
+    const role = guild.roles.cache.get(r.roleId);
+    if (role && !(role.permissions.bitfield & DANGER) && member.roles && !member.roles.cache.has(role.id)) await member.roles.add(role, inGuild(guild)`Reached level ${r.level}`).catch((e) => console.error('Could not give a level role:', e.message));
+  }
 }
 
 export async function resetLevels(guild, { what }, ctx) {

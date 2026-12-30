@@ -10,10 +10,14 @@ export function shieldPages({ h, t, button, field, select, heading, state, run, 
     openForm(t('sh_words'), [h('p', { className: 'soft' }, t('sh_ownHelp')), field(t('sh_own'), own), field(t('sh_free'), free), h('p', { className: 'soft' }, t('sh_freeHelp')), f.on ? null : h('label', { className: 'check' }, on, t('sh_wordsOn'))].filter(Boolean), t('save'),
       async () => { await call('censor', { on: f.on || on.checked, words: list(own), allowed: list(free) }); render(); });
   }
+  function sites(allowed) {
+    const area = h('textarea', { id: 'f-sites', rows: 7, value: allowed.join('\n') });
+    openForm(t('sh_sites'), [h('p', { className: 'soft' }, t('sh_sitesHelp')), field(t('sh_sites'), area)], t('save'), () => call('shield', { allowed: list(area) }));
+  }
   const logRoom = (g) => g.channels.find((c) => c.id === g.logChannelId)?.fullName;
   return {
     cards(g, safety) {
-      const f = safety?.automod?.features.censor; const { scam, hold, status } = g.shield; const room = logRoom(g);
+      const f = safety?.automod?.features.censor; const { scam, hold, status, links, allowed } = g.shield; const room = logRoom(g);
       const flip = (action, body) => (e) => run(e.currentTarget, action, body);
       return [
         h('section', { className: 'card' }, h('h2', {}, t('sh_words')), h('p', { className: 'soft' }, t('sh_wordsText')),
@@ -23,7 +27,9 @@ export function shieldPages({ h, t, button, field, select, heading, state, run, 
         h('section', { className: 'card' }, h('h2', {}, t('sh_scams')), !state().reads && need('reads'),
           h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, t('sh_scam')), tag(scam, state().reads), h('p', { className: 'soft' }, t('sh_scamText'))),
             h('div', { className: 'acts' }, button(t(scam ? 'turnOff' : 'turnOn'), flip('shield', { scam: !scam }), scam ? '' : 'main'))),
-          scam && h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, t('sh_hold')), tag(hold), h('p', { className: 'soft' }, t('sh_holdText'))),
+          h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, t('sh_links')), tag(links, state().reads), h('p', { className: 'soft' }, t('sh_linksText'))),
+            h('div', { className: 'acts' }, button(t('sh_sites'), () => sites(allowed)), button(t(links ? 'turnOff' : 'turnOn'), flip('shield', { links: !links }), links ? '' : 'main'))),
+          (scam || links) && h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, t('sh_hold')), tag(hold), h('p', { className: 'soft' }, t('sh_holdText'))),
             h('div', { className: 'acts' }, button(t(hold ? 'turnOff' : 'turnOn'), flip('shield', { hold: !hold }))))),
         h('section', { className: 'card' }, h('h2', {}, t('sh_adult')), !state().statuses && need('statuses'),
           h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, t('sh_status')), tag(status, state().statuses), h('p', { className: 'soft' }, t('sh_statusText'))),

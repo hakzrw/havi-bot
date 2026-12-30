@@ -22,6 +22,8 @@ export function lifePages({ h, t, button, field, select, heading, call, run, toa
   const sure = (title, text, action, body) => () => openForm(t(title), [h('p', { className: 'result' }, h('b', {}, text))], t('del'), () => call(action, body), true);
   const status = (on, text, edit) => h('section', { className: 'card' }, h('div', { className: 'row' }, h('div', { className: 'what' }, tag(on), h('p', { className: 'soft' }, text)), h('div', { className: 'acts' }, button(t(on ? 'edit' : 'turnOn'), edit, on ? '' : 'main'))));
 
+  const titled = (title, on, text, edit) => h('section', { className: 'card' }, h('h2', {}, t(title)), h('div', { className: 'row' }, h('div', { className: 'what' }, tag(on), h('p', { className: 'soft' }, text)), h('div', { className: 'acts' }, button(t(on ? 'edit' : 'turnOn'), edit, on ? '' : 'main'))));
+
   // Tickets
   function deskDialog() {
     const { desk, groups } = guild(); const on = check('f-on', t('desk_on'), true); const where = room('f-channel', desk.channelId, /help|support|question|aide|assistance|ticket/i);
@@ -29,6 +31,25 @@ export function lifePages({ h, t, button, field, select, heading, call, run, toa
     const text = h('textarea', { id: 'f-text', rows: 3, maxLength: 1500, value: desk.text });
     openForm(t('desk'), [desk.on ? on.el : null, field(t('desk_where'), where), field(t('message'), text), h('fieldset', {}, h('legend', { className: 'label' }, t('desk_team')), team.el, h('p', { className: 'soft' }, t('adminsAlways')))].filter(Boolean), t('save'),
       () => call('desk', { on: on.box.checked, channelId: where.value, text: text.value, roleIds: team.values() }));
+  }
+  // Rooms only the team sees. The server checks this again.
+  const hidden = () => rooms().filter((c) => c.type === 'text' && c.access?.mode === 'private');
+  const secret = (id, saved, fresh) => select(id, [...(fresh ? [['', t('lg_new')]] : []), ...hidden().map((c) => [c.id, c.fullName])], hidden().some((c) => c.id === saved) ? saved : fresh ? '' : hidden().find((c) => /staff|mod|team|équipe|log|journal/i.test(c.name))?.id ?? hidden()[0]?.id);
+  function copiesDialog() {
+    const { transcripts: x } = guild(); const on = check('f-on', t('tr_on'), true); const where = secret('f-channel', x.channelId, true); const mail = check('f-dm', t('tr_member'), x.toMember);
+    openForm(t('tr_title'), [x.on ? on.el : null, field(t('tr_where'), where), mail.el].filter(Boolean), t('save'), () => call('transcripts', { on: on.box.checked, channelId: where.value, toMember: mail.box.checked }));
+  }
+  function mailDialog() {
+    const { mail, groups } = guild(); const on = check('f-on', t('ml_on'), true); const team = picked(guild().roles.filter((r) => !r.everyone && !r.permissions.includes('Administrator')), mail.on || mail.roleIds.length ? mail.roleIds : [...groups.staff ?? [], ...groups.moderator ?? []]);
+    openForm(t('ml_title'), [mail.on ? on.el : null, h('fieldset', {}, h('legend', { className: 'label' }, t('desk_team')), team.el, h('p', { className: 'soft' }, t('adminsAlways')))].filter(Boolean), t('save'), () => call('mail', { on: on.box.checked, roleIds: team.values() }));
+  }
+  function formDialog(form) {
+    const title = h('input', { id: 'f-title', maxLength: 100, required: true, value: form?.title ?? '', placeholder: t('fo_titleHint') }); const text = h('input', { id: 'f-text', maxLength: 1500, value: form?.text ?? '' });
+    const questions = h('textarea', { id: 'f-questions', rows: 5, required: true, value: (form?.questions ?? t('fo_start').split('|')).join('\n') }); const where = room('f-channel', form?.channelId, /apply|recrut|candidat|info|start/i); const review = secret('f-review', form?.reviewId);
+    const give = select('f-role', [['', t('none')], ...guild().roles.filter((r) => !r.everyone && r.can && !r.permissions.includes('Administrator')).map((r) => [r.id, r.name])], form?.roleId ?? ''); const open = check('f-open', t('fo_open'), form?.open ?? true);
+    if (!hidden().length) { openForm(t('fo_new'), [h('p', { className: 'notice' }, t('fo_noRoom'))], t('two_done'), async () => {}, false, () => ''); return; }
+    openForm(t(form ? 'fo_edit' : 'fo_new'), [field(t('menu_title'), title), field(t('menu_text'), text), field(t('fo_questions'), questions), h('p', { className: 'soft' }, t('fo_max')), h('div', { className: 'two' }, field(t('fo_where'), where), field(t('fo_review'), review)), field(t('fo_role'), give), form ? open.el : null].filter(Boolean), t(form ? 'save' : 'post'),
+      () => call('formsave', { id: form?.id, title: title.value, text: text.value, questions: questions.value.split('\n').map((x) => x.trim()).filter(Boolean), channelId: where.value, reviewId: review.value, roleId: give.value, open: open.box.checked }));
   }
   function menuDialog(menu) {
     const title = h('input', { id: 'f-title', maxLength: 200, required: true, value: menu?.title ?? '', placeholder: t('menu_titleHint') }); const text = h('input', { id: 'f-text', maxLength: 1500, value: menu?.text ?? '' });
@@ -95,7 +116,12 @@ export function lifePages({ h, t, button, field, select, heading, call, run, toa
     desk(g) {
       const open = g.desk.list.filter((x) => x.open); const closed = g.desk.list.filter((x) => !x.open);
       const row = (x) => line(x.name, [h('span', { className: x.open ? 'tag good' : 'tag' }, t(x.open ? 'desk_open' : 'desk_closed')), x.taken && h('span', { className: 'tag time' }, `🙋 ${x.taken}`)].filter(Boolean), [x.who, x.subject].filter(Boolean).join(' · '), h('a', { className: 'btn', href: `https://discord.com/channels/${g.id}/${x.channelId}`, target: '_blank', rel: 'noreferrer' }, t('inDiscord')));
-      return page('desk', 'desk_help', null, g.desk.broken ? h('div', { className: 'notice bad' }, t('desk_broken')) : null, status(g.desk.on, g.desk.on ? t('desk_now').replace('{c}', nameOf(g.desk.channelId)) : t('desk_off'), deskDialog), list([...open, ...closed].map(row), 'desk_none'));
+      return page('desk', 'desk_help', null, g.desk.broken ? h('div', { className: 'notice bad' }, t('desk_broken')) : null, status(g.desk.on, g.desk.on ? t('desk_now').replace('{c}', nameOf(g.desk.channelId)) : t('desk_off'), deskDialog), list([...open, ...closed].map(row), 'desk_none'),
+        titled('tr_title', g.transcripts.on, !g.transcripts.on ? t('tr_off') : g.transcripts.broken ? t('desk_broken') : t('tr_now').replace('{c}', nameOf(g.transcripts.channelId)), copiesDialog), !state().reads && g.transcripts.on ? h('div', { className: 'notice' }, t('tr_reads')) : null,
+        titled('ml_title', g.mail.on, g.mail.on ? t('ml_now') : t('ml_off'), mailDialog), g.mail.list.length ? list(g.mail.list.map((x) => line(x.name, [h('span', { className: x.open ? 'tag good' : 'tag' }, t(x.open ? 'desk_open' : 'desk_closed'))], x.who, h('a', { className: 'btn', href: `https://discord.com/channels/${g.id}/${x.channelId}`, target: '_blank', rel: 'noreferrer' }, t('inDiscord')))), 'desk_none') : null);
+    },
+    forms(g) {
+      return page('forms', 'fo_help', button(t('fo_new'), () => formDialog(), 'main'), list(g.forms.map((f) => line(f.title, [h('span', { className: f.open && !f.broken ? 'tag good' : 'tag' }, t(f.open ? 'desk_open' : 'desk_closed'))], f.broken ? t('fo_broken') : `${nameOf(f.channelId)} → ${nameOf(f.reviewId)}`, button(t('edit'), () => formDialog(f)), button(t('del'), sure('fo_delete', f.title, 'formdelete', { id: f.id }), 'danger'))), 'fo_none'));
     },
     menus(g) {
       return page('menus', 'menus_help', button(t('menu_new'), () => menuDialog(), 'main'), list(g.menus.map((m) => line(m.title, m.roles.map((r) => h('span', { className: 'tag' }, `${r.emoji ? `${r.emoji} ` : ''}${g.roles.find((x) => x.id === r.id)?.name ?? '?'}`)), nameOf(m.channelId), button(t('edit'), () => menuDialog(m)), button(t('del'), sure('menu_delete', m.title, 'menudelete', { id: m.id }), 'danger'))), 'menus_none'));

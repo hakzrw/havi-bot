@@ -30,6 +30,8 @@ const built = [
   // Everyone may use this one.
   new SlashCommandBuilder().setName('new').setDescription("See what Haki can do and what's new").setContexts(InteractionContextType.Guild),
   open('ticket', 'Open a private ticket for the team of this server'),
+  open('modmail', 'Write a private message to the team of this server'),
+  open('suggest', 'Suggest an idea to this server').addStringOption((o) => o.setName('idea').setDescription('Your idea').setMaxLength(1500).setRequired(true)),
   open('birthday', 'Birthdays on this server')
     .addSubcommand((s) => s.setName('set').setDescription('Save your birthday, without the year')
       .addIntegerOption((o) => o.setName('day').setDescription('The day, from 1 to 31').setMinValue(1).setMaxValue(31).setRequired(true))
@@ -96,11 +98,18 @@ const built = [
   base('clear', 'Delete recent messages in this channel', P.ManageMessages)
     .addIntegerOption((o) => o.setName('amount').setDescription('How many, up to 100').setMinValue(1).setMaxValue(100).setRequired(true))
     .addUserOption((o) => o.setName('member').setDescription('Only from this person')),
+  base('poll', 'Start a poll in this channel', P.ManageMessages)
+    .addStringOption((o) => o.setName('question').setDescription('What do you want to ask?').setMaxLength(300).setRequired(true))
+    .addStringOption((o) => o.setName('answers').setDescription('2 to 10 answers, with ; between them').setMaxLength(800).setRequired(true))
+    .addIntegerOption((o) => o.setName('hours').setDescription('How many hours it lasts. 24 if you leave this out').setMinValue(1).setMaxValue(768))
+    .addBooleanOption((o) => o.setName('several').setDescription('People may pick more than one answer')),
   base('cases', 'See the moderation history of a member', P.ModerateMembers).addUserOption(userOpt),
 ];
 
 // Discord shows these to people who use it in French. The commands keep one name, so everyone can explain them to each other.
 export const FRENCH = {
+  'Write a private message to the team of this server': 'Écrire un message privé à l\'équipe de ce serveur', 'Suggest an idea to this server': 'Proposer une idée à ce serveur', 'Your idea': 'Ton idée', 'Start a poll in this channel': 'Lancer un sondage dans ce salon',
+  'What do you want to ask?': 'Que veux-tu demander ?', '2 to 10 answers, with ; between them': '2 à 10 réponses, séparées par ;', 'How many hours it lasts. 24 if you leave this out': 'Combien d\'heures il dure. 24 si tu ne choisis rien', 'People may pick more than one answer': 'On peut choisir plusieurs réponses',
   'See your level': 'Voir ton niveau', 'See the most active members': 'Voir les membres les plus actifs', 'Get your coins of the day': 'Recevoir tes pièces du jour', 'See how many coins you have': 'Voir combien de pièces tu as', 'Buy roles with your coins': 'Acheter des rôles avec tes pièces', 'Give coins to someone': 'Donner des pièces à quelqu\'un', 'Who gets them': 'Qui les reçoit', 'How many': 'Combien',
   ...Object.fromEntries(MONTHS), 'Open a private ticket for the team of this server': 'Ouvrir un ticket privé pour l\'équipe de ce serveur', 'Birthdays on this server': 'Les anniversaires sur ce serveur', 'Save your birthday, without the year': 'Enregistrer ton anniversaire, sans l\'année', 'The day, from 1 to 31': 'Le jour, de 1 à 31', 'The month': 'Le mois', 'See the next birthdays': 'Voir les prochains anniversaires', 'Remove your birthday': 'Supprimer ton anniversaire', 'See how many people someone invited': 'Voir combien de personnes quelqu\'un a invitées', 'Who. You, if you leave this out': 'Qui. Toi, si tu ne choisis personne',
   'Channel name, such as movie night': 'Nom du salon, comme soirée film', 'One standard emoji. Leave it out and I pick one that fits the name': 'Un emoji standard. Sans réponse, j\'en choisis un qui va avec le nom',
@@ -117,7 +126,7 @@ export const FRENCH = {
   'Warn a member': 'Avertir un membre', 'Stop a member from talking for a while': 'Empêcher un membre d\'écrire pendant un moment', 'How long, in minutes': 'Combien de temps, en minutes', 'End a timeout early': 'Mettre fin plus tôt à une exclusion', 'Remove a member. They can come back with an invite': 'Retirer un membre. Il peut revenir avec une invitation',
   'Ban someone': 'Bannir quelqu\'un', 'Also delete their messages from the last hours': 'Supprimer aussi ses messages des dernières heures', 'Lift a ban': 'Lever un bannissement', 'Delete recent messages in this channel': 'Supprimer les messages récents de ce salon', 'How many, up to 100': 'Combien, jusqu\'à 100', 'Only from this person': 'Seulement ceux de cette personne', 'See the moderation history of a member': 'Voir l\'historique de modération d\'un membre',
 };
-const OPTIONS = { day: 'jour', month: 'mois', name: 'nom', emoji: 'emoji', topic: 'sujet', category: 'catégorie', private: 'privé', channel: 'salon', hours: 'heures', ending: 'fin', member: 'membre', reason: 'raison', type: 'type', ping: 'notifier', minutes: 'minutes', delete_hours: 'heures_supprimées', amount: 'nombre' };
+const OPTIONS = { idea: 'idée', question: 'question', answers: 'réponses', several: 'plusieurs', day: 'jour', month: 'mois', name: 'nom', emoji: 'emoji', topic: 'sujet', category: 'catégorie', private: 'privé', channel: 'salon', hours: 'heures', ending: 'fin', member: 'membre', reason: 'raison', type: 'type', ping: 'notifier', minutes: 'minutes', delete_hours: 'heures_supprimées', amount: 'nombre' };
 const SUBCOMMAND = 1;
 const localize = (x) => ({
   ...x, description_localizations: { fr: FRENCH[x.description] },

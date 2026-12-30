@@ -23,6 +23,8 @@ Il tient aussi la porte d'entrée : pas de robots, chaussures enlevées, règles
 
 La nuit, il fait sa ronde avec une lampe de poche : il tient son journal, lave les bouches sales et montre la sortie aux faux millionnaires. 🔦
 
+Tout le monde a son mot à dire : sondages, idées, mur des célébrités, et un salon vocal à soi quand ça devient bruyant. 🗳️
+
 Tu as déjà un serveur ? Haki s'installe sans toucher aux meubles. 🪑
 
 Il se souvient de toi : pas besoin de frapper à chaque fois. 👋
