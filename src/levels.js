@@ -1,6 +1,7 @@
 // Levels, coins, and the daily numbers for the charts. Haki only sees that someone wrote something, never what.
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags } from 'discord.js';
 import { checkRole } from './build.js';
+import { attach, rankCard, sendWith } from './cards.js';
 import { clean, postable, sorry } from './desk.js';
 import { DANGER } from './door.js';
 import { inGuild, inInteraction } from './lang.js';
@@ -16,14 +17,14 @@ export function levelOf(xp) { let level = 0; let rest = xp; while (rest >= point
 
 export const readLevels = (settings, guild) => {
   const saved = settings.data[guild.id]?.levels ?? {};
-  return { on: false, voice: false, where: 'here', channelId: null, rewards: [], ...saved, text: saved.text || inGuild(guild)`🎉 ${'{user}'} is now level ${'{level}'}!` };
+  return { on: false, voice: false, card: true, where: 'here', channelId: null, rewards: [], ...saved, text: saved.text || inGuild(guild)`🎉 ${'{user}'} is now level ${'{level}'}!` };
 };
 export async function setLevels(guild, body, { settings, by }) {
   if (!['here', 'channel', 'none'].includes(body.where)) throw new UserError('Unknown choice.');
   const channel = body.where === 'channel' ? postable(guild, body.channelId) : null;
   if (!Array.isArray(body.rewards) || body.rewards.length > 20) throw new UserError('Pick 1 to 20 roles.', 'menu_roles');
   const rewards = body.rewards.map(({ level, roleId }) => { if (!Number.isInteger(level) || level < 1 || level > 500) throw new UserError('Pick a level from 1 to 500.', 'bad_amount'); return { level, roleId: harmless(guild, roleId, by) }; }).sort((a, b) => a.level - b.level);
-  set(settings, guild, { levels: { on: body.on === true, voice: body.voice === true, where: body.where, channelId: channel?.id ?? null, text: clean(body.text, 500), rewards } });
+  set(settings, guild, { levels: { on: body.on === true, voice: body.voice === true, card: body.card !== false, where: body.where, channelId: channel?.id ?? null, text: clean(body.text, 500), rewards } });
 }
 function harmless(guild, id, by) {
   const role = checkRole(guild, id, by);
@@ -67,7 +68,8 @@ export async function award(guild, member, points, channel, ctx) {
   await reward(guild, member, level, levels);
   if (levels.where === 'none') return;
   const target = levels.where === 'channel' ? guild.channels.cache.get(levels.channelId) : channel;
-  await target?.send?.({ content: levels.text.replaceAll('{user}', `<@${member.id}>`).replaceAll('{name}', p.name).replaceAll('{level}', String(level)).slice(0, 2000), allowedMentions: { users: [member.id] } }).catch((e) => console.error('Could not post a level:', e.message));
+  if (!target?.send) return;
+  await sendWith(target, { content: levels.text.replaceAll('{user}', `<@${member.id}>`).replaceAll('{name}', p.name).replaceAll('{level}', String(level)).slice(0, 2000), allowedMentions: { users: [member.id] } }, levels.card ? await rankCard(guild, member, { ...levelOf(p.xp), place: placeOf(lifeOf(ctx, guild), member.id) }) : null, 'level').catch((e) => console.error('Could not post a level:', e.message));
 }
 export async function reward(guild, member, level, levels) {
   for (const r of levels.rewards.filter((x) => x.level <= level)) {
@@ -87,10 +89,11 @@ export async function giveCoins(guild, { userId, amount }, ctx) {
 }
 
 const top = (life, what, n) => Object.entries(life.people ?? {}).filter(([, p]) => p[what] > 0).sort(([, a], [, b]) => b[what] - a[what]).slice(0, n);
+const placeOf = (life, id) => top(life, 'xp', Infinity).findIndex(([x]) => x === id) + 1;
 export function describeLevels(guild, ctx) {
   const life = lifeOf(ctx, guild); const name = (id, p) => guild.members.cache?.get(id)?.displayName ?? p.name ?? null;
   return {
-    levels: { ...readLevels(ctx.settings, guild), top: top(life, 'xp', 10).map(([id, p]) => ({ name: name(id, p), level: levelOf(p.xp).level, xp: p.xp })) },
+    levels: { ...readLevels(ctx.settings, guild), top: top(life, 'xp', 10).map(([id, p]) => ({ name: name(id, p), level: levelOf(p.xp).level, part: Math.round(levelOf(p.xp).rest / levelOf(p.xp).next * 100), xp: p.xp })) },
     coins: { ...readCoins(ctx.settings, guild), top: top(life, 'coins', 10).map(([id, p]) => ({ name: name(id, p), coins: p.coins })) },
     // Days without anything are zero, but the days before Haki started counting are left out.
     days: days(life),
@@ -116,8 +119,10 @@ export async function levelCommand(i, ctx) {
     if (['rank', 'top'].includes(i.commandName) ? !levels.on : !coins.on) { await i.editReply(['rank', 'top'].includes(i.commandName) ? t`Levels are off on this server.` : t`Coins are off on this server.`); return; }
     if (i.commandName === 'rank') {
       const who = i.options.getUser('member') ?? user; const { level, rest, next } = levelOf(life.people?.[who.id]?.xp ?? 0); const full = Math.round((rest / next) * 10);
-      const place = top(life, 'xp', Infinity).findIndex(([id]) => id === who.id) + 1;
-      await i.editReply({ embeds: [new EmbedBuilder().setColor(GOLD).setDescription(`<@${who.id}>\n## ${t`Level ${level}`}${place ? `  ·  #${place}` : ''}\n${'🟨'.repeat(full)}${'⬛'.repeat(10 - full)}\n${rest} / ${next}`)], allowedMentions: quiet });
+      const place = placeOf(life, who.id); const them = i.options.getMember?.('member') ?? (who.id === user.id ? i.member : { id: who.id, displayName: who.displayName ?? who.username, user: who });
+      const drawn = attach(await rankCard(guild, them, { level, rest, next, place }), 'rank', `${t`Level ${level}`}${place ? ` · #${place}` : ''} · ${rest} / ${next}`);
+      if (drawn.files && await i.editReply({ content: `<@${who.id}>`, ...drawn, allowedMentions: quiet }).then(() => true, (e) => { console.error('Could not send a card:', e.message); return false; })) return;
+      await i.editReply({ content: '', embeds: [new EmbedBuilder().setColor(GOLD).setDescription(`<@${who.id}>\n## ${t`Level ${level}`}${place ? `  ·  #${place}` : ''}\n${'🟨'.repeat(full)}${'⬛'.repeat(10 - full)}\n${rest} / ${next}`)], allowedMentions: quiet });
     } else if (i.commandName === 'top') {
       const list = top(life, 'xp', 10);
       await i.editReply({ embeds: [new EmbedBuilder().setColor(GOLD).setTitle(t`🏆 Most active members`).setDescription(list.map(([id, p], n) => `${['🥇', '🥈', '🥉'][n] ?? `**${n + 1}.**`} <@${id}> · ${t`Level ${levelOf(p.xp).level}`}`).join('\n') || t`Nobody yet. Say something!`)], allowedMentions: quiet });

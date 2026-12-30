@@ -17,6 +17,7 @@ import { readMail } from './modmail.js';
 import { readForms } from './forms.js';
 import { describeClub } from './club.js';
 import { otherBots } from './mover.js';
+import { rankCard, welcomeCard } from './cards.js';
 import { readRooms } from './rooms.js';
 import { readShield } from './shield.js';
 import { readLogs } from './logs.js';
@@ -67,6 +68,8 @@ const FILES = {
   '/share.png': ['../docs/share.png', 'image/png'],
   '/login.js': ['../web/login.js', 'text/javascript'],
   '/templates.js': ['templates.js', 'text/javascript'],
+  '/samples.js': ['../web/samples.js', 'text/javascript'],
+  '/ready.js': ['../web/ready.js', 'text/javascript'],
   '/shield.js': ['../web/shield.js', 'text/javascript'],
   '/move.js': ['../web/move.js', 'text/javascript'],
   '/club.js': ['../web/club.js', 'text/javascript'],
@@ -122,6 +125,7 @@ function describe(channel, store, style) {
   };
 }
 
+const cards = new Map(); // the last cards drawn for the dashboard
 const PUBLIC_FILES = new Set(['/welcome', '/welcome.js', '/welcome-text.js', '/welcome.css', '/lighthouse.svg', '/scene.js', '/login', '/dev', '/tickets', '/faq', '/faq.js', '/faq-text.js', '/privacy', '/terms', '/legal.js', '/legal-text.js', '/login.js', '/lost.js', '/share.png', '/style.css', '/fonts.css', '/icon.svg']);
 
 // Full details of one server only; the others are just names to switch to.
@@ -138,7 +142,7 @@ function describeGuild(guild, by, ctx, invite, ownerIs) {
     transcripts: readTranscripts(settings, guild), mail: readMail(settings, guild), forms: readForms(settings, guild),
     ...describeClub(guild, ctx), bots: otherBots(guild), rooms: readRooms(settings, guild),
     logs: readLogs(settings, guild), shield: readShield(settings, guild),
-    logChannelId: settings.data[guild.id]?.logChannelId ?? null,
+    logChannelId: settings.data[guild.id]?.logChannelId ?? null, tested: settings.data[guild.id]?.tested ?? null,
     owner: by.name, isOwner: by.id === guild.ownerId, ownerName: ownerIs, groups: readGroups(guild, settings, ownerIs),
     backups: backups?.list(guild.id) ?? [], job: backups?.job(guild.id) ?? null,
     support: support?.forGuild(guild) ?? null, guest: by.support === true, reach: by.reach ?? null, may: by.support ? Object.keys(actions).filter(by.may) : null,
@@ -364,6 +368,17 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const cases = ctx.cases.data.filter((c) => c.guildId === guild.id).slice(-100).reverse();
         const automod = await getAutomod(guild).catch((error) => (explain(error)[1].code === 'bot_permission' ? null : Promise.reject(error)));
         return json(200, { cases, automod });
+      }
+      // The cards as Discord would show them, with the face of whoever looks.
+      const drawn = req.method === 'GET' && url.pathname.match(/^\/api\/guilds\/(\d+)\/card\/(level|welcome)$/);
+      if (drawn) {
+        const guild = client.guilds.cache.get(drawn[1]); const by = guild && await manager(guild, userId);
+        if (!by) return json(404, { code: 'gone' });
+        const member = by.member ?? { id: by.id, displayName: by.name }; const made = `${drawn[2]} ${guild.id} ${by.id} ${langOfGuild(guild)} ${guild.memberCount}`;
+        const old = cards.get(made); const data = old?.until > Date.now() ? old.data : await (drawn[2] === 'level' ? rankCard(guild, member, { level: 5, rest: 240, next: 475, place: 1 }) : welcomeCard(guild, member));
+        if (!data) return json(404, { code: 'gone' });
+        if (cards.size > 200) cards.clear(); if (data !== old?.data) cards.set(made, { data, until: Date.now() + 10 * 60_000 });
+        return send(200, data, { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=600' });
       }
       const download = req.method === 'GET' && url.pathname.match(/^\/api\/guilds\/(\d+)\/backups\/([0-9a-f]{16})$/);
       if (download) {

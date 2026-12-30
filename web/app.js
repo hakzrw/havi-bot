@@ -11,6 +11,8 @@ import { lifePages } from '/life.js';
 import { topicsFor } from '/niches.js';
 import { noticeArea } from '/notices.js';
 import { scene } from '/scene.js';
+import { readyPart } from '/ready.js';
+import { sampler } from '/samples.js';
 import { shieldPages } from '/shield.js';
 import { supportPages } from '/support.js';
 import { CHANNEL_PERMS, GROUPS, pick as word, PRESETS, ROLE_PERMS, TEMPLATES } from '/templates.js';
@@ -507,12 +509,10 @@ function suggestions(g) {
     people.isNew(g) && may('adopt') && { id: 'adopt', icon: 'setups', title: t('ad_card'), text: t('ad_tip'), label: t('ad_start'), act: () => people.takeOver() },
     ...g.channels.filter((c) => c.expiresAt && c.expiresAt < Date.now() + 86_400_000).sort((a, b) => a.expiresAt - b.expiresAt).slice(0, 1)
       .map((c) => ({ id: `timer-${c.id}-${c.expiresAt}`, icon: 'temp', title: t('tipTimer').replace('{c}', c.name), text: about(c), label: t('changeTimer'), act: () => timerDialog(c) })),
-    !g.guard.raid.on && { id: 'raid', icon: 'guard', title: t('tipRaid'), text: t('tipRaidText'), label: t(state.joins ? 'turnOn' : 'open'), act: (e) => (state.joins ? run(e.currentTarget, 'guard', { kind: 'raid', on: true }) : go('guard')) },
     wrong > 0 && { id: 'names', icon: 'channels', title: t('tipNames').replace('{n}', count(wrong, 'nNames')), text: t('tipNamesText'), label: t('namesReview'), act: () => namesDialog(false) },
-    !g.logChannelId && { id: 'log', icon: 'announce', title: t('tipLog'), text: t('tipLogText'), label: t('choose'), act: () => { go('settings'); $('s-log')?.scrollIntoView({ block: 'center' }); $('s-log')?.focus({ preventScroll: true }); } },
   ].filter(Boolean);
   const saved = hiddenTips(); const mine = saved[g.id] ?? {};
-  const keep = Object.fromEntries(Object.entries(mine).filter(([id, at]) => at > Date.now() - HIDE_TIME && all.some((x) => x.id === id)));
+  const keep = Object.fromEntries(Object.entries(mine).filter(([id, at]) => at > Date.now() - (id.startsWith('step-') ? 12 : 1) * HIDE_TIME && (id.startsWith('step-') || all.some((x) => x.id === id))));
   if (Object.keys(keep).length !== Object.keys(mine).length) localStorage.hiddenTips = JSON.stringify({ ...saved, [g.id]: keep });
   return all.filter((x) => !keep[x.id]);
 }
@@ -520,21 +520,13 @@ function suggestions(g) {
 const views = {
   home(g) {
     const timers = g.channels.filter((c) => c.expiresAt).sort((a, b) => a.expiresAt - b.expiresAt);
-    const have = g.needed.length - g.missing.length;
     const stat = (label, n) => h('div', {}, h('b', {}, String(n)), label);
     storm.show(); // in the language of now
     const tips = suggestions(g).slice(0, 3);
     return [
       h('section', { className: 'hero' }, h('div', { className: 'say' },
         h('div', {}, h('h1', {}, `${t('hello')}, ${g.owner ?? g.name}`), h('p', { className: 'soft' }, t('watching').replace('{b}', state.bot.name).replace('{n}', count(g.channels.length, 'nChannels')), h('span', { id: 'ping' }, pingText()))),
-        h('div', { className: 'card status' }, h('div', { className: 'top' }, h('h2', {}, t(g.missing.length ? 'notGood' : 'allGood')), h('b', {}, `${have}/${g.needed.length}`)),
-          g.missing.length ? h('p', { className: 'soft' }, `${t('lacks')} ${g.missing.map((p) => t(`n_${p}`)).join(', ')}`) : null,
-          // One bar for each permission. Its name shows under the cursor, or after a tap.
-          h('div', { className: 'bars' }, g.needed.map((p) => {
-            const on = !g.missing.includes(p); const name = on ? t(`n_${p}`) : `${t('lacks')} ${t(`n_${p}`)}`;
-            return h('button', { type: 'button', className: on ? 'on' : 'off', 'aria-label': on ? `${name}: ${t('on')}` : name, onclick: (e) => e.currentTarget.focus() }, h('i'), h('span', { 'aria-hidden': 'true' }, name));
-          }))),
-
+        ready.card(g),
         h('div', { className: 'stats' }, stat(t('statTickets'), g.desk.list.filter((x) => x.open).length), stat(t('statTimers'), timers.length), stat(t('statPlanned'), g.scheduled.length), stat(t('statLocked'), g.channels.filter((c) => c.locked).length))),
       storm.el),
       h('div', { className: 'charts' },
@@ -883,6 +875,7 @@ function choose(id) {
 }
 const help = supportPages({ h, icon, charts: () => charts, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw: () => render(), isDialogOpen: () => $('dialog').open, state: () => state, account: () => account });
 for (const v of HELP) views[v] = help[v];
+const ready = readyPart({ h, t, button, count, call, run, go, may, state: () => state, openForm, redraw: () => render(), hidden: (g, id) => (hiddenTips()[g.id]?.[`step-${id}`] ?? 0) > Date.now() - 12 * HIDE_TIME, hide: (g, id) => hideTip(g, `step-${id}`) });
 const niche = () => guild().door.niche;
 const shield = shieldPages({ h, t, button, field, select, heading, state: () => state, run, call, toast, openForm, render: () => render(), guild });
 views.logs = shield.logs;
@@ -894,6 +887,7 @@ Object.assign(views, doorPages({ h, t, button, field, select, heading, call, run
 const charts = makeCharts({ h, lang: () => lang });
 Object.assign(views, funPages({ h, t, button, field, select, heading, call, openForm, guild, state: () => state, redraw: () => render(), charts, tiktok: tiktokCard }));
 Object.assign(views, lifePages({ h, t, button, field, select, heading, call, run, toast, openForm, guild, state: () => state, lang: () => lang, when, localTime, redraw: () => render() }));
+for (const [key, beside] of Object.entries(sampler({ h, t, guild, bot: () => state.bot, markdown }))) { const page = views[key]; views[key] = (g) => beside(page(g)); }
 const account = accountPages({ h, t, button, field, when, toast, post, openForm, state: () => state });
 
 // A notification opens the page it is about.

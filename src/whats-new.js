@@ -7,17 +7,17 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.33.0',
+  version: '3.34.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.33.0',
-  title: 'Belt and braces 🦺',
-  intro: 'Haki checked every lock in the house. Nobody gets stuck outside, and nothing gets lost.',
-  items: ['🚪 The front door never closes on people who are already in', '💾 Backups remember all your settings now, down to the welcome mat', '🧳 Sent Haki away by accident? It keeps your things for 30 days', '🗼 Lost on the website? There\'s a light to follow home'],
+  since: '3.34.0',
+  title: 'Fresh paint 🎨',
+  intro: 'Haki got a haircut, a camera and a clipboard.',
+  items: ['🖼️ New members and new levels get a card with their picture on it', '✅ A checklist on the home page tells you what is left to do', '🧪 One button tests your whole server, and nobody else notices', '👀 Every feature shows what your members will see, before you turn it on'],
   // The same in French.
-  fr: { title: 'Ceinture et bretelles 🦺', intro: 'Haki a vérifié toutes les serrures de la maison. Personne ne reste dehors, et rien ne se perd.', items: ['🚪 La porte ne se ferme plus jamais au nez de ceux qui sont déjà là', '💾 Les sauvegardes retiennent tous tes réglages, jusqu\'au paillasson', '🧳 Tu as renvoyé Haki par erreur ? Il garde tes affaires pendant 30 jours', '🗼 Perdu sur le site ? Une lumière te ramène à la maison'],
-    owner: ['🔎 Regarde **Vérifications** dans ton portail Dev : le stockage et les trois « intents » doivent être verts', '⚖️ Il manque encore LEGAL_NAME, LEGAL_EMAIL et LEGAL_COUNTRY ? La politique de confidentialité et les conditions s\'affichent dès qu\'ils y sont'] },
+  fr: { title: 'Peinture fraîche 🎨', intro: 'Haki est passé chez le coiffeur, et revient avec un appareil photo et une liste.', items: ['🖼️ Les nouveaux membres et les nouveaux niveaux ont une carte avec leur photo', '✅ Une liste sur l\'accueil te dit ce qu\'il reste à faire', '🧪 Un bouton teste tout ton serveur, et personne ne le remarque', '👀 Chaque fonction montre ce que verront tes membres, avant de l\'activer'],
+    owner: ['🧪 Appuie sur **Tester mon serveur** sur l\'accueil : Haki t\'envoie des exemples en privé', '🖼️ Tu préfères sans carte ? Décoche-la sous **Bienvenue** et **Niveaux**'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🔎 Look at **Checks** in your Dev portal: storage and the three intents should be green', '⚖️ Still missing LEGAL_NAME, LEGAL_EMAIL and LEGAL_COUNTRY? The Privacy Policy and Terms show up once they are there'],
+  owner: ['🧪 Press **Test my server** on the home page: Haki sends you examples in private', '🖼️ Rather have no cards? Untick them under **Welcome** and **Levels**'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

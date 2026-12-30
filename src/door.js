@@ -2,6 +2,7 @@
 // While it is on, @everyone can't see channels and the member role can. So every channel made later, also in Discord itself, follows by itself.
 import crypto from 'node:crypto';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, MessageFlags, OverwriteType, PermissionFlagsBits as P } from 'discord.js';
+import { sendWith, welcomeCard } from './cards.js';
 import { ownerName, readGroups, saveGroup } from './groups.js';
 import { createChannel, styleOf } from './handlers.js';
 import { inGuild, inInteraction, langOfGuild } from './lang.js';
@@ -27,7 +28,7 @@ export function readDoor(settings, guild) {
 }
 export function readWelcome(settings, guild) {
   const lang = langOfGuild(guild); const saved = settings.data[guild.id]?.welcome ?? {};
-  return { on: false, channelId: null, bye: false, ...saved, text: saved.text || welcomeFor(settings.data[guild.id]?.niche, lang), byeText: saved.byeText || goodbyeFor(lang) };
+  return { on: false, channelId: null, bye: false, card: true, ...saved, text: saved.text || welcomeFor(settings.data[guild.id]?.niche, lang), byeText: saved.byeText || goodbyeFor(lang) };
 }
 
 // A role that newcomers get. It must be harmless and below Haki's own.
@@ -224,10 +225,10 @@ export async function handleDoor(i, ctx) {
 }
 
 // Welcome and goodbye
-const filled = (text, member) => text.replaceAll('{user}', `<@${member.id}>`).replaceAll('{name}', member.displayName ?? member.user?.username ?? '').replaceAll('{server}', member.guild.name).replaceAll('{count}', String(member.guild.memberCount));
+export const filled = (text, member) => text.replaceAll('{user}', `<@${member.id}>`).replaceAll('{name}', member.displayName ?? member.user?.username ?? '').replaceAll('{server}', member.guild.name).replaceAll('{count}', String(member.guild.memberCount));
 export async function sayWelcome(member, { settings }) {
   const w = readWelcome(settings, member.guild); const channel = guildChannel(member.guild, w.channelId);
-  if (w.on && channel) await channel.send({ content: filled(w.text, member).slice(0, 2000), allowedMentions: { users: [member.id] } }).catch((e) => console.error('Could not welcome a member:', e.message));
+  if (w.on && channel) await sendWith(channel, { content: filled(w.text, member).slice(0, 2000), allowedMentions: { users: [member.id] } }, w.card ? await welcomeCard(member.guild, member) : null, 'welcome').catch((e) => console.error('Could not welcome a member:', e.message));
 }
 export async function sayGoodbye(member, { settings }) {
   const w = readWelcome(settings, member.guild); const channel = guildChannel(member.guild, w.channelId);
@@ -241,11 +242,12 @@ export async function setWelcome(guild, body, ctx) {
   const text = (v) => { const x = String(v ?? '').trim(); if (x.length > 1500) throw new UserError('That text is too long.', 'long_text'); return x; };
   const channel = guild.channels.cache.get(String(body.channelId));
   if ((body.on || body.bye) && ![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel?.type)) throw new UserError('Pick a text channel.', 'pick_channel');
-  set(ctx.settings, guild, { welcome: { on: body.on === true, bye: body.bye === true, channelId: channel?.id ?? null, text: text(body.text), byeText: text(body.byeText) } });
+  set(ctx.settings, guild, { welcome: { on: body.on === true, bye: body.bye === true, card: body.card !== false, channelId: channel?.id ?? null, text: text(body.text), byeText: text(body.byeText) } });
   if (!body.test) return {};
   // Someone from support is not a member here, but can test it too.
   const member = ctx.by.member ?? await guild.members.fetch(ctx.by.id).catch(() => ({ id: ctx.by.id, displayName: ctx.by.name }));
-  const sent = await channel.send({ content: filled(readWelcome(ctx.settings, guild).text, { id: member.id, displayName: member.displayName, user: member.user, guild }).slice(0, 2000), allowedMentions: { parse: [] } });
+  const w = readWelcome(ctx.settings, guild);
+  const sent = await sendWith(channel, { content: filled(w.text, { id: member.id, displayName: member.displayName, user: member.user, guild }).slice(0, 2000), allowedMentions: { parse: [] } }, w.card ? await welcomeCard(guild, member) : null, 'welcome');
   return { url: sent.url };
 }
 

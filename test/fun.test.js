@@ -36,7 +36,7 @@ test('levels grow with messages, once a minute, and give their roles', async () 
   let now = Date.now(); for (let n = 0; n < 8; n += 1) { await countMessage(says(guild, a, channel), ctx, now); await countMessage(says(guild, a, channel), ctx, now + 1000); now += 61_000; }
   const { xp } = lifeOf(ctx, guild).people[A]; assert.ok(xp >= 120 && xp <= 200, String(xp)); assert.ok(a.roles.cache.has(role.id)); assert.deepEqual(guild.sent.map((x) => x[1].content), [`<@${A}> 1`]);
   const shown = describeLevels(guild, ctx); assert.equal(shown.levels.top[0].level, 1); assert.equal(shown.days.reduce((n, d) => n + d.m, 0), 16); assert.equal(shown.days.at(-1).c, 14);
-  const c = command(guild, a, 'rank'); await levelCommand(c.i, ctx); assert.match(JSON.stringify(c.last().embeds), /Level 1/);
+  const c = command(guild, a, 'rank'); await levelCommand(c.i, ctx); assert.match(c.last().files[0].description, /^Level 1 · #1/);
   const t = command(guild, a, 'top'); await levelCommand(t.i, ctx); assert.match(JSON.stringify(t.last().embeds), /🥇/);
   await actions.levelsreset(guild, { what: 'xp' }, ctx); assert.equal(lifeOf(ctx, guild).people[A].xp, 0);
   await assert.rejects(async () => actions.levelsreset(guild, { what: 'xp' }, { ...ctx, by: { id: A } }), { code: 'only_owner' });

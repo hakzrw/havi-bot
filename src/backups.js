@@ -18,7 +18,7 @@ const QUIET = 10_000; // waits until a series of changes is over
 const LONGEST = 60_000;
 const KINDS = new Set([T.GuildCategory, ...Object.values(TYPES)]);
 const ALL = PermissionsBitField.All;
-const NOT_SAVED = new Set(['greeted', 'adopted', 'taken']); // what happened, not how the server is set up
+const NOT_SAVED = new Set(['greeted', 'adopted', 'taken', 'tested']); // what happened, not how the server is set up
 
 const readRole = (guild) => (r) => ({
   id: r.id, name: r.name, color: r.hexColor === '#000000' ? '' : r.hexColor ?? '', hoist: r.hoist, mentionable: r.mentionable, managed: r.managed, everyone: r.id === guild.id, position: r.rawPosition ?? r.position, permissions: String(r.permissions.bitfield),

@@ -13,6 +13,7 @@ import { deleteMenu, saveMenu, setDesk } from './desk.js';
 import { addBirthday, deleteGiveaway, deleteInvite, deleteScheduled, endGiveaway, listInvites, makeInvite, redraw, removeBirthday, saveScheduled, setBirthday, setInvites, startGiveaway } from './life.js';
 import { giveCoins, resetLevels, setCoins, setLevels } from './levels.js';
 import { adopt, look } from './adopt.js';
+import { checkup } from './checkup.js';
 import { holdGroups, keepSorted, listMembers, renameRole, setMemberRoles, sortRoles } from './people.js';
 import { setTranscripts } from './transcript.js';
 import { setMail } from './modmail.js';
@@ -200,6 +201,7 @@ export const actions = {
     const made = await applyTemplate(guild, body, by, styleOf(guild, settings));
     return { ...made, ...await afterSetup(guild, body, ctx) };
   },
+  checkup: (guild, body, ctx) => checkup(guild, ctx),
   // The way in for newcomers
   door: (guild, body, ctx) => setDoor(guild, body, ctx),
   rules: (guild, body, ctx) => setRules(guild, body, ctx),
