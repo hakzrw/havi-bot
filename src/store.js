@@ -1,18 +1,12 @@
 // Remembers temporary channels on disk, so timers survive a restart.
-import fs from 'node:fs';
-import path from 'node:path';
+import { readSafely, writeSafely } from './json-file.js';
 
 export class TempStore {
   constructor(file) {
     this.file = file;
-    this.items = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+    this.items = readSafely(file, {});
   }
-  save() {
-    fs.mkdirSync(path.dirname(this.file), { recursive: true });
-    const tmp = `${this.file}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(this.items, null, 2));
-    fs.renameSync(tmp, this.file);
-  }
+  save() { writeSafely(this.file, JSON.stringify(this.items, null, 2)); }
   get(id) { return this.items[id]; }
   set(id, item) { this.items[id] = item; this.save(); }
   remove(id) {

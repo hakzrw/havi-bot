@@ -4,7 +4,9 @@ import { NICHES, rulesFor, welcomeFor } from '/niches.js';
 export function doorPages({ h, t, button, field, select, heading, call, run, toast, openForm, guild, state, lang, niche, markdown }) {
   let roomDraft = null; let readDraft = null; let rulesDraft = null; let welcomeDraft = null; // what is being typed, per server
   const tag = (on, good = true) => h('span', { className: on ? good ? 'tag good' : 'tag time' : 'tag' }, t(on ? 'on' : 'off'));
-  const warn = (g) => (g.members > 1 && !state().joins ? h('p', { className: 'notice bad' }, t('door_everyone')) : null);
+  // Haki refuses this too: without seeing the members, it can't let them in.
+  const blocked = (g) => g.members > 2 && !state().joins && !g.door.on;
+  const warn = (g) => (blocked(g) ? h('p', { className: 'notice bad' }, t('door_everyone')) : null);
   const channelName = (id) => guild().channels.find((c) => c.id === id)?.fullName;
   // Turning it on hides the server from people without the role, so it always asks first.
   function openDoor(change) {
@@ -13,18 +15,18 @@ export function doorPages({ h, t, button, field, select, heading, call, run, toa
     const keep = h('input', { id: 'f-keep', type: 'checkbox', checked: true });
     let made;
     openForm(t('door_onTitle'), [h('p', {}, t('door_onText')), field(t('door_info'), info), h('p', { className: 'soft' }, t('door_infoHelp')),
-      g.door.on ? null : state().joins ? h('label', { className: 'check' }, keep, t('door_keep')) : warn(g)].filter(Boolean), t('turnOn'),
+      g.door.on ? null : state().joins ? h('label', { className: 'check' }, keep, t('door_keep')) : null].filter(Boolean), t('turnOn'),
     async () => { made = await call('door', { ...change, infoId: info.value, keep: keep.checked }); }, false, () => t(made.adding ? 'door_adding' : 'done'));
   }
   const flip = (key) => (e) => { const on = !guild().door[key]; if (on && !guild().door.on) openDoor({ [key]: true }); else run(e.currentTarget, 'door', { [key]: on }); };
   const part = (key) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, t(`door_${key}`)), tag(guild().door[key]), h('p', { className: 'soft' }, t(`door_${key}Text`))),
-    h('div', { className: 'acts' }, button(t(guild().door[key] ? 'turnOff' : 'turnOn'), flip(key), guild().door[key] ? '' : 'main')));
+    h('div', { className: 'acts' }, Object.assign(button(t(guild().door[key] ? 'turnOff' : 'turnOn'), flip(key), guild().door[key] ? '' : 'main'), { disabled: blocked(guild()) })));
   const trouble = (g) => (g.door.broken ? h('div', { className: 'notice bad' }, h('p', {}, t('door_broken')), button(t('door_repair'), (e) => run(e.currentTarget, 'door', {}), 'btn')) : g.door.adding ? h('div', { className: 'notice' }, t('door_adding')) : null);
 
   return {
     verify(g) {
       const { door } = g; const role = g.roles.find((r) => r.id === door.roleId)?.name;
-      return [heading(t('verify')), h('p', { className: 'soft' }, t('door_help')), h('br'), trouble(g),
+      return [heading(t('verify')), h('p', { className: 'soft' }, t('door_help')), h('br'), trouble(g), warn(g),
         h('section', { className: 'card' }, part('captcha'), part('accept')),
         h('section', { className: 'card stack' }, h('div', { className: 'cat flat' }, h('h2', {}, t('door_how')), door.on ? button(t('edit'), () => openDoor({})) : null),
           h('ol', { className: 'steps3' }, ['door_s1', 'door_s2', 'door_s3', 'door_s4'].map((k) => h('li', {}, t(k)))),

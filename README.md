@@ -13,7 +13,7 @@ Running a server should feel like hosting a party, not filling in a tax form. Ha
 - 💬 **Listens.** Say "I want a channel for my birthday" and it's there.
 - ⏳ **Cleans up** after the party, all by itself.
 - 🛡️ **Guards the door** while you sleep.
-- 💾 **Remembers** how your server looked, in case someone presses the wrong button.
+- 💾 **Remembers** how your server looked and every setting, in case someone presses the wrong button. Even the one that removes Haki.
 - 🔔 **Taps you on the shoulder** when something happens, and announces your new TikToks.
 - 🌊 **Looks good** doing it. Yes, that's a lighthouse in a storm.
 

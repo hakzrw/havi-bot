@@ -63,6 +63,8 @@ const FILES = {
   '/faq': ['../web/faq.html', 'text/html'],
   '/faq.js': ['../web/faq.js', 'text/javascript'],
   '/faq-text.js': ['../web/faq-text.js', 'text/javascript'],
+  '/lost.js': ['../web/lost.js', 'text/javascript'],
+  '/share.png': ['../docs/share.png', 'image/png'],
   '/login.js': ['../web/login.js', 'text/javascript'],
   '/templates.js': ['templates.js', 'text/javascript'],
   '/shield.js': ['../web/shield.js', 'text/javascript'],
@@ -120,7 +122,7 @@ function describe(channel, store, style) {
   };
 }
 
-const PUBLIC_FILES = new Set(['/welcome', '/welcome.js', '/welcome-text.js', '/welcome.css', '/lighthouse.svg', '/scene.js', '/login', '/dev', '/tickets', '/faq', '/faq.js', '/faq-text.js', '/privacy', '/terms', '/legal.js', '/legal-text.js', '/login.js', '/style.css', '/fonts.css', '/icon.svg']);
+const PUBLIC_FILES = new Set(['/welcome', '/welcome.js', '/welcome-text.js', '/welcome.css', '/lighthouse.svg', '/scene.js', '/login', '/dev', '/tickets', '/faq', '/faq.js', '/faq-text.js', '/privacy', '/terms', '/legal.js', '/legal-text.js', '/login.js', '/lost.js', '/share.png', '/style.css', '/fonts.css', '/icon.svg']);
 
 // Full details of one server only; the others are just names to switch to.
 function describeGuild(guild, by, ctx, invite, ownerIs) {
@@ -230,9 +232,13 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       });
       res.end(body);
     };
+    const page = (file, status = 200) => send(status, fs.readFileSync(path.join(here, file), 'utf8').replaceAll('{address}', publicUrl ?? ''), { 'Content-Type': 'text/html; charset=utf-8' });
+    const lost = () => page('../web/lost.html', 404);
     const json = (status, body) => send(status, JSON.stringify(body), { 'Content-Type': 'application/json; charset=utf-8' });
     try {
       // The host checks this to see that Haki is running. It says nothing else.
+      // Uptime checks and link previews ask for the headers only. Node leaves out the body by itself.
+      if (online && req.method === 'HEAD' && !/^\/(?:api|auth)\//.test(req.url)) req.method = 'GET';
       if (online && req.method === 'GET' && req.url === '/health') return send(200, 'ok', { 'Content-Type': 'text/plain' });
       // Other websites must not be able to reach this page through the browser.
       const origins = online ? [publicUrl] : [`http://localhost:${bound}`, `http://127.0.0.1:${bound}`];
@@ -247,8 +253,11 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       if (online && req.method === 'GET' && url.pathname === '/api/legal') return json(200, ctx.legal ?? {});
       if (online && req.method === 'GET' && PUBLIC_FILES.has(url.pathname)) {
         const [file, type] = FILES[url.pathname];
-        return send(200, fs.readFileSync(path.join(here, file)), { 'Content-Type': `${type}; charset=utf-8` });
+        if (type === 'text/html') return page(file);
+        return send(200, fs.readFileSync(path.join(here, file)), { 'Content-Type': type === 'image/png' ? type : `${type}; charset=utf-8` });
       }
+      if (online && req.method === 'GET' && url.pathname === '/robots.txt') return send(200, 'User-agent: *\nDisallow: /api/\nDisallow: /auth/\n', { 'Content-Type': 'text/plain; charset=utf-8' });
+      if (online && req.method === 'GET' && url.pathname === '/favicon.ico') return send(303, '', { Location: '/icon.svg' });
       if (online && req.method === 'GET' && url.pathname === '/api/signin') return json(200, { discord: Boolean(signIn), legal: Boolean(ctx.legal), open: await openToAll() });
       // The public invite. Its address stays the same, so it can be shared anywhere.
       if (online && req.method === 'GET' && url.pathname === '/invite') return send(303, '', { Location: await openToAll() ? invite() : '/' });
@@ -310,7 +319,9 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       }
       const userId = online ? sessions.user(cookie) : null;
       if (online && !userId) {
-        if (req.method === 'GET' && url.pathname === '/') return send(200, fs.readFileSync(path.join(here, FILES['/welcome'][0])), { 'Content-Type': 'text/html; charset=utf-8' });
+        if (req.method === 'GET' && url.pathname === '/') return page(FILES['/welcome'][0]);
+        // A file of the dashboard needs a sign-in. Any other address doesn't exist.
+        if (req.method === 'GET' && !/^\/(?:api|auth)\//.test(url.pathname) && !Object.hasOwn(FILES, url.pathname)) return lost();
         return json(401, { code: 'session' });
       }
       // Back from TikTok, where someone allowed Haki to see their videos.
@@ -506,7 +517,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         if (!READS.has(match[2])) ctx.backups?.touch(guild);
         return json(200, { ok: true, ...result });
       }
-      return send(404, 'Not found');
+      return online && req.method === 'GET' && !url.pathname.startsWith('/api/') ? lost() : send(404, 'Not found');
     } catch (error) {
       const [status, body] = explain(error);
       return json(status, body);

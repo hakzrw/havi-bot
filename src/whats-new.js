@@ -7,17 +7,17 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.32.0',
+  version: '3.33.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.32.0',
-  title: 'A new front door 🚪',
-  intro: 'Haki has a real home page now. Come in, look around, wipe your feet.',
-  items: ['🏗️ Pick a server and watch it build itself', '🐘 Try the door, and find the elephant before the robots do', '🌍 All of it in English and in French'],
+  since: '3.33.0',
+  title: 'Belt and braces 🦺',
+  intro: 'Haki checked every lock in the house. Nobody gets stuck outside, and nothing gets lost.',
+  items: ['🚪 The front door never closes on people who are already in', '💾 Backups remember all your settings now, down to the welcome mat', '🧳 Sent Haki away by accident? It keeps your things for 30 days', '🗼 Lost on the website? There\'s a light to follow home'],
   // The same in French.
-  fr: { title: 'Une nouvelle porte d\'entrée 🚪', intro: 'Haki a enfin une vraie page d\'accueil. Entre, regarde, essuie tes pieds.', items: ['🏗️ Choisis un serveur et regarde-le se construire', '🐘 Essaie la porte, et trouve l\'éléphant avant les robots', '🌍 Le tout en français et en anglais'],
-    owner: ['👀 Tu es connecté, donc tu vois ton tableau de bord. Ouvre /welcome à la fin de ton adresse pour voir la nouvelle page', '⚖️ La politique de confidentialité et les conditions sont prêtes. Elles s\'affichent dès que LEGAL_NAME, LEGAL_EMAIL et LEGAL_COUNTRY sont dans les variables de ton hébergeur'] },
+  fr: { title: 'Ceinture et bretelles 🦺', intro: 'Haki a vérifié toutes les serrures de la maison. Personne ne reste dehors, et rien ne se perd.', items: ['🚪 La porte ne se ferme plus jamais au nez de ceux qui sont déjà là', '💾 Les sauvegardes retiennent tous tes réglages, jusqu\'au paillasson', '🧳 Tu as renvoyé Haki par erreur ? Il garde tes affaires pendant 30 jours', '🗼 Perdu sur le site ? Une lumière te ramène à la maison'],
+    owner: ['🔎 Regarde **Vérifications** dans ton portail Dev : le stockage et les trois « intents » doivent être verts', '⚖️ Il manque encore LEGAL_NAME, LEGAL_EMAIL et LEGAL_COUNTRY ? La politique de confidentialité et les conditions s\'affichent dès qu\'ils y sont'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['👀 You\'re signed in, so you see your dashboard. Open /welcome at the end of your address to see the new page', '⚖️ The Privacy Policy and Terms are ready. They show up once LEGAL_NAME, LEGAL_EMAIL and LEGAL_COUNTRY are in the variables of your host'],
+  owner: ['🔎 Look at **Checks** in your Dev portal: storage and the three intents should be green', '⚖️ Still missing LEGAL_NAME, LEGAL_EMAIL and LEGAL_COUNTRY? The Privacy Policy and Terms show up once they are there'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

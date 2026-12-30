@@ -80,7 +80,7 @@ export async function handleIdea(i, ctx) {
   const t = inInteraction(i); const { guild, user } = i; const [, step, state, messageId] = i.customId.split(':'); const life = lifeOf(ctx, guild); const quiet = (content, more = {}) => i.reply({ content, flags: MessageFlags.Ephemeral, ...more });
   try {
     if (step === 'up' || step === 'down') {
-      const idea = ideaOf(life, i.message); if (!idea) return;
+      const idea = ideaOf(life, i.message); if (!idea) throw new UserError('That no longer exists.', 'gone');
       const had = idea[step].includes(user.id); for (const k of ['up', 'down']) idea[k] = idea[k].filter((x) => x !== user.id); if (!had) idea[step].push(user.id);
       ctx.life.soon?.(); await i.update(ideaMessage(guild, idea)); return;
     }

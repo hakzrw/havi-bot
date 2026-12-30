@@ -13,7 +13,7 @@ export const FAQ = {
     ['What do the ticket statuses mean?', 'Open: we got it. In progress: someone is on it. Waiting for you: we need your answer. Escalated: it went to the person in charge. Resolved: we think it\'s solved, and your answer opens it again. Closed: it\'s finished.'],
     ['What does Haki know about me?', 'Write /mydata in your server. You get a file with everything Haki keeps about you there, and a button to delete it.'],
     ['Can I bring my levels from another bot?', 'Yes. Your admins open "Switch bots" on the dashboard. Levels come from the roles or the leaderboard of the old bot, and warnings from its log channel.'],
-    ['How do I remove Haki?', 'Remove it from your server in Discord, like any member. Haki then forgets your server\'s settings and backups, so download a backup first if you want to keep one.'],
+    ['How do I remove Haki?', 'Remove it from your server in Discord, like any member. Haki keeps your settings and backups for 30 days, in case it was a mistake: add it again and everything is back. After that, it forgets them.'],
   ],
   fr: [
     ['C\'est quoi, Haki ?', 'Un bot qui construit ton serveur Discord, s\'en occupe et garde la porte. Tu l\'utilises sur un site web, ou simplement en lui écrivant.'],
@@ -28,6 +28,6 @@ export const FAQ = {
     ['Que veulent dire les statuts d\'un ticket ?', 'Ouvert : nous l\'avons reçu. En cours : quelqu\'un s\'en occupe. En attente de toi : il nous faut ta réponse. Transmis au responsable : la personne en charge va le regarder. Résolu : nous pensons que c\'est réglé, et ta réponse le rouvre. Fermé : c\'est terminé.'],
     ['Que sait Haki sur moi ?', 'Écris /mydata sur ton serveur. Tu reçois un fichier avec tout ce que Haki y garde sur toi, et un bouton pour le supprimer.'],
     ['Puis-je reprendre mes niveaux d\'un autre bot ?', 'Oui. Tes admins ouvrent « Changer de bot » sur le tableau de bord. Les niveaux viennent des rôles ou du classement de l\'ancien bot, et les avertissements de son journal.'],
-    ['Comment retirer Haki ?', 'Retire-le de ton serveur dans Discord, comme un membre. Haki oublie alors les réglages et les sauvegardes de ton serveur, alors télécharge d\'abord une sauvegarde si tu veux en garder une.'],
+    ['Comment retirer Haki ?', 'Retire-le de ton serveur dans Discord, comme un membre. Haki garde tes réglages et tes sauvegardes pendant 30 jours, au cas où ce serait une erreur : ajoute-le de nouveau et tout revient. Ensuite, il les oublie.'],
   ],
 };
