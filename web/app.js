@@ -111,7 +111,7 @@ const ICONS = {
   menu: 'M4 7h16M4 12h16M4 17h16', dots: 'M5 12h.01M12 12h.01M19 12h.01',
   support: 'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5', dev: 'M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14',
   tickets: 'M4 7h16v3.500a1.500 1.500 0 000 3V17H4v-3.500a1.500 1.500 0 000-3zM14 7v10', servers: 'M4 5h16v6H4zM4 13h16v6H4zM8 8v.010M8 16v.010', devs: 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M18 8v6M15 11h6', chat: 'M4 5h12v9H9l-3 3v-3H4zM18 9h2v9h-2v3l-3-3h-4v-2', bell: 'M6 16v-5a6 6 0 0112 0v5l1.500 2h-15zM10 20.500h4', updates: 'M12 7v5l3.500 2M4.500 9A8 8 0 1112 20a8 8 0 01-7.500-5M4 4v5h5', me: 'M12 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM5 20c.5-4 3.500-6 7-6s6.500 2 7 6', errors: 'M12 4l9 16H3zM12 10v4M12 17v.010',
-  close: 'M6 6l12 12M18 6L6 18',
+  check: 'M5 12.500l4.500 4.500L19 7.500', close: 'M6 6l12 12M18 6L6 18',
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', channels: 'M5 9h15M4 15h15M10 4L8 20M16 4l-2 16', temp: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', announce: 'M4 10v4h3l9 5V5l-9 5zM19 9a4 4 0 010 6',
   social: 'M6 14a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM17 8a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM17 21a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM8.300 10.500l6.500-3.800M8.300 12.700l6.500 4.600',
   desk: 'M4 7h16v3.500a1.500 1.500 0 000 3V17H4v-3.500a1.500 1.500 0 000-3zM14 7v10', menus: 'M4 6h9M4 12h9M4 18h9M17 5l1.500 1.500L21 4M17 11l1.500 1.500L21 10M17 17l1.500 1.500L21 16', birthdays: 'M4 20h16v-7H4zM7 13v-3h10v3M12 10V7M12 4v.010M4 16.500c2 1.500 3.500-1.500 5.500 0s3 1.500 5 0 3.500 1.500 5.500 0', giveaways: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-4 0-5-4-2.500-4S12 7 12 7s0-4 2.500-4S16 7 12 7', invites: 'M4 6h16v12H4zM4 7l8 6 8-6', schedule: 'M12 7v5l3 2M12 20a8 8 0 100-16 8 8 0 000 16z',
@@ -147,7 +147,7 @@ const about = (c) => (c.expiresAt ? `${t(c.ending === 'delete' ? 'willDelete' : 
 
 let pingChoice = 'none'; // survives a redraw
 let ping = null;
-const pingText = () => (ping === null ? '' : ` ${t('ping')} ${ping} ms.`);
+const pingText = () => (ping === null ? '–' : `${ping} ms`);
 let sift = ''; // the filter on the channels page
 let toastTimer;
 function toast(message) {
@@ -499,7 +499,7 @@ const quickActions = () => (may('create') ? [
   ['announce', t('writeNews'), () => go('announce')], ['plus', t('newCategory'), categoryDialog],
 ] : []).filter(([i]) => i !== 'announce' || may('announce'));
 
-const storm = scene({ h, label: (paused) => t(paused ? 'scenePlay' : 'scenePause') });
+const harbour = scene({ h, calm: true, label: (paused) => t(paused ? 'scenePlay' : 'scenePause') });
 
 // What this server could use now. A hidden one stays away for 30 days, or until it stops being true and comes back.
 const HIDE_TIME = 30 * 86_400_000;
@@ -522,27 +522,50 @@ function suggestions(g) {
 const views = {
   home(g) {
     const timers = g.channels.filter((c) => c.expiresAt).sort((a, b) => a.expiresAt - b.expiresAt);
-    const stat = (label, n) => h('div', {}, h('b', {}, String(n)), label);
-    storm.show(); // in the language of now
-    const tips = suggestions(g).slice(0, 3);
-    return [
-      h('section', { className: 'hero' }, h('div', { className: 'say' },
-        h('div', {}, h('h1', {}, `${t('hello')}, ${g.owner ?? g.name}`), h('p', { className: 'soft' }, t('watching').replace('{b}', state.bot.name).replace('{n}', count(g.channels.length, 'nChannels')), h('span', { id: 'ping' }, pingText()))),
-        ready.card(g),
-        h('div', { className: 'stats' }, stat(t('statTickets'), g.desk.list.filter((x) => x.open).length), stat(t('statTimers'), timers.length), stat(t('statPlanned'), g.scheduled.length), stat(t('statLocked'), g.channels.filter((c) => c.locked).length))),
-      storm.el),
-      h('div', { className: 'charts' },
+    const today = (at) => new Date(at).toDateString() === new Date().toDateString(); const clock = (at) => new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit' }).format(at);
+    harbour.show(); // in the language of now
+    // What waits for a person: tickets nobody took, the open steps, and ideas.
+    const needs = [
+      state.help?.unread > 0 && !state.team && { icon: 'support', hot: true, title: t('h_answer'), text: t('h_answerText'), act: button(t('open'), () => go('support')) },
+      ...g.desk.list.filter((x) => x.open && !x.taken).map((x) => ({ icon: 'tickets', hot: true, title: t('h_ticket').replace('{w}', x.who ?? x.name), text: x.subject || t('h_ticketText'), act: button(t('open'), () => go('desk')) })),
+      ...ready.todo(g),
+      ...suggestions(g).slice(0, 3).map((x) => ({ icon: x.icon, title: x.title, text: x.text, act: button(x.label, x.act), hide: { label: `${t('tipHide')}: ${x.title}`, title: t('tipHide'), act: () => { hideTip(g, x.id); render(); } } })),
+    ].filter(Boolean);
+    const item = (x, n = -1) => {
+      if (x.act) x.act.classList.toggle('main', n === 0); // one main button, on what comes first
+      return h('div', { className: x.hot ? 'row item hot' : 'row item' }, icon(x.icon), h('div', { className: 'what' }, h('b', {}, x.title), h('p', { className: 'soft' }, x.text)),
+        h('div', { className: 'acts' }, x.act, x.hide && h('button', { type: 'button', className: 'bare', 'aria-label': x.hide.label, title: x.hide.title, onclick: x.hide.act }, icon('close'))));
+    };
+    const games = g.giveaways.filter((x) => !x.done); const [next] = g.scheduled;
+    const running = [
+      ...timers.slice(0, 4).map((c) => ({ icon: 'temp', title: c.fullName, text: about(c), act: button(t('edit'), () => editDialog(c)) })),
+      ...(timers.length > 4 ? [{ icon: 'temp', title: count(timers.length - 4, 'h_more'), text: t('tempTitle'), act: button(t('h_all'), () => go('temp')) }] : []),
+      ...games.map((x) => ({ icon: 'giveaways', title: x.prize, text: t('h_ends').replace('{d}', when(x.endsAt)), act: button(t('open'), () => go('giveaways')) })),
+      ...(next ? [{ icon: 'announce', title: count(g.scheduled.length, 'h_planned'), text: t('h_next').replace('{m}', next.text.split('\n')[0].slice(0, 60)).replace('{d}', when(next.at)), act: may('schedule') && button(t('h_all'), () => go('schedule')) }] : []),
+    ];
+    const stopped = g.done.filter((x) => x.kind === 'guard' && today(x.at)); const [safe] = g.backups.filter((b) => b.kind === 'auto' && today(b.at)); const said = (k, what) => t(k).replace('{c}', what ?? '?');
+    const done = [
+      stopped.length && { icon: 'guard', text: t('h_guard').replace('{n}', count(stopped.length, 'h_accounts')), at: stopped[0].at },
+      ...g.done.filter((x) => x.kind !== 'guard' && today(x.at)).slice(0, 6).map((x) => ({ icon: x.kind === 'closed' ? 'temp' : 'announce', text: said(`h_${x.kind}`, x.what), at: x.at })),
+      ...g.giveaways.filter((x) => x.done && today(x.endsAt)).map((x) => ({ icon: 'giveaways', text: said('h_drew', x.prize), at: x.endsAt })),
+      safe && { icon: 'backups', text: t('h_backup'), at: safe.at },
+    ].filter(Boolean).sort((a, b) => b.at - a.at);
+    const title = (k, n, ...more) => h('div', { className: 'title' }, h('h2', {}, t(k), n ? h('small', {}, String(n)) : null), more);
+    const kinds = ['text', 'voice', 'announcement', 'forum', 'stage'].map((k) => [t(k), g.channels.filter((c) => c.type === k).length]).filter(([, n]) => n);
+    const fact = (label, value, more) => h('div', {}, h('dt', {}, label, more && h('small', {}, more)), h('dd', {}, value));
+    return [h('div', { className: 'home' },
+      h('div', { className: 'hello' }, h('h1', {}, `${t('hello')}, ${g.owner ?? g.name}`), h('p', { className: 'soft' }, needs.length ? t('h_lead').replace('{n}', count(needs.length, 'h_things')) : t('h_leadNone'))),
+      h('div', { className: 'view' }, harbour.el, h('span', { className: 'glass chip' }, h('i', { className: 'dot' }), t('h_watch').replace('{n}', count(g.channels.length, 'nChannels')))),
+      h('div', { className: 'lists' },
+        h('section', {}, title('h_needs', needs.length), needs.map(item), ready.progress(g)),
+        h('section', {}, title('h_running', timers.length + games.length + g.scheduled.length, may('create') && h('button', { type: 'button', className: 'bare add', 'aria-label': t('newTemp'), title: t('newTemp'), onclick: () => createDialog(true) }, icon('plus'))), running.length ? running.map((x) => item(x)) : h('p', { className: 'soft none' }, t('h_runningNone'))),
+        h('section', {}, title('h_done', done.length), done.length ? done.map((x) => h('div', { className: 'row did' }, icon(x.icon), h('span', { className: 'what' }, x.text), h('time', {}, clock(x.at)))) : h('p', { className: 'soft none' }, t('h_doneNone'))),
+        may('create') && h('section', {}, title('quick'), h('div', { className: 'quick' }, quickActions().map(([i, label, act]) => h('button', { type: 'button', onclick: act }, icon(i), label))))),
+      h('div', { className: 'numbers' },
         charts.days(t('ch_messages'), g.days.map((d) => ({ day: d.day, value: d.m }))),
         charts.days(t('ch_members'), g.days.map((d) => ({ day: d.day, value: d.c, more: d.j || d.l ? `+${d.j} −${d.l}` : '' })), { kind: 'line', headline: charts.number(g.members) }),
-        charts.meters(t('ch_channels'), ['text', 'voice', 'announcement', 'forum', 'stage'].map((k) => [t(k), g.channels.filter((c) => c.type === k).length]).filter(([, n]) => n), charts.number(g.channels.length))),
-      h('div', { className: 'pair' },
-        h('section', { className: 'card' }, h('h2', {}, t('tips')), tips.length ? tips.map((x) => h('div', { className: 'row tip' }, icon(x.icon), h('div', { className: 'what' }, h('b', {}, x.title), h('p', { className: 'soft' }, x.text)),
-          h('div', { className: 'acts' }, button(x.label, x.act), h('button', { type: 'button', className: 'bare', 'aria-label': `${t('tipHide')}: ${x.title}`, title: t('tipHide'), onclick: () => { hideTip(g, x.id); render(); } }, icon('close'))))) : h('p', { className: 'soft' }, t('tipsNone'))),
-        h('section', { className: 'card' }, h('div', { className: 'cat flat' }, h('h2', {}, t('tempTitle')), h('button', { type: 'button', className: 'bare add', 'aria-label': t('newTemp'), title: t('newTemp'), onclick: () => createDialog(true) }, icon('plus'))),
-          timers.length ? timers.slice(0, 4).map((c) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, c.fullName), h('small', { className: 'gold' }, about(c))), h('div', { className: 'acts' }, button(t('edit'), () => editDialog(c))))) : h('p', { className: 'soft' }, t('tempEmpty')),
-          timers.length > 4 ? button(t('showAll').replace('{n}', timers.length), () => go('temp')) : null)),
-      may('create') && h('section', {}, h('h2', {}, t('quick')), h('div', { className: 'quick' }, quickActions().map(([i, label, act]) => h('button', { type: 'button', onclick: act }, icon(i), label)))),
-    ];
+        h('dl', { className: 'tally' }, fact(t('ch_channels'), charts.number(g.channels.length), kinds.map(([k, n]) => `${k} ${n}`).join(', ')), fact(t('statTickets'), charts.number(g.desk.list.filter((x) => x.open).length)), fact(t('statTimers'), charts.number(timers.length)), fact(t('statPlanned'), charts.number(g.scheduled.length)), fact(t('statLocked'), charts.number(g.channels.filter((c) => c.locked).length)), fact(t('ping'), h('span', { id: 'ping' }, pingText())))),
+    )];
   },
   channels(g) {
     const group = (title, id, q) => {
@@ -916,7 +939,7 @@ function fold(parts) {
   const keep = (list, id) => { localStorage.menuOpen = JSON.stringify(list); render(); $(id)?.focus(); };
   return [...all.flatMap(([key, links]) => {
     const on = open.includes(key); const here = links.filter((x) => on || x.getAttribute('aria-current') === 'page');
-    return [h('h2', {}, h('button', { type: 'button', id: `part-${key}`, className: 'part', 'aria-expanded': String(on), onclick: () => keep(on ? open.filter((x) => x !== key) : [...open, key], `part-${key}`) }, h('span', { className: `tile ${key}` }, icon(key)), h('span', {}, t(key)), icon('fold'))), ...here];
+    return [h('h2', {}, h('button', { type: 'button', id: `part-${key}`, className: 'part', 'aria-expanded': String(on), onclick: () => keep(on ? open.filter((x) => x !== key) : [...open, key], `part-${key}`) }, icon(key), h('span', {}, t(key)), icon('fold'))), ...here];
   }), h('button', { type: 'button', id: 'part-all', className: 'part all', onclick: () => keep(every ? [] : all.map(([key]) => key), 'part-all') }, t(every ? 'menu_close' : 'menu_open'))];
 }
 // Someone who may only look gets no buttons.
@@ -937,9 +960,9 @@ function render() {
   $('theme').replaceChildren(icon(dark ? 'light' : 'dark'));
   $('theme').title = t(dark ? 'light' : 'dark'); $('theme').setAttribute('aria-label', $('theme').title);
   $('again').replaceChildren(icon('again')); $('again').title = t('refresh'); $('again').setAttribute('aria-label', t('refresh'));
-  $('search').placeholder = t('search'); $('search').setAttribute('aria-label', t('search'));
+  $('search').placeholder = t('b_find'); $('search').setAttribute('aria-label', t('search'));
   // A stopped bot must not look online.
-  for (const id of ['nav', 'foot', 'find']) $(id).inert = Boolean(problem);
+  for (const id of ['nav', 'foot', 'find', 'bar']) $(id).inert = Boolean(problem);
   if (problem) { $('nav').replaceChildren(); $('main').replaceChildren(h('div', { className: 'notice', role: 'alert' }, t(problem))); return; }
   if (!state) { $('main').replaceChildren(h('p', {}, t('loading'))); return; }
   const g = guild();
@@ -947,7 +970,7 @@ function render() {
   const pic = g?.icon ?? state.bot.avatar;
   const portal = PORTAL.has(view);
   $('menu').replaceChildren(icon('menu'), h('span', {}, portal ? 'Haki Dev' : g?.name ?? state.bot.name)); $('menu').setAttribute('aria-label', t('menu'));
-  $('look').replaceChildren(icon('search')); $('look').setAttribute('aria-label', t('search')); $('look').hidden = !g || portal;
+  $('look').replaceChildren(icon('search')); $('look').setAttribute('aria-label', t('search')); $('look').hidden = !g;
   if (portal) $('server').replaceChildren(h('img', { className: 'pic', src: '/icon.svg', alt: '' }), h('div', {}, h('b', {}, state.team?.name ?? 'Haki Dev'), h('small', {}, state.team ? help.position(state.team.title) : t('myPortal')), state.team?.login && h('small', { title: state.team.login }, state.team.login)));
   else $('server').replaceChildren(g && !g.icon ? h('span', { className: 'pic' }, g.name[0]) : h('img', { className: 'pic', src: pic, alt: '' }),
     h('div', {}, state.guilds.length > 1
@@ -971,8 +994,14 @@ function render() {
     ['g_protect', link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('logs', t('logs')), link('backups', t('backups')), link('settings', t('settings'))],
   ])] : helpLinks));
   $('foot').replaceChildren(h('span', { className: 'live' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); help.callText(); tellLang(); }));
+  // The bar at the bottom of a phone.
+  const spot = (v, label, n = 0) => h('button', { type: 'button', 'aria-current': v === view ? 'page' : 'false', onclick: () => go(v) }, icon(v), h('span', {}, label), n > 0 && h('span', { className: 'badge', 'aria-label': `${n} ${t('s_fresh')}` }, String(n)));
+  $('bar').hidden = !g && !portal;
+  $('bar').replaceChildren(...(portal ? [spot('dev', t('portal_overview')), spot('tickets', t('s_tickets'), state.help?.unread), spot('chat', t('b_chat'), state.team?.unread)] : [spot('home', t('home')), spot('channels', t('channels')), state.help && spot('support', t('support'), state.team ? 0 : state.help.unread)]).filter(Boolean), h('button', { type: 'button', onclick: () => showMenu(true) }, icon('menu'), h('span', {}, t('b_menu'))));
+  // These pages fill the screen, and only their parts scroll.
+  document.body.classList.toggle('full', ['chat', 'tickets'].includes(view));
   $('where').textContent = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format();
-  $('find').hidden = !g || portal;
+  $('find').hidden = !g;
   alerts.draw();
   $('main').replaceChildren(...[
     account.notice(),
@@ -1008,9 +1037,9 @@ async function load() {
   // Redrawing would stop a sound or a film.
   if ([...$('main').querySelectorAll('audio,video')].some((x) => !x.paused && !x.ended)) return;
   // Redrawing would interrupt typing, so the composer keeps its cursor.
-  if (['s-key', 'm-find', 'c-filter', 't-find', 'my-shift'].includes(document.activeElement?.id)) return; // drawn again on the next change
+  if (['s-key', 'm-find', 'c-filter', 't-find', 't-tab', 'my-shift', 'k-after', 'f-saved'].includes(document.activeElement?.id)) return; // drawn again on the next change
   if (guild()?.job?.finished === false) setTimeout(() => { if (!$('dialog').open) load(); }, 1500);
-  const box = ['a-text', 'team-text'].includes(document.activeElement?.id) ? document.activeElement : null; const typing = box?.selectionStart;
+  const box = ['a-text', 'team-text', 'k-text'].includes(document.activeElement?.id) ? document.activeElement : null; const typing = box?.selectionStart;
   shown = now;
   render();
   if (box && $(box.id)) { $(box.id).focus(); $(box.id).setSelectionRange(typing, typing); }
@@ -1039,7 +1068,12 @@ $('search').onfocus = () => { picked = 0; showSearch(); };
 $('search').onblur = closeSearch;
 $('menu').onclick = () => showMenu(true); $('shade').onclick = () => showMenu(false); $('look').onclick = () => showFind(!document.body.classList.contains('search'));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('menu')) { showMenu(false); $('menu').focus(); } });
-matchMedia('(max-width:760px)').addEventListener('change', () => showMenu(false));
+// On a computer the search is in the menu. On a phone it is at the top, and the two buttons that are used less move into the menu.
+const phone = matchMedia('(max-width:760px)');
+function settle() {
+  if (phone.matches) { $('look').after($('find')); $('tools').append($('again'), $('theme')); } else { $('server').after($('find')); $('page').querySelector('header').append($('again'), $('theme')); }
+}
+settle(); phone.addEventListener('change', () => { showMenu(false); settle(); });
 $('search').onkeydown = (e) => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); picked = (picked + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % (found.length || 1); showSearch(); }
   else if (e.key === 'Enter') { e.preventDefault(); pick(picked); } else if (e.key === 'Escape') $('search').blur();

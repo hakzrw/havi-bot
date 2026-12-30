@@ -66,10 +66,10 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
   const lasted = (s) => (s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`);
   function message(m, before) {
     if (m.kind === 'call') return h('div', { className: 'called' }, icon(m.video ? 'video' : 'phone'), h('span', {}, `${t(`ca_${m.secs === null ? 'missed' : 'done'}${m.mine ? 'Mine' : ''}`).replace('{n}', m.by)}${m.secs === null ? '' : ` · ${lasted(m.secs)}`} · ${clock(m.at)}`));
-    const x = who(m.who); const near = before && before.who === m.who && m.at - before.at < 300_000 && day(before.at) === day(m.at); const ticket = m.ticket && data().tickets.find((y) => y.id === m.ticket);
+    const x = who(m.who); const near = before && before.kind !== 'call' && before.who === m.who && m.at - before.at < 300_000 && day(before.at) === day(m.at); const ticket = m.ticket && data().tickets.find((y) => y.id === m.ticket);
     const gone = (m.mine || (state().team?.boss && room === 'team')) && h('button', { type: 'button', className: 'x', title: t('chat_delete'), 'aria-label': t('chat_delete'), onclick: async () => { try { await send('unsay', { id: m.id }); } catch (e) { toast(e.message); } } }, '×');
-    return h('div', { className: `msg${m.mine ? ' own' : ''}${near ? ' near' : ''}` }, m.mine ? null : near ? h('span', { className: 'gap' }) : face(x ? { ...x, status: null } : { name: m.by }),
-      h('div', { className: 'bubble' }, near ? null : h('div', { className: 'meta' }, m.mine ? null : h('b', {}, m.by), m.mine ? null : h('span', {}, position(m.title)), h('small', {}, clock(m.at))), gone,
+    return h('div', { className: `msg${m.mine ? ' own' : ''}${near ? ' near' : ''}` }, h('div', { className: 'from', title: position(m.title) }, near ? null : [h('b', {}, m.mine ? t('ct_self') : x?.name ?? m.by), h('span', {}, position(m.title)), h('small', {}, clock(m.at))]),
+      h('div', { className: 'told' }, gone,
         m.kind === 'escalated' ? h('b', { className: 'flag' }, icon('escalate'), t('ct_escalated')) : m.kind === 'note' ? h('b', { className: 'flag' }, icon('note'), m.head) : m.kind === 'voice' ? h('b', { className: 'flag' }, icon('mic'), t('vm_title')) : null,
         m.ticket ? h('div', { className: 'about' }, h('span', {}, `${t('s_ticket')} ${m.ticket}`), ticket ? chip(ticket) : null, ticket ? h('small', {}, `${ticket.userName}: ${ticket.messages[0].text.slice(0, 90)}`) : h('small', {}, t('ct_gone')), ticket ? button(t('open'), () => openTicket(ticket)) : null) : null,
         m.text ? h('p', {}, m.text) : null, m.files.length ? h('div', { className: 'files' }, m.files.map((f) => show(f, m.kind === 'voice'))) : null));

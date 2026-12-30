@@ -15,7 +15,7 @@ Running a server should feel like hosting a party, not filling in a tax form. Ha
 - 🛡️ **Guards the door** while you sleep.
 - 💾 **Remembers** how your server looked and every setting, in case someone presses the wrong button. Even the one that removes Haki.
 - 🔔 **Taps you on the shoulder** when something happens, and announces your new TikToks.
-- 🌊 **Looks good** doing it. Yes, that's a lighthouse in a storm.
+- 🌊 **Looks good** doing it. One calm page tells you what needs you, and what Haki did while you had coffee. ☕
 
 It throws the parties: birthdays, giveaways, levels, coins and pick-your-own roles. Everyone gets their picture on a card. 🖼️
 

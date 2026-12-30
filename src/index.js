@@ -155,7 +155,7 @@ client.once(Events.ClientReady, async () => {
   const tick = async () => {
     if (busy) return;
     busy = true;
-    try { await closeExpired(client, store); await tickLife(client, ctx); } catch (e) { console.error(e); } finally { busy = false; }
+    try { await closeExpired(client, store, ctx); await tickLife(client, ctx); } catch (e) { console.error(e); } finally { busy = false; }
   };
   await tick();
   setInterval(tick, 30_000);

@@ -1,6 +1,7 @@
 // The checklist on the home page, and the test of the whole server.
 const MONTH = 30 * 86_400_000;
 export function readyPart({ h, t, button, count, call, run, go, may, state, openForm, redraw, hidden, hide }) {
+  let shown = false; // stays open after a redraw
   function steps(g) {
     const fine = g.tested && !g.tested.bad && g.tested.at > Date.now() - MONTH;
     return [
@@ -29,14 +30,13 @@ export function readyPart({ h, t, button, count, call, run, go, may, state, open
       ].filter(Boolean));
     }, (e) => box.replaceChildren(h('p', { className: 'error' }, e.message)));
   }
-  function card(g) {
-    const all = steps(g); const done = all.filter((x) => x.ok); const open = all.filter((x) => !x.ok);
-    return h('div', { className: 'card status ready' }, h('div', { className: 'top' }, h('h2', {}, t(open.length ? 'rd_title' : 'rd_done')), h('b', {}, t('rd_of').replace('{a}', done.length).replace('{b}', all.length))),
-      h('div', { className: 'track', 'aria-hidden': 'true' }, all.map((x, n) => h('i', { className: n < done.length ? 'on' : '' }))),
-      open.map((x) => h('div', { className: 'row' }, h('span', { className: 'step', 'aria-hidden': 'true' }), h('div', { className: 'what' }, h('b', {}, t(`rd_${x.id}`)), h('p', { className: 'soft' }, x.text)),
-        h('div', { className: 'acts' }, x.act || null, x.must ? null : h('button', { type: 'button', className: 'bare', 'aria-label': `${t('rd_skip')}: ${t(`rd_${x.id}`)}`, title: t('rd_skip'), onclick: () => { hide(g, x.id); redraw(); } }, '×')))),
-      done.length ? h('ul', { className: 'dones' }, done.map((x) => h('li', {}, t(`rd_${x.id}`)))) : null,
-      open.some((x) => x.id === 'test') || !may('checkup') ? null : button(t('ck_again'), test));
+  // The steps that are still open, as rows of the list on the home page.
+  const todo = (g) => steps(g).filter((x) => !x.ok).map((x) => ({ icon: 'check', title: t(`rd_${x.id}`), text: x.text, act: x.act || null, hide: x.must ? null : { label: `${t('rd_skip')}: ${t(`rd_${x.id}`)}`, title: t('rd_skip'), act: () => { hide(g, x.id); redraw(); } } }));
+  // How far the server is. Opens to show what is done.
+  function progress(g) {
+    const all = steps(g); const done = all.filter((x) => x.ok); const checked = done.some((x) => x.id === 'test');
+    return h('details', { className: 'ready', open: shown, ontoggle: (e) => { shown = e.currentTarget.open; } }, h('summary', {}, h('b', {}, t(done.length === all.length ? 'rd_done' : 'rd_title')), h('span', { className: 'track', 'aria-hidden': 'true' }, all.map((x, n) => h('i', { className: n < done.length ? 'on' : '' }))), h('span', { className: 'soft' }, t('rd_of').replace('{a}', done.length).replace('{b}', all.length))),
+      h('ul', { className: 'dones' }, done.map((x) => h('li', {}, t(`rd_${x.id}`)))), checked && may('checkup') ? button(t('ck_again'), test) : null);
   }
-  return { card, test };
+  return { todo, progress, test };
 }

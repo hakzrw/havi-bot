@@ -12,7 +12,7 @@ export function charts({ h, lang }) {
     const cols = points.map((p, n) => {
       const text = `${number(p.value ?? 0)}${p.more ? ` · ${p.more}` : ''}`; const mark = h('i'); if (p.value === null) mark.hidden = true;
       mark.style[kind === 'line' ? 'bottom' : 'height'] = `${at(p.value ?? low) * 100}%`; if (kind !== 'line' && p.value) mark.style.minHeight = '3px';
-      const col = h('div', { className: 'col', tabIndex: n === points.length - 1 ? 0 : -1, role: 'img', 'aria-label': `${dayName(p.day, true)}: ${text}` }, mark, h('span', { className: n < points.length / 2 ? 'tip' : 'tip end', 'aria-hidden': 'true' }, h('b', {}, text), dayName(p.day, true)));
+      const col = h('div', { className: n === points.length - 1 ? 'col now' : 'col', tabIndex: n === points.length - 1 ? 0 : -1, role: 'img', 'aria-label': `${dayName(p.day, true)}: ${text}` }, mark, h('span', { className: n < points.length / 2 ? 'tip' : 'tip end', 'aria-hidden': 'true' }, h('b', {}, text), dayName(p.day, true)));
       return col;
     });
     const plot = h('div', { className: `plot ${kind}`, role: 'group', 'aria-label': title, onkeydown: (e) => {

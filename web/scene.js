@@ -1,5 +1,6 @@
 // The storm window on the home page: a lighthouse in the rain, drawn here and moved by style.css.
 // Each layer is its own drawing: [class, viewBox, shapes]. Phones move whole pictures smoothly, but not the shapes inside one.
+const wave = (high) => `q37.500 -${high} 75 0${'t75 0'.repeat(17)}`;
 const LAYERS = [
   ['', '0 0 500 500', '<defs><linearGradient id="storm-bsky" x2="0" y2="1"><stop stop-color="#11183f"/><stop offset=".7" stop-color="#3c4a9c"/><stop offset="1" stop-color="#7f86d8"/></linearGradient></defs><path d="M0 0H500V500H0z" fill="url(#storm-bsky)"/>'],
   ['move bolt', '0 0 500 500', '<path d="M0 0H500V360H0z" fill="#dfe6ff"/><path d="M118 96l-22 52h20l-26 62 58 -78h-24l20 -36z" fill="#fff6d8"/>'],
@@ -16,19 +17,30 @@ const LAYERS = [
   ['', '0 0 500 500', '<path d="M60 150A212 212 0 0 1 190 48" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" opacity=".28"/>'],
 ];
 
+// The same lighthouse on a calm evening, for the home page. It is drawn from the right edge, so a wider window only shows more sea.
+const CALM = [
+  ['', '0 0 1000 196', '<defs><linearGradient id="calm-sky" x2="0" y2="1"><stop stop-color="var(--sky1)"/><stop offset=".62" stop-color="var(--sky2)"/><stop offset="1" stop-color="var(--sky3)"/></linearGradient></defs><path d="M0 0H1000V196H0z" fill="url(#calm-sky)"/>'],
+  ['move turn', '0 0 1844 130', '<defs><linearGradient id="calm-r"><stop stop-color="#ffe2a0" stop-opacity=".75"/><stop offset=".14" stop-color="#ffe2a0" stop-opacity=".4"/><stop offset=".3" stop-color="#ffe2a0" stop-opacity=".12"/><stop offset=".5" stop-color="#ffe2a0" stop-opacity="0"/></linearGradient><linearGradient id="calm-l" x1="1" x2="0"><stop stop-color="#ffe2a0" stop-opacity=".75"/><stop offset=".14" stop-color="#ffe2a0" stop-opacity=".4"/><stop offset=".3" stop-color="#ffe2a0" stop-opacity=".12"/><stop offset=".5" stop-color="#ffe2a0" stop-opacity="0"/></linearGradient></defs><path d="M922 63L1844 -90V220L922 67z" fill="url(#calm-r)"/><path d="M922 63L0 -90V220L922 67z" fill="url(#calm-l)"/>'],
+  ['move wave w1', '-20 140 1350 60', `<path d="M-20 148${wave(10)}V200H-20z" fill="var(--sea1)"/>`],
+  ['', '0 0 1000 196', '<path d="M866 172q16-22 42-24h30q26 4 40 24z" fill="#1a1450"/><g transform="translate(922 152) scale(.42)"><path d="M-34 0H34L22 -180H-22z" fill="#f6f2ff"/><path d="M-31.600 -36H31.600L29.200 -72H-29.200zM-26.800 -108H26.800L24.400 -144H-24.400z" fill="#7c4dff"/><path d="M8 -180H22L34 0H12z" fill="#1c1150" opacity=".32"/><path d="M-9 0v-22q0-10 9-10t9 10v22z" fill="#2a1a6b"/><path d="M-32 -190h64v10h-64z" fill="#3b2596"/><path d="M-15 -224h30v34h-30z" fill="#ffe3a0"/><path d="M-5 -224v34M5 -224v34" stroke="#3b2596" stroke-width="2.500"/><path d="M-20 -224q2 -22 20 -28 18 6 20 28z" fill="#7c4dff"/><path d="M0 -252v-14" stroke="#c4b5fd" stroke-width="3"/></g>'],
+  ['move wave w2', '-20 150 1350 60', `<path d="M-20 166${wave(10)}V210H-20z" fill="var(--sea2)"/>`],
+  ['move wave w3', '-20 150 1350 60', `<path d="M-20 182${wave(8)}V210H-20z" fill="var(--sea3)"/>`],
+];
+
 const PAUSE = 'M6 4h4v16H6zM14 4h4v16h-4z'; const PLAY = 'M7 4l13 8-13 8z';
 const node = (text) => document.importNode(new DOMParser().parseFromString(text, 'image/svg+xml').documentElement, true);
 
-export function scene({ h, label }) {
-  // The window is 500 units wide. Each layer gets its place in percent, so it always keeps its shape.
-  const glass = h('div', { className: 'pane', 'aria-hidden': 'true' }, LAYERS.map(([name, box, shapes]) => {
-    const [x, y, width, height] = box.split(' ').map((n) => `${n / 5}%`);
+export function scene({ h, label, calm = false }) {
+  // The storm is 500 units wide, the calm sea 1000 by 196. Each layer gets its place in percent, so it always keeps its shape.
+  const [wide, high] = calm ? [1000, 196] : [500, 500];
+  const glass = h('div', { className: 'pane', 'aria-hidden': 'true' }, (calm ? CALM : LAYERS).map(([name, box, shapes]) => {
+    const [x, y, width, height] = box.split(' ').map((n, i) => `${(n / (i % 2 ? high : wide)) * 100}%`);
     const layer = node(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" class="${name}">${shapes}</svg>`);
     Object.assign(layer.style, { left: x, top: y, width, height });
     return layer;
   }));
   const button = h('button', { type: 'button', className: 'hold' });
-  const el = h('div', { className: 'storm' }, h('div', { className: 'rivets', 'aria-hidden': 'true' }, Array.from({ length: 8 }, () => h('i'))), glass, button);
+  const el = h('div', { className: calm ? 'storm calm' : 'storm' }, calm ? null : h('div', { className: 'rivets', 'aria-hidden': 'true' }, Array.from({ length: 8 }, () => h('i'))), glass, button);
   const show = () => {
     // People who asked their device for less movement (some battery savers ask too) start with a still scene and can play it.
     const paused = localStorage.scenePaused ? localStorage.scenePaused === '1' : matchMedia('(prefers-reduced-motion:reduce)').matches;

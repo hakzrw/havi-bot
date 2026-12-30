@@ -32,7 +32,7 @@ export function portalPages({ h, charts, t, button, field, select, heading, when
     const list = data().replies ?? []; if (!list.length) return null;
     const pick = select('f-saved', [['', t('sr_pick')], ...list.map((r) => [String(r.id), nameOf(r)])], '');
     pick.setAttribute('aria-label', t('sr_title'));
-    pick.onchange = () => { const r = list.find((x) => String(x.id) === pick.value); if (!r) return; const own = inLang(r, ticket.lang).replaceAll('{name}', ticket.userName); text.value = (text.value.trim() ? `${text.value.trimEnd()}\n\n${own}` : own).slice(0, 2000); pick.value = ''; text.focus(); };
+    pick.onchange = () => { const r = list.find((x) => String(x.id) === pick.value); if (!r) return; const own = inLang(r, ticket.lang).replaceAll('{name}', ticket.userName); text.value = (text.value.trim() ? `${text.value.trimEnd()}\n\n${own}` : own).slice(0, 2000); pick.value = ''; text.dispatchEvent(new Event('input')); text.focus(); };
     return pick;
   }
 

@@ -15,7 +15,7 @@ Gérer un serveur devrait ressembler à une fête, pas à une déclaration d'imp
 - 🛡️ **Il garde la porte** pendant que tu dors.
 - 💾 **Il se souvient** de ton serveur et de tous tes réglages, au cas où quelqu'un appuie sur le mauvais bouton. Même celui qui renvoie Haki.
 - 🔔 **Il te fait signe** quand il se passe quelque chose, et annonce tes nouveaux TikTok.
-- 🌊 **Il a du style.** Oui, c'est bien un phare dans la tempête.
+- 🌊 **Il a du style.** Une page toute calme te dit ce qui t'attend, et ce que Haki a fait pendant ton café. ☕
 
 Il organise la fête : anniversaires, concours, niveaux, pièces et rôles au choix. Chacun a sa photo sur une carte. 🖼️
 
