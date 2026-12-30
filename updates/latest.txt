@@ -1,1 +1,1 @@
-HAVI 3.36.0 https://raw.githubusercontent.com/hakzrw/havi-bot/main/updates/havi-3.36.0.json e603c21c4034e7f6d14bf7709a703c23a5b4e3f4409909823f05f6a5f9d73324
+HAVI 3.37.0 https://raw.githubusercontent.com/hakzrw/havi-bot/main/updates/havi-3.37.0.json aa9275309117b8b3f4b05bea0912336c82cc30021077328da76e8d66902780cf

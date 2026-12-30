@@ -176,6 +176,9 @@ function explain(error) {
   return [500, { code: 'unknown' }];
 }
 
+// What the pages of the team can ask of its chat.
+const CHAT = ['say', 'unsay', 'heard', 'shift', 'edit', 'react', 'pin', 'typing', 'setChannel', 'dropChannel'];
+
 // A file from the team chat. Browsers ask for parts of audio and video.
 function sendFile(req, res, file, missing) {
   if (!file) return missing();
@@ -460,9 +463,10 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       if (ctx.support && url.pathname.startsWith('/api/support')) {
         const { support } = ctx;
         const own = await managers.guilds(userId);
-        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), dev: support.isDev(userId), ...(support.isDev(userId) ? support.tools(userId) : {}), ai: ctx.assistant.ready, ...(support.isDev(userId) ? { chat: ctx.team.chat(userId, url.searchParams.get('room') ?? 'team'), people: ctx.team.people(userId), roomFresh: ctx.team.fresh(userId, 'team'), auto: ctx.team.data.auto, calls: ctx.team.calls.list(userId) } : { chat: null }), reviews: support.can(userId, 'servers') || support.isLead(userId) ? support.reviews(userId) : null, lessons: support.isDev(userId) ? support.lessons() : null, me: support.isBoss(userId) ? support.profile({ id: userId, name: own[0] ? (await managers.get(own[0], userId))?.name : await client.users.fetch(userId).then((u) => u.username, () => '') }) : null, servers: support.can(userId, 'servers') ? support.servers(new Set(own.map((g) => g.id)), userId) : null, devs: support.isBoss(userId) && ctx.devs ? { codes: (logins?.waiting() ?? []).filter((x) => x.userId !== userId).map(({ userId: id, ...x }) => ({ ...x, name: support.staff({ id }).name })), list: ctx.devs.list(), log: ctx.devs.log(), possible: ctx.devs.keepsData, jobs: JOBS } : null, health: support.can(userId, 'status') ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
+        if (req.method === 'GET' && url.pathname === '/api/support') return json(200, { tickets: support.listFor(userId), dev: support.isDev(userId), ...(support.isDev(userId) ? support.tools(userId) : {}), ai: ctx.assistant.ready, ...(support.isDev(userId) ? { ...ctx.team.chat(userId, url.searchParams.get('room') ?? 'team', Number(url.searchParams.get('at')) || null), channels: ctx.team.channels(userId), ticketRooms: ctx.team.ticketRooms(userId), people: ctx.team.people(userId), auto: ctx.team.data.auto, calls: ctx.team.calls.list(userId) } : { chat: null }), reviews: support.can(userId, 'servers') || support.isLead(userId) ? support.reviews(userId) : null, lessons: support.isDev(userId) ? support.lessons() : null, me: support.isBoss(userId) ? support.profile({ id: userId, name: own[0] ? (await managers.get(own[0], userId))?.name : await client.users.fetch(userId).then((u) => u.username, () => '') }) : null, servers: support.can(userId, 'servers') ? support.servers(new Set(own.map((g) => g.id)), userId) : null, devs: support.isBoss(userId) && ctx.devs ? { codes: (logins?.waiting() ?? []).filter((x) => x.userId !== userId).map(({ userId: id, ...x }) => ({ ...x, name: support.staff({ id }).name })), list: ctx.devs.list(), log: ctx.devs.log(), possible: ctx.devs.keepsData, jobs: JOBS } : null, health: support.can(userId, 'status') ? ctx.health?.read(client, { version: updates.version, signIn: Boolean(signIn), open: await openToAll() }) ?? null : null });
         const what = url.pathname.slice('/api/support/'.length);
         if (req.method === 'GET' && /^file\/[0-9a-f]{32}$/.test(what)) return sendFile(req, res, ctx.team.open(userId, what.slice(5)), () => json(404, { code: 'no_file' }));
+        if (req.method === 'GET' && what === 'find') return json(200, ctx.team.search(userId, url.searchParams.get('q')));
         if (req.method === 'POST' && what === 'upload') {
           if (!origins.includes(req.headers.origin) || req.headers['content-type'] !== 'application/octet-stream') return send(403, 'Forbidden');
           return json(200, { ok: true, file: await ctx.team.upload({ id: userId }, url.searchParams.get('name'), req) });
@@ -515,10 +519,11 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
           }
           ctx.devs[what === 'devchange' ? 'change' : 'remove'](body);
           if (!ctx.devs.can(body.id, 'servers')) support.endFor(String(body.id));
+          ctx.team.calls.tidy();
           if (what === 'devremove') { ctx.portal.leave(String(body.id)); ctx.team.leave(String(body.id)); logins.remove(String(body.id)); sessions.signOut(String(body.id)); }
           return json(200, { ok: true });
         }
-        if (req.method === 'POST' && ['open', 'reply', 'status', 'see', 'ask', 'leave', 'escalate', 'suggest', 'profile', 'naming', 'say', 'unsay', 'heard', 'shift', 'assign', 'review', 'rate', 'saveReply', 'deleteReply', 'addNote', 'deleteNote', 'train'].includes(what)) {
+        if (req.method === 'POST' && ['open', 'reply', 'status', 'see', 'ask', 'leave', 'escalate', 'suggest', 'profile', 'naming', ...CHAT, 'assign', 'review', 'rate', 'saveReply', 'deleteReply', 'addNote', 'deleteNote', 'train'].includes(what)) {
           if (!ours) return send(403, 'Forbidden');
           const body = await readBody(req);
           const at = own.find((g) => g.id === body.guildId) ?? own[0] ?? null;
@@ -534,7 +539,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
             return json(200, { ok: true });
           }
           if (['saveReply', 'deleteReply', 'addNote', 'deleteNote', 'train'].includes(what)) return json(200, { ok: true, ...ctx.portal[what](user, body) });
-          if (['say', 'unsay', 'heard', 'shift'].includes(what)) return json(200, { ok: true, ...ctx.team[what === 'shift' ? 'setShift' : what](user, body) });
+          if (CHAT.includes(what)) return json(200, { ok: true, ...ctx.team[what === 'shift' ? 'setShift' : what](user, body) });
           return json(200, { ok: true, ...(what === 'open' ? await support.open(user, own.find((g) => g.id === body.guildId) ?? null, body) : await support[what](user, body)) });
         }
         return send(404, 'Not found');

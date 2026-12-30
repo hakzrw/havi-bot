@@ -74,8 +74,10 @@ export class Support {
   get data() { return this.file.data; }
   save() {
     const old = Date.now() - KEEP_CLOSED;
-    this.data.tickets = this.data.tickets.filter((x) => !over(x) || x.updated > old);
+    const gone = this.data.tickets.filter((x) => over(x) && x.updated <= old);
+    if (gone.length) this.data.tickets = this.data.tickets.filter((x) => !gone.includes(x));
     this.file.save();
+    if (gone.length) this.crew?.ticketsGone(gone.map((x) => x.id));
   }
   // The person who runs Haki, and the devs they added.
   onTeam(userId) { return this.ctx.managers.isOperator(userId) || (this.ctx.devs?.has(userId) ?? false); }

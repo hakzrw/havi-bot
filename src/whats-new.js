@@ -7,17 +7,17 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.36.0',
+  version: '3.37.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.36.0',
-  title: 'Haki tidied its desk 🧹',
-  intro: 'Fewer boxes, more air, and a little glass. The lighthouse stays.',
-  items: ['☕ A calm home page: what needs you, what is running, and what Haki did today while you had coffee', '🪟 A new look on every page, day and night', '👍 On your phone, a bar at the bottom, right under your thumb'],
+  since: '3.37.0',
+  title: 'The Haki team learned to whisper 🤫',
+  intro: 'Behind the counter, the people who answer your tickets got a better place to talk.',
+  items: ['🎫 They sort out your ticket together, so you get one good answer instead of five', '🔎 They find what they said last month, even the joke about the elephant'],
   // The same in French.
-  fr: { title: 'Haki a rangé son bureau 🧹', intro: 'Moins de cases, plus d\'air, et un peu de verre. Le phare reste.', items: ['☕ Un accueil tout calme : ce qui t\'attend, ce qui est en cours, et ce que Haki a fait aujourd\'hui pendant ton café', '🪟 Un nouveau look sur chaque page, de jour comme de nuit', '👍 Sur ton téléphone, une barre en bas, juste sous ton pouce'],
-    owner: ['🎫 Dans ton portail, un ticket s\'ouvre à côté de la liste, avec ta réponse en dessous'] },
+  fr: { title: 'L\'équipe de Haki a appris à chuchoter 🤫', intro: 'Derrière le comptoir, les personnes qui répondent à tes tickets ont un meilleur endroit pour parler.', items: ['🎫 Elles règlent ton ticket ensemble, pour te donner une bonne réponse au lieu de cinq', '🔎 Elles retrouvent ce qu\'elles ont dit le mois dernier, même la blague sur l\'éléphant'],
+    owner: ['💬 Dans la discussion d\'équipe : réponses, réactions, @mentions, salons, recherche et messages épinglés', '🤐 Chaque ticket a son côté « Équipe seulement »'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🎫 In your portal, a ticket opens next to the list, with your answer below it'],
+  owner: ['💬 In the team chat: replies, reactions, @mentions, channels, search and pinned messages', '🤐 Each ticket has a "Team only" side'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

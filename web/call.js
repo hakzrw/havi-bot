@@ -1,5 +1,5 @@
 // Phone and video calls in the team chat. Sound and picture go straight between the browsers.
-export function callArea({ h, t, icon, toast, state, lang, people, onChange }) {
+export function callArea({ h, t, icon, toast, state, lang, people, title, onTyping, onChange }) {
   const conn = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join('');
   const box = document.getElementById('call'); const rings = document.getElementById('rings');
   let line = null; let ice = []; let now = null; let clock = null; let tune = null;
@@ -19,6 +19,7 @@ export function callArea({ h, t, icon, toast, state, lang, people, onChange }) {
   }
   async function handle(x) {
     if (x.what === 'hello') { ice = x.ice; if (now?.ready && x.room !== now.room) { close(); toast(t('ca_over')); } } // the line was gone for too long
+    else if (x.what === 'typing') onTyping(x);
     else if (x.what === 'ring') ringing(x);
     else if (x.what === 'quiet') quiet(x.room);
     else if (x.what === 'moved') { close(); toast(t('ca_moved')); }
@@ -41,7 +42,7 @@ export function callArea({ h, t, icon, toast, state, lang, people, onChange }) {
   function hush() { tune?.(); tune = null; }
   function ringing(x) {
     if (now?.room === x.room || [...rings.children].some((c) => c.dataset.room === x.room)) return;
-    const card = h('div', { className: 'ring', role: 'alertdialog', 'aria-label': t('ca_from').replace('{n}', x.name) }, h('div', { className: 'who' }, h('b', {}, x.name), h('small', {}, t(x.room === 'team' ? 'ca_ringTeam' : x.video ? 'ca_ringVideo' : 'ca_ring'))),
+    const card = h('div', { className: 'ring', role: 'alertdialog', 'aria-label': t('ca_from').replace('{n}', x.name) }, h('div', { className: 'who' }, h('b', {}, x.name), h('small', {}, t(!x.room.startsWith('dm:') ? 'ca_ringTeam' : x.video ? 'ca_ringVideo' : 'ca_ring'))),
       h('button', { type: 'button', className: 'main round', 'aria-label': t('ca_answer'), title: t('ca_answer'), onclick: () => { quiet(x.room); start(x.room, false); } }, icon('phone')),
       h('button', { type: 'button', className: 'main round', 'aria-label': t('ca_answerVideo'), title: t('ca_answerVideo'), onclick: () => { quiet(x.room); start(x.room, true); } }, icon('video')),
       h('button', { type: 'button', className: 'round hang', 'aria-label': t('ca_decline'), title: t('ca_decline'), onclick: () => { quiet(x.room); ask('decline', { room: x.room }).catch(() => {}); } }, icon('hang')));
@@ -141,7 +142,7 @@ export function callArea({ h, t, icon, toast, state, lang, people, onChange }) {
     const tiles = [...now.peers.values()].map((p) => tile(p.name, p.video, p.cam, p.mic, p.problem));
     const control = (i, label, act, on, cls = '') => h('button', { type: 'button', className: `round ${cls}`, 'aria-label': t(label), title: t(label), ...(on === null ? {} : { 'aria-pressed': String(on) }), onclick: act }, icon(i));
     const focus = document.activeElement?.closest?.('#call') ? document.activeElement.title : null;
-    box.replaceChildren(h('div', { className: 'callHead' }, h('div', { className: 'who' }, h('b', {}, other?.name ?? t('ct_all')), h('small', { id: 'call-time' }, now.waiting ? t('ca_calling') : long())), control(now.small ? 'grow' : 'shrink', now.small ? 'ca_grow' : 'ca_shrink', () => { now.small = !now.small; draw(); }, null)),
+    box.replaceChildren(h('div', { className: 'callHead' }, h('div', { className: 'who' }, h('b', {}, other?.name ?? title(now.room)), h('small', { id: 'call-time' }, now.waiting ? t('ca_calling') : long())), control(now.small ? 'grow' : 'shrink', now.small ? 'ca_grow' : 'ca_shrink', () => { now.small = !now.small; draw(); }, null)),
       h('div', { className: `grid n${Math.min(6, tiles.length + 1)}` }, tiles, tile(t('ca_me'), mirror, Boolean(track), now.mic, false)),
       h('div', { className: 'controls' }, control(now.mic ? 'mic' : 'muted', now.mic ? 'ca_mute' : 'ca_unmute', mute, !now.mic), control(now.cam ? 'video' : 'novideo', now.cam ? 'ca_camOff' : 'ca_camOn', camera, now.cam), navigator.mediaDevices?.getDisplayMedia ? control('screen', now.screen ? 'ca_screenOff' : 'ca_screen', present, Boolean(now.screen)) : null, control('hang', 'ca_hang', hangUp, null, 'hang')));
     // A video that moved in the page has to start again.
