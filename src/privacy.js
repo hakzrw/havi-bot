@@ -18,6 +18,8 @@ export function dataOf(guild, userId, ctx) {
     suggestions: Object.values(life.ideas ?? {}).filter((x) => x.by === userId).map((x) => ({ text: x.text, at: when(x.at), state: x.state })),
     votes: Object.values(life.ideas ?? {}).filter((x) => has(x.up, userId) || has(x.down, userId)).map((x) => ({ suggestion: x.text, vote: has(x.up, userId) ? 'for' : 'against' })),
     applications: Object.entries(life.applied ?? {}).filter(([k]) => k.endsWith(`:${userId}`)).map(([, x]) => ({ state: x.state, at: when(x.at) })),
+    // Written by the Haki team about the server, so its owner may know that they exist.
+    ...(userId === guild.ownerId && ctx.portal?.data.notes[guild.id]?.length ? { notesOfTheHakiTeamAboutThisServer: ctx.portal.data.notes[guild.id].length } : {}),
     moderation: ctx.cases.data.filter((c) => c.guildId === guild.id && c.userId === userId).map((c) => ({ case: c.id, action: c.action, reason: c.reason, at: when(c.at) })),
   };
 }

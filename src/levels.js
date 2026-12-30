@@ -7,6 +7,7 @@ import { DANGER } from './door.js';
 import { inGuild, inInteraction } from './lang.js';
 import { lifeOf } from './life.js';
 import { UserError } from './names.js';
+import { isOff } from './switches.js';
 
 const GOLD = 0xffd27a; const MINUTE = 60_000;
 const set = (settings, guild, change) => { settings.data[guild.id] = { ...settings.data[guild.id], ...change }; settings.save(); };
@@ -57,11 +58,12 @@ export async function countMessage(message, ctx, now = Date.now()) {
   const key = `${guild.id}:${author.id}`; if (last.get(key) > now - MINUTE) return;
   if (last.size > 50_000) last.clear(); last.set(key, now);
   const life = lifeOf(ctx, guild);
-  if (coins.on) { purse(life, author.id, message.member?.displayName ?? author.username).coins += 1; ctx.life.soon?.(); }
+  if (coins.on && !isOff('coins')) { purse(life, author.id, message.member?.displayName ?? author.username).coins += 1; ctx.life.soon?.(); }
   if (levels.on) await award(guild, message.member ?? { id: author.id, displayName: author.username }, 15 + Math.floor(Math.random() * 11), channel, ctx);
 }
 // Adds points, and tells everyone about a new level.
 export async function award(guild, member, points, channel, ctx) {
+  if (isOff('levels')) return;
   const levels = readLevels(ctx.settings, guild); const p = purse(lifeOf(ctx, guild), member.id, member.displayName);
   const before = levelOf(p.xp).level; p.xp += points; const { level } = levelOf(p.xp); ctx.life.soon?.();
   if (level === before) return;

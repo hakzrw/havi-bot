@@ -1,7 +1,7 @@
 // The notification area of the dashboard: a short list for each person. It holds no message texts, only what happened.
 const MAX = 40;
 const KEEP = 60 * 86_400_000;
-const TEAM = new Set(['ticket_new', 'ticket_answer', 'ticket_over', 'ticket_escalated', 'ticket_assigned', 'team_message', 'team_direct', 'review_new', 'review_yes', 'review_no', 'access_yes', 'access_no', 'code_stuck']);
+const TEAM = new Set(['ticket_new', 'ticket_answer', 'ticket_over', 'ticket_escalated', 'ticket_assigned', 'ticket_late', 'team_message', 'team_direct', 'review_new', 'review_yes', 'review_no', 'access_yes', 'access_no', 'code_stuck']);
 
 export class Feed {
   // file: a JsonFile with { next, people: { [userId]: { version, list: [{ id, at, kind, read, ... }] } } }

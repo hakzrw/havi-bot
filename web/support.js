@@ -1,8 +1,9 @@
 import { teamChat } from '/chat.js';
 import { FAQ } from '/faq-text.js';
+import { portalPages } from '/portal.js';
 
 // The Support page, and the page of the person who runs Haki.
-export function supportPages({ h, icon, charts, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw, isDialogOpen, state, account }) {
+export function supportPages({ h, icon, charts, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw, isDialogOpen, state, account, inline }) {
   let data = null; let tab = 'active'; let mineTab = 'active'; let query = ''; let past = null;
   const STATUSES = ['open', 'progress', 'waiting', 'escalated', 'resolved', 'closed'];
   const TONE = { open: 'time', progress: 'time', waiting: 'shut', escalated: 'shut', resolved: 'good', closed: '' };
@@ -36,6 +37,8 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     openForm(x ? `${t('tk_assign')}: ${t('s_ticket')} ${x.id}` : t('tk_assign'), [which && field(t('s_ticket'), which), field(t('tk_to'), to), h('p', { className: 'soft' }, t('tk_told'))].filter(Boolean), t('tk_assign'), () => send('assign', { id: x?.id ?? Number(which.value), to: to.value || null }));
   }
 
+  const tools = portalPages({ h, charts, t, button, field, select, heading, when, count, toast, post, openForm, redraw, isDialogOpen, state, data: () => data, send, go, inline });
+
   function newTicket() {
     const kind = select('f-kind', kinds(), 'question');
     const text = h('textarea', { id: 'f-text', rows: 7, maxLength: 2000, required: true, placeholder: t('s_placeholder') });
@@ -55,15 +58,17 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     const next = select('f-status', [['waiting', t('st_waitingTeam')], ['progress', t('st_progress')]], 'waiting');
     const draft = async (e) => { const el = e.currentTarget; el.disabled = true; el.textContent = t('ai_thinking'); try { text.value = (await post('/api/support/suggest', { id: x.id })).text; text.focus(); } catch (err) { toast(err.message); } finally { el.disabled = false; el.textContent = t('ai_suggest'); } };
     const inside = (title, list) => (list?.length ? h('div', { className: 'inside' }, h('b', {}, title), list.map((n) => h('p', {}, n))) : null);
-    const top = [h('p', { className: 'soft' }, dev ? `${[x.userName, x.guildName].filter(Boolean).join(' · ')} ` : `${t('st_now')} `, chip(x), dev ? h('span', { className: 'tag' }, chat.name(x.assignee)) : null), steps, talk,
+    const top = [h('p', { className: 'soft' }, dev ? `${[x.userName, x.guildName].filter(Boolean).join(' · ')} ` : `${t('st_now')} `, chip(x), dev ? h('span', { className: 'tag' }, chat.name(x.assignee)) : null, dev ? tools.timer(x) : null), steps, talk,
+      x.rating ? h('p', {}, tools.starsOf(x.rating.stars), x.rating.comment ? ` ${x.rating.comment}` : '') : null,
+      dev ? inside(t('pn_title'), data.servers?.find((s) => s.id === x.guildId)?.notes?.map((n) => `${n.by}: ${n.text}`)) : null,
       dev ? inside(t('note_team'), x.notes.map((n) => `${n.by} (${t(`note_${n.kind}`)}): ${n.text}${n.files?.length ? ` 📎 ${n.files.map((f) => f.name).join(', ')}` : ''}`)) : null, dev && x.notes.some((n) => n.files?.length) ? h('div', { className: 'acts' }, x.notes.flatMap((n) => n.files ?? []).map((f) => h('a', { className: 'btn', href: `/api/support/file/${f.id}`, target: '_blank', rel: 'noreferrer' }, f.name))) : null, dev ? inside(t('note_similar'), x.similar?.map((n) => `${n.id}. ${n.note}`)) : null];
     const acts = h('div', { className: 'acts' }, ...(dev ? [state().team?.ai && !over(x) && button(t('ai_suggest'), draft), x.status === 'open' && button(t('st_take'), set('progress')), !over(x) && button(t('tk_assign'), () => { close(); assignDialog(x); }), !boss && !over(x) && x.status !== 'escalated' && button(t('st_escalate'), () => { close(); escalateDialog(x); }),
-      !over(x) && button(t('st_finish'), () => { close(); finishDialog(x); }), over(x) && button(t('st_reopen'), set('open')), x.guildId && data.servers && button(t('s_server'), () => { close(); go('servers'); })] : [x.status !== 'closed' && button(t('s_close'), set('closed'))]).filter(Boolean));
+      !over(x) && button(t('st_finish'), () => { close(); finishDialog(x); }), over(x) && button(t('st_reopen'), set('open')), x.guildId && data.servers && button(t('s_server'), () => { close(); go('servers'); })] : [x.canRate && button(t(x.rating ? 'rt_change' : 'rt_do'), () => { close(); tools.rateDialog(x); }, x.rating ? '' : 'main'), x.status !== 'closed' && button(t('s_close'), set('closed'))]).filter(Boolean));
     const title = `${t('s_ticket')} ${x.id}: ${t(`s_${x.kind}`)}`;
     if (x.status === 'closed') openForm(title, [...top, h('p', { className: 'soft' }, t('st_isClosed')), acts].filter(Boolean), dev ? t('two_done') : t('s_new'), async () => {}, false, () => { if (!dev) setTimeout(newTicket); return ''; });
     else {
       let told;
-      openForm(title, [...top, field(t('s_answer'), text), dev && (x.status !== 'escalated' || boss) ? field(t('st_after'), next) : null, x.status === 'resolved' ? h('p', { className: 'soft' }, t('s_reopens')) : null, acts].filter(Boolean),
+      openForm(title, [...top, dev ? tools.replyPicker(x, text) : null, field(t('s_answer'), text), dev && (x.status !== 'escalated' || boss) ? field(t('st_after'), next) : null, x.status === 'resolved' ? h('p', { className: 'soft' }, t('s_reopens')) : null, acts].filter(Boolean),
         t('s_send'), async () => { told = (await send('reply', { id: x.id, text: text.value, status: next.value })).told; }, false, () => t(told ? 's_answered' : 's_answeredQuiet'));
     }
     talk.scrollTop = talk.scrollHeight;
@@ -82,9 +87,11 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     openForm(`${t('st_finish')}: ${t('s_ticket')} ${x.id}`, [field(t('st_as'), status), field(t('note_label'), note), h('p', { className: 'soft' }, `${t('note_help')}${data.ai ? ` ${t('note_ai')}` : ''}`)], t('st_finish'), () => send('status', { id: x.id, status: status.value, note: note.value }));
   }
 
-  const row = (x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, `${x.id}. ${t(`s_${x.kind}`)}`), chip(x), x.fresh && h('span', { className: 'tag shut' }, t('s_fresh')), data.dev && !x.mine && h('span', { className: 'tag' }, chat.name(x.assignee)),
+  const row = (x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, `${x.id}. ${t(`s_${x.kind}`)}`), chip(x), x.fresh && h('span', { className: 'tag shut' }, t('s_fresh')), data.dev && !x.mine && h('span', { className: 'tag' }, chat.name(x.assignee)), data.dev && !x.mine && tools.timer(x), x.rating && tools.starsOf(x.rating.stars),
     h('small', {}, [data.dev && !x.mine ? [x.userName, x.guildName].filter(Boolean).join(', ') : null, when(x.updated)].filter(Boolean).join(' · ')), h('small', {}, x.messages.findLast((m) => !m.auto).text)),
-  h('div', { className: 'acts' }, button(t('open'), () => openTicket(x))));
+  h('div', { className: 'acts' }, x.canRate && !x.rating && button(t('rt_do'), () => tools.rateDialog(x), 'main'), button(t('open'), () => openTicket(x))));
+  // The longest waiting first. Tickets where it's the person's turn come after.
+  const byWait = (list) => [...list].sort((a, b) => (a.since ?? Infinity) - (b.since ?? Infinity) || b.updated - a.updated);
   // One button for each status, with how many tickets have it.
   const pick = (list, current, change, mine) => h('div', { className: 'tabs', role: 'group', 'aria-label': t('st_filter') }, ['active', ...(mine ? [] : ['mine']), ...STATUSES, 'all'].map((s) => {
     const n = list.filter((x) => s === 'all' || (s === 'mine' && own(x)) || (s === 'active' ? !over(x) : x.status === s)).length;
@@ -206,6 +213,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
 
   const chat = teamChat({ h, t, icon, button, field, select, toast, post, openForm, redraw, isDialogOpen, state, lang: () => (document.documentElement.lang === 'fr' ? 'fr' : 'en'), data: () => data, send, refresh, position, statusName, chip, openTicket, escalate: () => escalateDialog(), assign: () => assignDialog() });
   return {
+    ...tools.pages, feature: tools.feature,
     refresh, position, data: () => data,
     openById(id) { const x = data?.tickets.find((y) => y.id === id); if (x) openTicket(x); },
     // The team's own chat.
@@ -231,7 +239,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     dev() {
       const x = data?.health;
       if (!data?.dev) return [heading(t('myPortal')), h('p', {}, t('loading'))];
-      const open = data.tickets.filter((y) => !over(y));
+      const open = byWait(data.tickets.filter((y) => !over(y)));
       const stat = (label, value) => h('div', {}, h('b', {}, String(value)), label);
       // What is fine needs no explanation: it shows only its name.
       const check = (good, title, text, link) => ({ good, el: good ? h('span', { className: 'fine', title: text }, h('span', { className: 'lamp', 'aria-hidden': 'true' }), title) : h('div', { className: 'row' }, h('span', { className: good === null ? 'lamp off' : 'lamp shut', 'aria-hidden': 'true' }), h('div', { className: 'what' }, h('b', {}, title), h('p', { className: 'soft' }, text)), link && h('div', { className: 'acts' }, h('a', { className: 'btn', href: link[1], target: '_blank', rel: 'noreferrer' }, link[0]))) });
@@ -242,6 +250,8 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
       return [heading(t('myPortal'), button(t('s_tickets'), () => go('tickets'), open.length ? 'main' : '')), h('br'),
         !x && h('section', { className: 'card' }, h('h2', {}, count(open.length, 's_nOpen')), open.length ? open.slice(0, 5).map(row) : h('p', { className: 'soft' }, t('s_noneOpen'))),
         x && h('div', { className: 'stats wide' }, stat(t('portal_up'), ago(x.started)), stat(t('version'), x.version), stat(t('s_servers'), x.servers), stat(t('s_openTickets'), open.length)),
+        data.switches?.some((y) => y.off) && h('div', { className: 'notice bad' }, h('p', {}, `${t('sw_now')}: ${data.switches.filter((y) => y.off).map((y) => tools.feature(y.id)).join(', ')}`), button(t('open'), () => go('switches'))),
+        tools.isNew() && h('div', { className: 'notice' }, h('p', {}, t('trn_nudge').replace('{n}', data.trained.length).replace('{m}', tools.lessons())), button(t('trn_title'), () => go('training'))),
         data.people?.length ? chat.atWork() : null, graphs,
         x && h('section', { className: 'card' }, h('h2', {}, t('portal_checks')), checks(
           check(x.connected, t('portal_link'), `${t(x.connected ? 'portal_linkOn' : 'portal_linkOff')} ${t('portal_reconnects').replace('{n}', x.reconnects)}`),
@@ -266,7 +276,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
       // Searches tickets, and the closing notes of tickets that are gone.
       const show = () => {
         const q = plain(query.trim()); const has = (...texts) => plain(texts.filter(Boolean).join(' ')).includes(q);
-        const list = q ? data.tickets.filter((x) => has(String(x.id), x.userName, x.guildName, ...x.messages.map((m) => m.text), ...x.notes.map((n) => n.text))) : only(data.tickets, tab);
+        const list = q ? data.tickets.filter((x) => has(String(x.id), x.userName, x.guildName, ...x.messages.map((m) => m.text), ...x.notes.map((n) => n.text))) : ['resolved', 'closed', 'all'].includes(tab) ? only(data.tickets, tab) : byWait(only(data.tickets, tab));
         const notes = data.lessons.filter((n) => !q || has(String(n.id), n.note));
         box.replaceChildren(h('section', { className: 'card' }, list.length ? list.map(row) : h('p', { className: 'soft' }, t('st_noneHere'))),
           h('details', { className: 'card answers', open: Boolean(q && notes.length) }, h('summary', {}, `${t('note_all')} (${notes.length})`), notes.length ? notes.slice(0, 50).map((n) => h('p', {}, `${n.id}. ${t(`s_${n.kind}`)} · ${n.by} · ${when(n.at)}: ${n.note}`)) : h('p', {}, t('note_none'))));
@@ -279,7 +289,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
       if (!data?.servers) return [heading(t('s_servers')), h('p', {}, t('loading'))];
       return [heading(t('s_servers')), h('p', { className: 'soft' }, t('s_serversHelp')), h('br'), reviewCard(), h('section', { className: 'card' }, data.servers.map((s) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, s.name), s.mine ? h('span', { className: 'tag' }, t('s_yours')) : s.status ? h('span', { className: s.status === 'on' ? 'tag good' : s.status === 'refused' ? 'tag shut' : 'tag' }, t(`s_st_${s.status}`)) : null, s.waiting && h('span', { className: 'tag time' }, t('rv_st_open')), s.status === 'on' && s.level && !s.mine ? h('span', { className: 'tag' }, t(`lvl_${s.level}`)) : null,
         h('small', {}, `${s.members} ${t('members')}${s.status === 'on' && !s.mine ? ` · ${t('until')} ${when(s.until)}` : ''}`), h('small', {}, s.mine && s.backup.last ? t('s_lastBackup').replace('{d}', when(s.backup.last)) : backupText(s.backup, s.status))),
-      h('div', { className: 'acts' }, s.mine || s.status === 'on' ? button(t('open'), () => choose(s.id), 'main') : s.status === 'asked' || s.waiting ? null : button(t('s_ask'), () => askDialog(s))))))];
+      h('div', { className: 'acts' }, button(`${t('pn_button')}${s.notes?.length ? ` (${s.notes.length})` : ''}`, () => tools.notesDialog(s)), s.mine || s.status === 'on' ? button(t('open'), () => choose(s.id), 'main') : s.status === 'asked' || s.waiting ? null : button(t('s_ask'), () => askDialog(s))))))];
     },
     // The devs, and what they did. Only for the person who runs Haki.
     devs() {
@@ -287,11 +297,12 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
       const { list, log, possible } = data.devs;
       return [heading(t('devs'), possible && button(t('devs_add'), () => devDialog(), 'main')), h('p', { className: 'soft' }, t('devs_help')), h('br'),
         !possible && h('div', { className: 'notice' }, t('two_storageDev')),
-        h('section', { className: 'card' }, h('h2', {}, t('devs_team')), list.length ? list.map((x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, x.staff ?? x.name), h('span', { className: 'tag' }, t('s_tickets')), h('span', { className: 'tag' }, x.job ? t(`job_${x.job}`) : position(x.title ?? 'Dev')), x.can.servers && h('span', { className: 'tag time' }, t(`lvl_${x.level}`)), RIGHTS.filter((r) => x.can[r]).map((r) => h('span', { className: 'tag time' }, t(`devs_tag_${r}`))), x.two && h('span', { className: 'tag' }, t('app_tag')),
+        h('section', { className: 'card' }, h('h2', {}, t('devs_team')), list.length ? list.map((x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, x.staff ?? x.name), h('span', { className: 'tag' }, t('s_tickets')), h('span', { className: 'tag' }, x.job ? t(`job_${x.job}`) : position(x.title ?? 'Dev')), x.can.servers && h('span', { className: 'tag time' }, t(`lvl_${x.level}`)), RIGHTS.filter((r) => x.can[r]).map((r) => h('span', { className: 'tag time' }, t(`devs_tag_${r}`))), x.two && h('span', { className: 'tag' }, t('app_tag')), h('span', { className: x.trained >= tools.lessons() ? 'tag good' : 'tag' }, `${t('trn_title')} ${x.trained}/${tools.lessons()}`),
+          x.score && h('small', {}, tools.score(x.score)),
           h('small', {}, x.last ? t('devs_last').replace('{d}', when(x.last)) : t('devs_never'))), h('div', { className: 'acts' }, button(t('edit'), () => devDialog(x))))) : h('p', { className: 'soft' }, t('devs_none'))),
         possible && codesCard(),
         h('section', { className: 'card' }, h('label', { className: 'check' }, h('input', { type: 'checkbox', id: 'd-auto', checked: data.auto, onchange: (e) => quick(e.currentTarget, 'auto', { on: e.currentTarget.checked }) }), t('sh_auto')), h('p', { className: 'soft' }, t('sh_autoText'))),
-        h('section', { className: 'card' }, h('h2', {}, t('devs_log')), log.length ? log.map((l) => h('div', { className: 'line' }, `${when(l.at)} · ${l.by} · ${t(`devs_did_${l.what}`)}${l.detail ? ` ${l.detail.replace(/: ([a-z]+)(?=,|$)/, (all, a) => (t(`did_${a}`) === `did_${a}` ? all : `: ${t(`did_${a}`)}`))}` : ''}`)) : h('p', { className: 'soft' }, t('devs_logNone')))];
+        h('section', { className: 'card' }, h('h2', {}, t('devs_log')), log.length ? h('div', {}, log.map(tools.line), h('br'), button(t('ac_more'), () => go('activity'))) : h('p', { className: 'soft' }, t('devs_logNone')))];
     },
     // Every version of Haki. Only for the person who runs it.
     updates() {
@@ -302,7 +313,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
         ...past.list.map(({ version, at, [lang]: [title, ...changes] }) => h('section', { className: 'card' }, h('h2', {}, `${version.replace(/\.0$/, '')} · ${title} `, version === past.version && h('span', { className: 'tag good' }, t('up_now'))), h('p', { className: 'soft' }, when(new Date(at).getTime())), h('ul', { className: 'plain' }, changes.map((c) => h('li', {}, c)))))];
     },
     me() {
-      return [heading(t('me')), nameCard(), positionCard(), loginCard(), account().devices(), account().card()];
+      return [heading(t('me')), nameCard(), positionCard(), h('section', { className: 'card stack' }, h('h2', {}, t('rt_yours')), h('p', {}, tools.score(data?.score))), loginCard(), account().devices(), account().card()];
     },
     errors() {
       const list = data?.health?.errors;

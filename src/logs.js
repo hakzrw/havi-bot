@@ -6,6 +6,7 @@ import { createChannel, styleOf } from './handlers.js';
 import { inGuild, langOfGuild } from './lang.js';
 import { setLogChannel } from './moderation.js';
 import { UserError } from './names.js';
+import { isOff } from './switches.js';
 
 export const LOG_KINDS = ['messages', 'members', 'voice', 'server'];
 const COLORS = { messages: 0xf0a35e, members: 0x5ec28a, voice: 0x6ea8fe, server: 0x9b7bff, mod: 0xff6b78 };
@@ -44,6 +45,7 @@ export async function setLogs(guild, body, ctx) {
 // Lines wait a moment and go out together, so building a server doesn't fill the channel.
 const waiting = new Map();
 export function add(guild, kind, text, ctx) {
+  if (isOff('logs')) return;
   const now = readLogs(ctx.settings, guild); if (!now.on || (kind !== 'mod' && !now.kinds[kind])) return;
   const box = waiting.get(guild.id) ?? { lines: [], more: 0, timer: null }; waiting.set(guild.id, box);
   if (box.lines.length >= MOST) box.more += 1; else box.lines.push({ kind, text: text.slice(0, 1800), at: Date.now() });

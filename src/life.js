@@ -7,6 +7,7 @@ import { DANGER } from './door.js';
 import { announcement } from './handlers.js';
 import { inGuild, inInteraction, localeOf } from './lang.js';
 import { UserError } from './names.js';
+import { isOff } from './switches.js';
 
 const GOLD = 0xffd27a; const DAY = 86_400_000;
 const set = (settings, guild, change) => { settings.data[guild.id] = { ...settings.data[guild.id], ...change }; settings.save(); };
@@ -173,8 +174,8 @@ export async function tickLife(client, ctx, now = Date.now()) {
     for (const guild of client.guilds.cache.values()) {
       if (!ctx.serves(guild) || !ctx.life?.data[guild.id]) continue;
       const safe = (work) => work.catch((e) => console.error('Could not finish a timed job:', e.message));
-      await safe(schedule(guild, ctx, now)); await safe(birthdays(guild, ctx, now));
-      for (const g of lifeOf(ctx, guild).giveaways.filter((x) => !x.done && x.endsAt <= now)) await safe(endGiveaway(guild, g.id, ctx));
+      if (!isOff('schedule')) await safe(schedule(guild, ctx, now)); if (!isOff('birthdays')) await safe(birthdays(guild, ctx, now));
+      if (!isOff('giveaways')) for (const g of lifeOf(ctx, guild).giveaways.filter((x) => !x.done && x.endsAt <= now)) await safe(endGiveaway(guild, g.id, ctx));
     }
   } finally { ticking = false; }
 }

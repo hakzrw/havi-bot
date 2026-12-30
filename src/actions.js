@@ -1,4 +1,5 @@
 // Everything the dashboard and the DMs can do. Both use these same functions.
+import { featureOfAction, stopIfOff } from './switches.js';
 import { ChannelType } from 'discord.js';
 import { checkFile, preview, rebuild, restore } from './backups.js';
 import { applyTemplate, deleteCategory, deleteRole, editCategory, findRoles, giveRole, planAccess, saveRole, setAccess, setChannelPerms, VOICE } from './build.js';
@@ -278,3 +279,5 @@ export const actions = {
   pause: (guild, body) => setPause(guild, body),
   secure: (guild, body, ctx) => secure(guild, ctx.by, ctx),
 };
+// A feature that is switched off for repairs says so, whoever asks: the dashboard, a message or the AI helper.
+for (const [name, run] of Object.entries(actions)) { const feature = featureOfAction(name); if (feature) actions[name] = async (...x) => { stopIfOff(feature); return run(...x); }; }

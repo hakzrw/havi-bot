@@ -10,7 +10,7 @@ import { openInBrowser, startDashboard } from './dashboard.js';
 import { closeExpired, handle } from './handlers.js';
 import { makeSignIn, sees } from './discord-sign-in.js';
 import { Health } from './health.js';
-import { handleDesk, handleMenu, isTicket } from './desk.js';
+import { handleDesk, handleMenu, isTicket, sorry } from './desk.js';
 import { handleGiveaway, invited, memberCommand, rememberInvites, tickLife, uninvited } from './life.js';
 import { countMessage, handleBuy, levelCommand, tally } from './levels.js';
 import { tellNews } from './news-channel.js';
@@ -30,6 +30,9 @@ import { handleIdea, onStar, pollCommand, suggest } from './club.js';
 import { handleRoom, isRoom, onRoom, tickVoice, tidyRooms } from './rooms.js';
 import { readLegal } from './legal.js';
 import { handleMyData } from './privacy.js';
+import { Growth } from './growth.js';
+import { featureOf, isOff, stopIfOff, useSwitches } from './switches.js';
+import { tellAlert, Watch } from './watch.js';
 import { onLink } from './links.js';
 import { handleShield, lookNow, onPicture, onStatus } from './shield.js';
 import { sortRemoved } from './removed.js';
@@ -78,6 +81,7 @@ const ctx = {
 };
 ctx.health = new Health(new JsonFile(path.join(dataDir, 'errors.json'), []), ctx);
 ctx.health.watch();
+const switches = new JsonFile(path.join(dataDir, 'switches.json'), {}); useSwitches(switches);
 ctx.backups = new Backups(path.join(dataDir, 'backups'), ctx.settings);
 // Saved by a workspace that was removed in 3.31.3. Nothing reads these files anymore.
 for (const name of ['hexi.json', 'hexi.json.tmp']) try { fs.rmSync(path.join(dataDir, name), { force: true }); } catch (e) { console.error('Could not delete an old file:', e.message); }
@@ -112,6 +116,8 @@ if (online) ctx.devs = new Devs(new JsonFile(path.join(dataDir, 'devs.json'), {}
 if (online) ctx.feed = new Feed(new JsonFile(path.join(dataDir, 'notices.json'), {}), updater.version);
 if (online) ctx.logins = new Logins(new JsonFile(path.join(dataDir, 'logins.json'), {}));
 if (online) ctx.support = new Support(new JsonFile(path.join(dataDir, 'support.json'), {}), client, ctx);
+if (online) ctx.growth = new Growth(new JsonFile(path.join(dataDir, 'growth.json'), {}), client, ctx);
+if (online) ctx.watch = new Watch(new JsonFile(path.join(dataDir, 'watch.json'), {}), ctx, { version: updater.version, tell: (kind, more) => tellAlert(ctx.support, kind, more).catch((e) => console.warn('Could not send an alert:', e.message)) });
 const register = (guild) => guild.commands.set(commands)
   .then(() => console.log(`Commands are ready in ${guild.name}.`))
   .catch((e) => console.error(`Could not add commands in ${guild.name}:`, e.message));
@@ -139,6 +145,12 @@ client.once(Events.ClientReady, async () => {
   } catch (e) {
     console.error('The dashboard could not start, but the bot still works:', e.message);
   }
+  if (ctx.growth) ctx.growth.look();
+  if (ctx.watch) {
+    const last = ctx.health.file.data.at(-1);
+    ctx.watch.started(Date.now(), last?.crash ? last.text : null).catch((e) => console.error('Could not look at the last stop:', e.message));
+    setInterval(() => ctx.watch.pulse().catch((e) => console.error('Could not check the waiting tickets:', e.message)), 60_000);
+  }
   let busy = false;
   const tick = async () => {
     if (busy) return;
@@ -149,7 +161,7 @@ client.once(Events.ClientReady, async () => {
   setInterval(tick, 30_000);
   setInterval(() => tickVoice(client, ctx).catch((e) => console.error('Could not count voice time:', e.message)), 60_000);
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) tidyRooms(guild, ctx).catch((e) => console.error('Could not tidy the voice rooms:', e.message));
-  const lookAround = () => { checkAlerts(client, ctx).catch((e) => console.error('Could not check the social alerts:', e.message)); checkTiktok(client, ctx).catch((e) => console.error('Could not look at TikTok:', e.message)); };
+  const lookAround = () => { if (isOff('social')) return; checkAlerts(client, ctx).catch((e) => console.error('Could not check the social alerts:', e.message)); checkTiktok(client, ctx).catch((e) => console.error('Could not look at TikTok:', e.message)); };
   setTimeout(lookAround, 10_000); setInterval(lookAround, 4 * 60_000);
   const count = () => { for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) tally(guild, ctx); };
   count(); setInterval(count, 60 * 60_000); setInterval(forgetRemoved, 12 * 60 * 60_000);
@@ -190,7 +202,7 @@ client.once(Events.ClientReady, async () => {
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) invites(guild);
   // Not when one is deleted: a used-up invite disappears just before the newcomer arrives.
   client.on(Events.InviteCreate, (x) => { if (x.guild?.invites && ctx.serves(x.guild)) invites(x.guild); });
-  for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) lookNow(guild, ctx);
+  for (const guild of client.guilds.cache.values()) if (ctx.serves(guild) && !isOff('shield')) lookNow(guild, ctx);
   tellNews(client, ctx);
   // Backs up each server now if it changed while Haki was away, and then after every change.
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) ctx.backups.touch(guild);
@@ -200,12 +212,13 @@ client.once(Events.ClientReady, async () => {
 const changed = (thing) => { const guild = thing.guild ?? thing; if (guild?.roles && ctx.serves(guild) && !isTicket(thing) && !isMail(thing) && !isRoom(thing, ctx)) ctx.backups.touch(guild); };
 for (const event of [Events.ChannelCreate, Events.ChannelDelete, Events.GuildRoleCreate, Events.GuildRoleDelete]) client.on(event, changed);
 for (const event of [Events.ChannelUpdate, Events.GuildRoleUpdate, Events.GuildUpdate]) client.on(event, (_, now) => changed(now));
-client.on(Events.GuildDelete, forgetRemoved);
-client.on(Events.GuildMemberAdd, (member) => { if (ctx.serves(member.guild)) { tally(member.guild, ctx, 'j'); onArrive(member, ctx); } if (ctx.serves(member.guild)) onJoin(member, ctx).catch((e) => console.error('Could not check a new member:', e.message)).then(() => Promise.all([joined(member, ctx), invited(member, ctx)])); });
-client.on(Events.GuildMemberRemove, (member) => { if (ctx.serves(member.guild)) { tally(member.guild, ctx, 'l'); onLeave(member, ctx); sayGoodbye(member, ctx); uninvited(member, ctx); } });
+client.on(Events.GuildDelete, (guild) => { forgetRemoved(); if (ctx.serves(guild)) ctx.growth?.removed(guild).catch((e) => console.error('Could not note a removal:', e.message)); });
+client.on(Events.GuildMemberAdd, (member) => { if (ctx.serves(member.guild)) { tally(member.guild, ctx, 'j'); onArrive(member, ctx); } if (ctx.serves(member.guild)) (isOff('guard') ? Promise.resolve() : onJoin(member, ctx)).catch((e) => console.error('Could not check a new member:', e.message)).then(() => Promise.all([joined(member, ctx), isOff('invites') ? null : invited(member, ctx)])); });
+client.on(Events.GuildMemberRemove, (member) => { if (ctx.serves(member.guild)) { tally(member.guild, ctx, 'l'); onLeave(member, ctx); sayGoodbye(member, ctx); if (!isOff('invites')) uninvited(member, ctx); } });
 client.on(Events.GuildCreate, async (guild) => {
   ctx.managers.forget(guild.id);
   if (!ctx.serves(guild)) return;
+  ctx.growth?.added(guild);
   forgetRemoved(); // it is back, so nothing is on its way out anymore
   await register(guild);
   ctx.backups.touch(guild);
@@ -213,29 +226,33 @@ client.on(Events.GuildCreate, async (guild) => {
 });
 client.on(Events.GuildAuditLogEntryCreate, (entry, guild) => onAudit(entry, guild, ctx));
 client.on(Events.AutoModerationActionExecution, (execution) => onCensor(execution, ctx).catch((e) => console.error('Could not warn for bad language:', e.message)));
-if (ctx.seesStatuses) client.on(Events.PresenceUpdate, (_, now) => onStatus(now, ctx).catch((e) => console.error('Could not check a status:', e.message)));
+if (ctx.seesStatuses) client.on(Events.PresenceUpdate, (_, now) => isOff('shield') || onStatus(now, ctx).catch((e) => console.error('Could not check a status:', e.message)));
 client.on(Events.MessageDelete, (message) => onDelete(message, ctx));
 client.on(Events.MessageUpdate, (old, now) => onEdit(old, now, ctx));
 client.on(Events.MessageBulkDelete, (messages, channel) => onBulk(messages, channel, ctx));
-client.on(Events.VoiceStateUpdate, (old, now) => { onVoice(old, now, ctx); onRoom(old, now, ctx).catch((e) => console.error('Could not look after a voice room:', e.message)); });
-for (const event of [Events.MessageReactionAdd, Events.MessageReactionRemove]) client.on(event, (reaction) => onStar(reaction, ctx));
+client.on(Events.VoiceStateUpdate, (old, now) => { onVoice(old, now, ctx); if (!isOff('rooms')) onRoom(old, now, ctx).catch((e) => console.error('Could not look after a voice room:', e.message)); });
+for (const event of [Events.MessageReactionAdd, Events.MessageReactionRemove]) client.on(event, (reaction) => isOff('stars') || onStar(reaction, ctx));
 client.on(Events.ShardResume, () => { ctx.health.reconnects += 1; });
 client.on(Events.Error, (error) => console.error('Discord connection problem:', error.message));
 client.on(Events.MessageCreate, (message) => {
-  if (message.guildId) { if (message.guild && ctx.serves(message.guild)) { countMessage(message, ctx).catch((e) => console.error('Could not count a message:', e.message)); onLink(message, ctx).then((found) => found ?? onPicture(message, ctx)).catch((e) => console.error('Could not check a picture:', e.message)); } return undefined; }
+  if (message.guildId) { if (message.guild && ctx.serves(message.guild)) { countMessage(message, ctx).catch((e) => console.error('Could not count a message:', e.message)); if (!isOff('shield')) onLink(message, ctx).then((found) => found ?? onPicture(message, ctx)).catch((e) => console.error('Could not check a picture:', e.message)); } return undefined; }
   if (!message.guildId && !message.author.bot) ctx.health.dms += 1; return handleDirectMessage(message, client, ctx); });
 client.on(Events.ChannelDelete, (channel) => store.remove(channel.id));
 client.on(Events.InteractionCreate, (i) => {
   if (i.guild && !ctx.serves(i.guild)) return;
   if (i.isChatInputCommand()) ctx.health.commands += 1;
-  const kind = i.isButton() || i.isModalSubmit() ? i.customId.split(':')[0] : i.isChatInputCommand() ? `/${i.commandName}` : null;
+  const kind = i.isButton() || i.isModalSubmit() || i.isStringSelectMenu() ? i.customId.split(':')[0] : i.isChatInputCommand() ? `/${i.commandName}` : null;
+  if (i.guild) ctx.growth?.useKind(kind);
+  if (isOff(featureOf(kind))) { try { stopIfOff(featureOf(kind)); } catch (e) { sorry(i, e); } return; }
+  if (!i.guild && kind === 'why' && ctx.growth) { ctx.growth.answer(i).catch((e) => console.error('Could not save an answer:', e.message)); return; }
+  if (!i.guild && kind === 'rate' && ctx.support) { ctx.support.rateButton(i); return; }
   const inside = i.inCachedGuild() ? { my: handleMyData, '/mydata': handleMyData, idea: handleIdea, '/suggest': suggest, '/poll': pollCommand, room: handleRoom, mail: handleMail, '/modmail': handleMail, app: handleForm, door: handleDoor, shd: handleShield, tkt: handleDesk, '/ticket': handleDesk, rm: handleMenu, gw: handleGiveaway, '/birthday': memberCommand, '/invites': memberCommand, buy: handleBuy, '/rank': levelCommand, '/top': levelCommand, '/daily': levelCommand, '/balance': levelCommand, '/shop': levelCommand, '/pay': levelCommand }[kind] : null;
   const work = i.isButton() && /^(?:dm|talk)$/.test(kind) ? handleButton(i, client, ctx) : !i.guild && kind === 'mail' ? mailButton(i, client, ctx) : inside ? inside(i, ctx) : handle(i, store, ctx);
   work.catch((e) => console.error('Could not finish a request:', e.message));
 });
 
 // Hosts send this before they replace Haki with a new version.
-process.on('SIGTERM', () => { ctx.life.save(); ctx.team?.file.save(); client.destroy().finally(() => process.exit(0)); });
+process.on('SIGTERM', () => { ctx.life.save(); ctx.team?.file.save(); ctx.growth?.file.save(); ctx.watch?.stopped(); client.destroy().finally(() => process.exit(0)); });
 
 try {
   await client.login(token);

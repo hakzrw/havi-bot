@@ -7,17 +7,17 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.34.0',
+  version: '3.35.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.34.0',
-  title: 'Fresh paint 🎨',
-  intro: 'Haki got a haircut, a camera and a clipboard.',
-  items: ['🖼️ New members and new levels get a card with their picture on it', '✅ A checklist on the home page tells you what is left to do', '🧪 One button tests your whole server, and nobody else notices', '👀 Every feature shows what your members will see, before you turn it on'],
+  since: '3.35.0',
+  title: 'Five stars, please ⭐',
+  intro: 'Haki went to customer service school and came back with a gold star.',
+  items: ['⭐ Give the help you got one to five stars, right after your ticket', '🚑 Tickets don\'t get forgotten: one that waits too long starts tapping its foot', '🧯 If one feature has a bad day, it takes a nap and the rest of Haki carries on'],
   // The same in French.
-  fr: { title: 'Peinture fraîche 🎨', intro: 'Haki est passé chez le coiffeur, et revient avec un appareil photo et une liste.', items: ['🖼️ Les nouveaux membres et les nouveaux niveaux ont une carte avec leur photo', '✅ Une liste sur l\'accueil te dit ce qu\'il reste à faire', '🧪 Un bouton teste tout ton serveur, et personne ne le remarque', '👀 Chaque fonction montre ce que verront tes membres, avant de l\'activer'],
-    owner: ['🧪 Appuie sur **Tester mon serveur** sur l\'accueil : Haki t\'envoie des exemples en privé', '🖼️ Tu préfères sans carte ? Décoche-la sous **Bienvenue** et **Niveaux**'] },
+  fr: { title: 'Cinq étoiles, s\'il te plaît ⭐', intro: 'Haki a suivi des cours de service client, et revient avec une étoile dorée.', items: ['⭐ Donne une à cinq étoiles à l\'aide reçue, juste après ton ticket', '🚑 Aucun ticket oublié : celui qui attend trop longtemps se met à taper du pied', '🧯 Si une fonction passe une mauvaise journée, elle fait une sieste et le reste de Haki continue'],
+    owner: ['🧰 Ton portail a de nouvelles pages : **Activité**, **Réponses enregistrées**, **Formation**, **Croissance**, **Interrupteurs** et **Alertes**', '⏰ Sous **Alertes**, suis les 4 étapes pour savoir aussi quand Haki est complètement hors ligne'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🧪 Press **Test my server** on the home page: Haki sends you examples in private', '🖼️ Rather have no cards? Untick them under **Welcome** and **Levels**'],
+  owner: ['🧰 Your portal has new pages: **Activity**, **Saved replies**, **Training**, **Growth**, **Feature switch** and **Alerts**', '⏰ Under **Alerts**, follow the 4 steps to also hear when Haki is completely offline'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };
