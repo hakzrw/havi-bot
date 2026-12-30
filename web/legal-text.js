@@ -28,7 +28,7 @@ export const LEGAL = {
       ['Why this is allowed', ['Haki uses this data to do what you or your server\'s admins ask of it, to keep servers safe, and to answer you. Under the GDPR that is the contract with you and the legitimate interest in a service that is safe and works. Where the law asks for your consent, you can take it back at any time.']],
       ['Your rights', [
         'Write /mydata in a server to get a file with what Haki keeps about you there, and to delete it. The moderation history stays, because the server\'s team needs it. Ask them, or write to us.',
-        'When Haki is removed from a server, that server\'s settings, member data, cases and backups are deleted.',
+        'When Haki is removed from a server, that server\'s settings, member data, cases and backups are kept for 30 days, in case it was a mistake, and then deleted.',
         'You can also ask for a copy, a correction or deletion at {mail}. You get an answer within 30 days. If you\'re not happy with it, you can complain to the data protection authority of your country.']],
       ['Safety and age', ['Data travels encrypted, sign-in secrets and access are protected, and few people can reach the data. No service is perfectly safe. If something goes wrong with your data, we tell the people concerned and Discord, as the rules require.', 'Haki is not for children under 13, or under the higher age that Discord requires in your country. If you know of such data, write to us and we delete it.']],
       ['Changes', ['When this page changes, the date at the top changes too. Bigger changes are announced in Haki\'s news.']],
@@ -70,7 +70,7 @@ export const LEGAL = {
       ['Pourquoi c\'est permis', ['Haki utilise ces données pour faire ce que toi ou les admins de ton serveur lui demandez, pour protéger les serveurs et pour te répondre. Selon le RGPD, il s\'agit du contrat avec toi et de l\'intérêt légitime à offrir un service sûr et qui marche. Quand la loi demande ton accord, tu peux le retirer à tout moment.']],
       ['Tes droits', [
         'Écris /mydata sur un serveur pour recevoir un fichier avec ce que Haki y garde sur toi, et pour le supprimer. L\'historique de modération reste, car l\'équipe du serveur en a besoin. Demande-lui, ou écris-nous.',
-        'Quand Haki est retiré d\'un serveur, les réglages, les données des membres, l\'historique de modération et les sauvegardes de ce serveur sont supprimés.',
+        'Quand Haki est retiré d\'un serveur, les réglages, les données des membres, l\'historique de modération et les sauvegardes de ce serveur sont gardés 30 jours, au cas où ce serait une erreur, puis supprimés.',
         'Tu peux aussi demander une copie, une correction ou une suppression à {mail}. Tu reçois une réponse sous 30 jours. Si elle ne te convient pas, tu peux t\'adresser à l\'autorité de protection des données de ton pays.']],
       ['Sécurité et âge', ['Les données voyagent chiffrées, les secrets de connexion et les accès sont protégés, et peu de personnes peuvent atteindre les données. Aucun service n\'est parfaitement sûr. En cas de problème avec tes données, nous prévenons les personnes concernées et Discord, comme les règles le demandent.', 'Haki n\'est pas destiné aux enfants de moins de 13 ans, ou de moins de l\'âge plus élevé que Discord demande dans ton pays. Si tu as connaissance de telles données, écris-nous et nous les supprimons.']],
       ['Changements', ['Quand cette page change, la date en haut change aussi. Les changements importants sont annoncés dans les nouvelles de Haki.']],

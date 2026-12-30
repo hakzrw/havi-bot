@@ -295,6 +295,8 @@ export const FR = {
   'Pick roles from the list.': 'Choisis des rôles dans la liste.', 'Pick at least one group.': 'Choisis au moins un groupe.', 'Pick a member and a role.': 'Choisis un membre et un rôle.', 'Pick what it is about.': 'Choisis de quoi il s\'agit.', 'Pick a status from the list.': 'Choisis un statut dans la liste.', 'Pick 1, 3 or 7 days.': 'Choisis 1, 3 ou 7 jours.',
   'That is not a category.': 'Ce n\'est pas une catégorie.', 'Everyone has that role, so it cannot be deleted.': 'Tout le monde a ce rôle, donc il ne peut pas être supprimé.', 'Give a list of words.': 'Donne une liste de mots.', 'Turn on two-factor sign-in first.': 'Active d\'abord la double authentification.',
   // The entrance
+  'The entrance': 'L\'entrée',
+  'Member tickets': 'Les tickets des membres',
   '📜 Rules of {0}': '📜 Les règles de {0}',
   '👋 Welcome to {0}': '👋 Bienvenue sur {0}',
   'Press the button, show that you\'re not a robot and accept the rules. Then the rest of the server opens.': 'Appuie sur le bouton, montre que tu n\'es pas un robot et accepte les règles. Le reste du serveur s\'ouvre ensuite.',

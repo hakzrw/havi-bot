@@ -2,9 +2,12 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ChannelType as T, PermissionsBitField } from 'discord.js';
+import { ChannelType as T, PermissionFlagsBits as P, PermissionsBitField } from 'discord.js';
 import { applyTemplate, VOICE } from './build.js';
 import { createChannel, styleOf, TYPES } from './handlers.js';
+import { saveMenu, setDesk } from './desk.js';
+import { setDoor } from './door.js';
+import { saveForm } from './forms.js';
 import { inGuild } from './lang.js';
 import { checkStyle, UserError } from './names.js';
 
@@ -15,7 +18,7 @@ const QUIET = 10_000; // waits until a series of changes is over
 const LONGEST = 60_000;
 const KINDS = new Set([T.GuildCategory, ...Object.values(TYPES)]);
 const ALL = PermissionsBitField.All;
-const SETTINGS = ['style', 'guard', 'groups', 'niche', 'logChannelId'];
+const NOT_SAVED = new Set(['greeted', 'adopted', 'taken']); // what happened, not how the server is set up
 
 const readRole = (guild) => (r) => ({
   id: r.id, name: r.name, color: r.hexColor === '#000000' ? '' : r.hexColor ?? '', hoist: r.hoist, mentionable: r.mentionable, managed: r.managed, everyone: r.id === guild.id, position: r.rawPosition ?? r.position, permissions: String(r.permissions.bitfield),
@@ -33,7 +36,7 @@ export function take(guild, settings) {
     v: 1, guildId: guild.id, name: guild.name, level: guild.verificationLevel, filter: guild.explicitContentFilter,
     roles: [...guild.roles.cache.values()].map(readRole(guild)).sort((a, b) => b.position - a.position || (a.id < b.id ? -1 : 1)),
     channels: [...guild.channels.cache.values()].filter((c) => KINDS.has(c.type)).map(readChannel).sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1)),
-    havi: Object.fromEntries(SETTINGS.filter((k) => own[k] !== undefined && own[k] !== null).map((k) => [k, own[k]])),
+    havi: structuredClone(Object.fromEntries(Object.entries(own).filter(([k, v]) => !NOT_SAVED.has(k) && v !== undefined && v !== null))), // a copy, so later changes don't reach it
   };
 }
 
@@ -136,6 +139,7 @@ export class Backups {
     now.timer.unref?.();
     this.waiting.set(guild.id, now);
   }
+  pause(guildId) { clearTimeout(this.waiting.get(guildId)?.timer); this.waiting.delete(guildId); }
   forget(guildId) {
     clearTimeout(this.waiting.get(guildId)?.timer); this.waiting.delete(guildId); this.lists.delete(guildId); this.jobs.delete(guildId);
     fs.rmSync(this.file(guildId), { force: true });
@@ -205,11 +209,36 @@ export function preview(guild, snap) {
   };
 }
 
+// Settings name channels and roles by id. What was made again has a new one.
+const renamed = (x, ids) => (typeof x === 'string' ? ids.get(x) ?? x : Array.isArray(x) ? x.map((y) => renamed(y, ids)) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [ids.get(k) ?? k, renamed(v, ids)])) : x);
+async function restoreSettings(guild, snap, ctx, by, { roles, channels }, result, open) {
+  const { settings } = ctx; const { logChannelId, groups, ...others } = snap.havi;
+  const ids = new Map([...roles, ...channels].map(([old, live]) => [old, live.id]));
+  const own = { ...settings.data[guild.id], ...renamed(structuredClone(others), ids) };
+  if (logChannelId && channels.has(logChannelId)) own.logChannelId = ids.get(logChannelId);
+  if (groups) own.groups = Object.fromEntries(Object.entries(groups).map(([k, list]) => [k, list.map((id) => roles.get(id)?.id).filter(Boolean)]));
+  const door = own.door; const doorOn = Boolean(others.door && (door.captcha || door.accept));
+  if (doorOn && open) own.door = { ...door, captcha: false, accept: false, adding: null };
+  settings.data[guild.id] = own; settings.save();
+  const again = { ...ctx, by }; const t = inGuild(guild);
+  const step = async (name, work) => { try { await work(); } catch (error) { console.error(`Could not restore ${name}:`, error.message); result.failed.push(name); } };
+  if (doorOn) await step(t`The entrance`, () => setDoor(guild, { captcha: door.captcha === true, accept: door.accept === true }, again));
+  // The messages with buttons went away with their channel.
+  const lost = (old) => old && ids.has(old) && ids.get(old) !== old;
+  if (others.desk?.on && lost(others.desk.channelId)) await step(t`Member tickets`, () => setDesk(guild, own.desk, again));
+  for (const [n, menu] of (others.menus ?? []).entries()) if (lost(menu.channelId)) await step(menu.title, () => saveMenu(guild, own.menus[n], again));
+  for (const [n, form] of (others.forms ?? []).entries()) if (lost(form.channelId)) await step(form.title, () => saveForm(guild, own.forms[n], again));
+}
+
 // Puts back what is missing or different. It never deletes anything.
-export async function restore(guild, snap, { settings }, by, job) {
+export async function restore(guild, snap, ctx, by, job) {
+  const { settings } = ctx;
   const reason = inGuild(guild)`Backup restored by ${by.name}`;
   const map = pairs(guild, snap); const { roles, channels } = map;
   const result = { made: 0, changed: 0, failed: [] };
+  // An entrance that comes back must not lock out who is here. So the server stays open until the end, when Haki sets the entrance up again.
+  const doorBack = Boolean(snap.guildId === guild.id && (snap.havi.door?.captcha || snap.havi.door?.accept)); const open = guild.roles.everyone.permissions.has(P.ViewChannel);
+  if (doorBack && open) snap = { ...snap, roles: snap.roles.map((r) => (r.everyone ? { ...r, permissions: String(BigInt(r.permissions) | P.ViewChannel) } : r)) };
   const step = async (name, work) => { try { await work(); } catch (error) { console.error(`Could not restore ${name}:`, error.message); result.failed.push(name); } job.done += 1; };
   job.total = snap.roles.length + snap.channels.length;
   for (const r of snap.roles) await step(r.name, async () => {
@@ -252,11 +281,7 @@ export async function restore(guild, snap, { settings }, by, job) {
   if (snap.guildId === guild.id) {
     for (const [now, wanted, set] of [[guild.verificationLevel, snap.level, 'setVerificationLevel'], [guild.explicitContentFilter, snap.filter, 'setExplicitContentFilter']]) if (now !== wanted) await guild[set](wanted, reason).catch((e) => { console.error(e.message); result.failed.push(set === 'setVerificationLevel' ? inGuild(guild)`Verification level` : inGuild(guild)`Content filter`); });
   }
-  const own = { ...settings.data[guild.id] };
-  for (const key of ['style', 'guard', 'niche']) if (snap.havi[key] !== undefined) own[key] = snap.havi[key];
-  if (snap.havi.logChannelId && channels.has(snap.havi.logChannelId)) own.logChannelId = channels.get(snap.havi.logChannelId).id;
-  if (snap.havi.groups) own.groups = Object.fromEntries(Object.entries(snap.havi.groups).map(([k, ids]) => [k, ids.map((id) => roles.get(id)?.id).filter(Boolean)]));
-  settings.data[guild.id] = own; settings.save();
+  await restoreSettings(guild, snap, ctx, by, map, result, open);
   return { ...result, failed: result.failed.length, names: result.failed.slice(0, 5) };
 }
 

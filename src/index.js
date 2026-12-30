@@ -32,6 +32,7 @@ import { readLegal } from './legal.js';
 import { handleMyData } from './privacy.js';
 import { onLink } from './links.js';
 import { handleShield, lookNow, onPicture, onStatus } from './shield.js';
+import { sortRemoved } from './removed.js';
 import { Sessions } from './sessions.js';
 import { TempStore } from './store.js';
 import { Feed } from './feed.js';
@@ -106,7 +107,7 @@ const SAFETY_NEWS = {
   shut: (t) => t`Someone typed several wrong authenticator codes for your Haki team login, so I stopped accepting them. Sign in once with a **Discord code**, and the app works again.`,
   recovery: (t) => t`Someone signed in to your Haki dashboard, or changed two-factor sign-in, with one of your **recovery codes**. Not you? Change your Discord password.`,
 };
-if (online) ctx.twoFactor = new TwoFactor(new JsonFile(path.join(dataDir, 'two-factor.json'), {}), { keepsData, tell: (id, key) => client.users.send(id, SAFETY_NEWS[key](teller(langOfUser(id)))).catch((e) => console.error('Could not send a security message:', e.message)) });
+if (online) ctx.twoFactor = new TwoFactor(new JsonFile(path.join(dataDir, 'two-factor.json'), {}, { strict: true }), { keepsData, tell: (id, key) => client.users.send(id, SAFETY_NEWS[key](teller(langOfUser(id)))).catch((e) => console.error('Could not send a security message:', e.message)) });
 if (online) ctx.devs = new Devs(new JsonFile(path.join(dataDir, 'devs.json'), {}), client, ctx, { keepsData });
 if (online) ctx.feed = new Feed(new JsonFile(path.join(dataDir, 'notices.json'), {}), updater.version);
 if (online) ctx.logins = new Logins(new JsonFile(path.join(dataDir, 'logins.json'), {}));
@@ -115,21 +116,7 @@ const register = (guild) => guild.commands.set(commands)
   .then(() => console.log(`Commands are ready in ${guild.name}.`))
   .catch((e) => console.error(`Could not add commands in ${guild.name}:`, e.message));
 
-// When Haki is removed from a server, it forgets that server's settings and history.
-function forgetRemoved() {
-  const here = (id) => client.guilds.cache.has(id);
-  const { data } = ctx.settings;
-  for (const id of Object.keys(data)) if (/^\d+$/.test(id) && !here(id)) delete data[id];
-  for (const id of Object.keys(ctx.life.data)) if (!here(id)) delete ctx.life.data[id];
-  ctx.life.save();
-  for (const id of Object.keys(ctx.tiktok.data)) if (!here(id)) delete ctx.tiktok.data[id];
-  ctx.tiktok.save();
-  ctx.settings.save();
-  ctx.cases.data = ctx.cases.data.filter((c) => here(c.guildId));
-  ctx.cases.save();
-  ctx.support?.forget(here);
-  for (const id of ctx.backups.saved()) if (!here(id)) ctx.backups.forget(id);
-}
+const forgetRemoved = () => sortRemoved(ctx, (id) => client.guilds.cache.has(id));
 
 client.once(Events.ClientReady, async () => {
   await client.application.fetch().catch(() => {}); // tells ctx.serves who created the bot
@@ -165,7 +152,7 @@ client.once(Events.ClientReady, async () => {
   const lookAround = () => { checkAlerts(client, ctx).catch((e) => console.error('Could not check the social alerts:', e.message)); checkTiktok(client, ctx).catch((e) => console.error('Could not look at TikTok:', e.message)); };
   setTimeout(lookAround, 10_000); setInterval(lookAround, 4 * 60_000);
   const count = () => { for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) tally(guild, ctx); };
-  count(); setInterval(count, 60 * 60_000);
+  count(); setInterval(count, 60 * 60_000); setInterval(forgetRemoved, 12 * 60 * 60_000);
   const owner = client.application.owner?.ownerId ?? client.application.owner?.id;
   const { _version: before } = ctx.settings.data;
   // Once: the person who runs Haki starts again from the dev sign-in page.
@@ -219,6 +206,7 @@ client.on(Events.GuildMemberRemove, (member) => { if (ctx.serves(member.guild)) 
 client.on(Events.GuildCreate, async (guild) => {
   ctx.managers.forget(guild.id);
   if (!ctx.serves(guild)) return;
+  forgetRemoved(); // it is back, so nothing is on its way out anymore
   await register(guild);
   ctx.backups.touch(guild);
   await greetOwner(guild, ctx);

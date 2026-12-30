@@ -96,6 +96,9 @@ export async function setDoor(guild, body, ctx) {
     const me = guild.members.me;
     if (!me.permissions.has(P.Administrator)) throw new UserError('Give me the Administrator permission first, or I would lock myself out.', 'door_admin');
     if (body.infoId && guild.channels.cache.get(String(body.infoId))?.type !== ChannelType.GuildCategory) throw new UserError('That category no longer exists.', 'gone');
+    const first = everyone.permissions.has(P.ViewChannel);
+    // Without that intent Haki can't let in the people who are already here, and the door would lock them out. Two is the owner and Haki.
+    if (first && !ctx.seesJoins && guild.memberCount > 2) throw new UserError('I can\'t see who is already here, so the entrance would lock them out. First turn on Server Members Intent for me.', 'door_everyone');
     const role = await memberRole(guild, settings, reason);
     const info = await infoCategory(guild, body.infoId || now.infoId || now.foundInfoId, reason);
     const door = { ...settings.data[guild.id]?.door, ...wish, roleId: role.id, infoId: info.id };
@@ -113,7 +116,6 @@ export async function setDoor(guild, body, ctx) {
     for (const c of guild.channels.cache.filter((x) => x.parentId === info.id).values()) if (!hiddenFrom(c)) await show(c, [door.verifyId, door.rulesId].includes(c.id), reason);
     for (const c of guild.channels.cache.values()) if (c.parentId !== info.id && c.id !== info.id && c.permissionOverwrites?.cache.get(everyone.id)?.allow.has(P.ViewChannel)) await c.permissionOverwrites.edit(everyone.id, { ViewChannel: null }, { reason });
     door.messageId = await sayIn(verify, now.messageId, panel(guild, door));
-    const first = everyone.permissions.has(P.ViewChannel);
     door.adding = first && body.keep !== false && ctx.seesJoins ? true : door.adding ?? null;
     set(settings, guild, { door });
     // The people who are already here get the role before the door closes behind them.
