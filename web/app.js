@@ -92,6 +92,10 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 const ICONS = {
+  fold: 'M9 6l6 6-6 6',
+  // The menu's sections
+  g_channels: 'M5 9h15M4 15h15M10 4L8 20M16 4l-2 16', g_build: 'M4 5h11v5H4zM15 7h5v5h-8v3M10.500 15h3v6h-3z', g_door: 'M4 20V6l8-3v18zM12 6h7v14h-7M9 12v.010', g_life: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.500a3 3 0 010 5M18 14a6 6 0 013 5',
+  g_talk: 'M4 10v4h3l9 5V5l-9 5zM19 9a4 4 0 010 6', g_protect: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z',
   move: 'M4 8h13l-3-3M20 16H7l3 3',
   polls: 'M4 5h10v4H4zM4 11h16v4H4zM4 17h6v3H4z', ideas: 'M9 17a6 6 0 116 0v2H9zM10 21.500h4', stars: 'M12 4l2.500 5 5.500.800-4 3.900 1 5.500-5-2.700-5 2.700 1-5.500-4-3.900 5.500-.800z', rooms: 'M12 4a3 3 0 013 3v4a3 3 0 01-6 0V7a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v3M9 20h6',
   forms: 'M6 4h12v17H6zM9 2.500h6v3H9zM9 11l1.500 1.500L13 10M9 16h6',
@@ -907,7 +911,16 @@ function showNews() {
 }
 
 // Leaves out hidden pages, and titles with nothing under them.
-const tidy = (list) => list.filter(Boolean).filter((x, i, all) => x.tagName !== 'H2' || (all[i + 1] && all[i + 1].tagName !== 'H2'));
+// The menu's sections. Each browser remembers which ones someone opened. A closed one still shows the page you're on.
+const openParts = () => { try { const x = JSON.parse(localStorage.menuOpen); return Array.isArray(x) ? x : []; } catch { return []; } };
+function fold(parts) {
+  const all = parts.map(([key, ...links]) => [key, links.filter(Boolean)]).filter(([, links]) => links.length); const open = openParts(); const every = all.every(([key]) => open.includes(key));
+  const keep = (list, id) => { localStorage.menuOpen = JSON.stringify(list); render(); $(id)?.focus(); };
+  return [...all.flatMap(([key, links]) => {
+    const on = open.includes(key); const here = links.filter((x) => on || x.getAttribute('aria-current') === 'page');
+    return [h('h2', {}, h('button', { type: 'button', id: `part-${key}`, className: 'part', 'aria-expanded': String(on), onclick: () => keep(on ? open.filter((x) => x !== key) : [...open, key], `part-${key}`) }, h('span', { className: `tile ${key}` }, icon(key)), h('span', {}, t(key)), icon('fold'))), ...here];
+  }), h('button', { type: 'button', id: 'part-all', className: 'part all', onclick: () => keep(every ? [] : all.map(([key]) => key), 'part-all') }, t(every ? 'menu_close' : 'menu_open'))];
+}
 // Someone who may only look gets no buttons.
 function onlyLook() {
   for (const el of $('main').querySelectorAll('button,a.btn')) if (!el.closest('.notice,.storm,.plot,.bars')) el.hidden = true;
@@ -941,13 +954,14 @@ function render() {
   // The portal has its own menu, with a way back to the person's own servers.
   if (portal) $('nav').replaceChildren(link('dev', t('portal_overview')), link('tickets', t('s_tickets'), state.help?.unread), link('chat', t('chat'), state.team?.unread ?? 0), ...[state.team?.servers && link('servers', t('s_servers'), help.data()?.reviews?.filter((x) => x.status === 'open' && !x.mine && state.team.lead).length ?? 0), state.team?.status && link('errors', t('portal_errors')), state.team?.boss && link('devs', t('devs')), state.team?.boss && link('updates', t('up_title')), link('me', t('me'))].filter(Boolean),
     ...(state.guilds.some((x) => x.mine) ? [h('h2', {}, t('portal_mine')), ...state.guilds.filter((x) => x.mine).map((x) => h('button', { type: 'button', onclick: () => choose(x.id) }, icon('home'), x.name))] : []));
-  else $('nav').replaceChildren(...(g ? tidy([link('home', t('home')), ...helpLinks,
-    h('h2', {}, t('g_channels')), link('channels', t('allChannels')), link('temp', t('temp')), link('rooms', t('rooms')),
-    h('h2', {}, t('g_build')), link('setups', t('setups')), link('roles', t('roles')), link('members', t('members_t')), link('move', t('move')),
-    h('h2', {}, t('g_door')), link('verify', t('verify')), link('rules', t('rules')), link('welcome', t('welcome')),
-    h('h2', {}, t('g_life')), link('desk', t('desk')), link('forms', t('forms')), link('ideas', t('ideas')), link('stars', t('stars')), link('menus', t('menus')), link('birthdays', t('birthdays')), link('giveaways', t('giveaways')), link('levels', t('levels')), link('coins', t('coins')), link('invites', t('invites')),
-    h('h2', {}, t('g_talk')), link('announce', t('announce')), link('schedule', t('schedule')), link('polls', t('polls')), link('social', t('social')),
-    h('h2', {}, t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('logs', t('logs')), link('backups', t('backups')), link('settings', t('settings'))]) : helpLinks));
+  else $('nav').replaceChildren(...(g ? [link('home', t('home')), ...helpLinks, ...fold([
+    ['g_channels', link('channels', t('allChannels')), link('temp', t('temp')), link('rooms', t('rooms'))],
+    ['g_build', link('setups', t('setups')), link('roles', t('roles')), link('members', t('members_t')), link('move', t('move'))],
+    ['g_door', link('verify', t('verify')), link('rules', t('rules')), link('welcome', t('welcome'))],
+    ['g_life', link('desk', t('desk')), link('forms', t('forms')), link('ideas', t('ideas')), link('stars', t('stars')), link('menus', t('menus')), link('birthdays', t('birthdays')), link('giveaways', t('giveaways')), link('levels', t('levels')), link('coins', t('coins')), link('invites', t('invites'))],
+    ['g_talk', link('announce', t('announce')), link('schedule', t('schedule')), link('polls', t('polls')), link('social', t('social'))],
+    ['g_protect', link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('logs', t('logs')), link('backups', t('backups')), link('settings', t('settings'))],
+  ])] : helpLinks));
   $('foot').replaceChildren(h('span', { className: 'live' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); help.callText(); tellLang(); }));
   $('where').textContent = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format();
   $('find').hidden = !g || portal;

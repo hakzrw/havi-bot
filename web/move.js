@@ -14,7 +14,7 @@ export function movePages({ h, t, button, field, select, heading, call, openForm
   const levelLine = (x) => `${x.name} · ${t('mv_level').replace('{n}', x.level)}`;
   function rolesDialog() {
     const g = guild(); const roles = g.roles.filter((r) => !r.managed && r.id !== g.id); const guess = (name) => name.match(/(?:level|lvl|lv|niveau|niv)\.?\s*(\d{1,3})/i)?.[1] ?? '';
-    const saved = new Map(g.levels.rewards.map((r) => [r.roleId, r.level])); const rows = roles.map((r) => [r, h('input', { type: 'number', min: 1, max: 500, value: String(saved.get(r.id) ?? guess(r.name)), ariaLabel: r.name })]);
+    const saved = new Map(g.levels.rewards.map((r) => [r.roleId, r.level])); const rows = roles.map((r) => [r, h('input', { type: 'number', min: 1, max: 500, value: String(saved.get(r.id) ?? guess(r.name)), 'aria-label': r.name })]);
     openForm(t('mv_roles'), [h('p', { className: 'soft' }, t('mv_rolesHow')), h('div', { className: 'levelroles' }, rows.map(([r, input]) => h('label', { className: 'mvrow' }, input, r.name)))], t('mv_check'),
       async () => { const pairs = rows.filter(([, i]) => i.value).map(([r, i]) => ({ roleId: r.id, level: Number(i.value) })); await check(t('mv_roles'), 'moveroles', { pairs }, levelLine)(); }, false, () => '');
   }

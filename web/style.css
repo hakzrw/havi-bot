@@ -259,3 +259,9 @@ main p{overflow-wrap:anywhere}
 #server small{display:block;line-height:1.35}#server small[title]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#server div{min-width:0}
 
 .levelroles{display:grid;gap:8px}.mvrow{display:flex;align-items:center;gap:12px;margin:0}.mvrow input{width:92px;flex:none;margin:0}.legal .card{margin:0 0 14px}.legal h2{margin-bottom:8px}.legal p{margin:0 0 8px;line-height:1.55}.faq #intro{margin:12px 0 24px}#legal{margin-top:28px;text-align:center}#legal a{color:inherit}
+
+nav h2:has(.part){margin:2px 0 0;padding:0}nav .part{color:light-dark(#241a45,#efeaff);font:600 15px/1.5 var(--title);min-height:44px;gap:12px;padding:0 12px 0 8px}nav .part span:not(.tile){flex:1;text-align:left}nav .part>svg{width:16px;height:16px;color:var(--soft);transition:transform .15s}nav .part[aria-expanded=true]>svg{transform:rotate(90deg)}
+nav .tile{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:9px;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}nav .tile svg{width:18px;height:18px}
+.g_channels{--c:light-dark(#2459c4,#8db8ff)}.g_build{--c:light-dark(#8a5a00,#ffcd70)}.g_door{--c:light-dark(#0b7355,#6fe0b5)}.g_life{--c:light-dark(#b02a74,#ff9fce)}.g_talk{--c:light-dark(#7434c9,#cfa6ff)}.g_protect{--c:light-dark(#b93434,#ff9f97)}
+nav .part.all{font-weight:400;margin-top:8px;padding-left:12px;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
+@media(prefers-reduced-motion:reduce){nav .part>svg{transition:none}}@media(max-width:760px){nav .part{min-height:48px;font-size:16px}}
