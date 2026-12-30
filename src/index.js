@@ -164,6 +164,8 @@ client.once(Events.ClientReady, async () => {
   const lookAround = () => { if (isOff('social')) return; checkAlerts(client, ctx).catch((e) => console.error('Could not check the social alerts:', e.message)); checkTiktok(client, ctx).catch((e) => console.error('Could not look at TikTok:', e.message)); };
   setTimeout(lookAround, 10_000); setInterval(lookAround, 4 * 60_000);
   const count = () => { for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) tally(guild, ctx); };
+  const tidyFiles = () => { try { ctx.team?.sweep(); } catch (e) { console.error('Could not remove old files:', e.message); } };
+  setTimeout(tidyFiles, 60_000); setInterval(tidyFiles, 6 * 60 * 60_000);
   count(); setInterval(count, 60 * 60_000); setInterval(forgetRemoved, 12 * 60 * 60_000);
   const owner = client.application.owner?.ownerId ?? client.application.owner?.id;
   const { _version: before } = ctx.settings.data;
