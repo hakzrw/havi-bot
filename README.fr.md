@@ -29,8 +29,6 @@ Tu as déjà un serveur ? Haki s'installe sans toucher aux meubles. 🪑 Tu quit
 
 Il se souvient de toi : pas besoin de frapper à chaque fois. 👋
 
-Et derrière le phare, quelqu'un construit quelque chose à six côtés. On n'a pas le droit d'en dire plus. 🤫
-
 Il parle français ou anglais, une langue à la fois, et il tient dans ta poche : la version téléphone est faite pour les pouces, même sur les tout petits écrans. 👍
 
 ## Tu veux Haki sur ton serveur ?
