@@ -1,19 +1,16 @@
-// The Haki team at work: who is on shift, who gets which ticket, their chat and the files in it.
+// The Haki team at work: who is on shift, who gets which ticket, and the files they share. Their chat is in team-chat.js.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { Calls } from './calls.js';
 import { UserError } from './names.js';
+import { TeamChat } from './team-chat.js';
 
 export const SHIFTS = ['available', 'busy', 'meeting', 'break', 'away', 'off'];
 const QUIET = 10 * 60_000; // without the page open, someone counts as away
 const LONG = 12 * 3_600_000; // and later as off shift
 const MAX_TICKETS = 8; // that Haki gives to one person by itself
-const MAX_CHAT = 500; // messages in one room
-const SHOWN = 100;
 const MAX_FILE = 25_000_000;
 const MAX_ALL = 300_000_000;
-const MAX_FILES = 10; // in one message
 const TYPES = {
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
   mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', weba: 'audio/webm',
@@ -21,23 +18,8 @@ const TYPES = {
 };
 const NEVER = new Set(['exe', 'msi', 'bat', 'cmd', 'com', 'scr', 'pif', 'vbs', 'vbe', 'js', 'jse', 'wsf', 'hta', 'ps1', 'jar', 'lnk', 'reg', 'cpl', 'dll', 'app', 'apk', 'dmg', 'sh']);
 const endOf = (name) => name.toLowerCase().match(/\.([a-z0-9]{1,8})$/)?.[1] ?? '';
-const clean = (value, max, needed = true) => {
-  const text = typeof value === 'string' ? value.trim() : '';
-  if (!text && needed) throw new UserError('Write something first.', 'empty_text');
-  if (text.length > max) throw new UserError('That text is too long.', 'long_text');
-  return text;
-};
 
-export class Team {
-  // file: a JsonFile with { chat, next, shifts, seen, files, auto }
-  constructor(file, support, ctx) {
-    this.file = file; this.support = support; this.ctx = ctx; this.calls = new Calls(this); this.dir = path.join(path.dirname(file.file), 'files');
-    file.data = { chat: [], next: 1, shifts: {}, seen: {}, files: {}, auto: true, ...file.data };
-    // The chat was kept with the tickets before 3.21.
-    const old = support.data.chat;
-    if (old?.length && !this.data.chat.length) { this.data.chat = old.map((x) => ({ room: 'team', ...x })); this.data.next = support.data.nextChat; file.save(); support.data.chat = []; support.file.save(); }
-  }
-  get data() { return this.file.data; }
+export class Team extends TeamChat {
   check(userId) { if (!this.support.isDev(userId)) throw new UserError('Only the team can do that.', 'gone'); }
 
   // Shifts
@@ -95,63 +77,6 @@ export class Team {
     this.file.save();
   }
   setAuto(on) { this.data.auto = on === true; this.file.save(); this.share(); }
-
-  // The chat. `team` is for everyone, `dm:a:b` for two people.
-  static between(a, b) { return `dm:${[a, b].sort().join(':')}`; }
-  inRoom(userId, room) { return this.support.isDev(userId) && (room === 'team' || (/^dm:\d+:\d+$/.test(room) && room.slice(3).split(':').includes(userId) && room.slice(3).split(':').every((id) => this.support.onTeam(id)))); }
-  say(user, { text, room = 'team', files = [], kind, title, ticket }) {
-    if (!this.inRoom(user.id, String(room))) throw new UserError('Only the team can write here.', 'gone');
-    if (!Array.isArray(files) || files.length > MAX_FILES) throw new UserError('Too many files at once.', 'many_files');
-    const about = ticket === undefined || ticket === null ? null : this.support.find(ticket, user.id).id;
-    const head = kind === 'note' ? clean(title, 80) : null;
-    const message = clean(text, kind === 'note' ? 4000 : 2000, !files.length && !about);
-    return this.post(user, { room, text: message, files, ticket: about, ...(head ? { kind: 'note', head } : about ? { kind: 'ticket' } : kind === 'voice' && files.length === 1 ? { kind: 'voice' } : {}) });
-  }
-  post(user, { room, files, ...rest }, tell = true) {
-    const ids = this.attach(user.id, files, room); const { name, title } = this.support.staff(user);
-    const entry = { id: this.data.next, room, userId: user.id, by: name, title, at: Date.now(), ...rest, files: ids };
-    this.data.next += 1;
-    this.data.chat.push(entry);
-    const own = this.data.chat.filter((x) => x.room === room);
-    for (const old of own.slice(0, Math.max(0, own.length - MAX_CHAT))) this.drop(old);
-    this.heard(user, { room }, false);
-    this.file.save();
-    if (!tell) return { id: entry.id };
-    const to = room === 'team' ? this.support.team(user.id) : room.slice(3).split(':').filter((id) => id !== user.id);
-    this.support.notice(to, room === 'team' ? 'team_message' : 'team_direct', { name, room });
-    return { id: entry.id };
-  }
-  drop(entry) { for (const id of entry.files ?? []) this.erase(id); this.data.chat = this.data.chat.filter((x) => x !== entry); }
-  // People delete their own messages. The person who runs Haki can delete any in the team's room.
-  unsay(user, { id }) {
-    this.check(user.id);
-    const entry = this.data.chat.find((x) => x.id === id && this.inRoom(user.id, x.room));
-    if (entry && (entry.userId === user.id || (entry.room === 'team' && this.support.isBoss(user.id)))) { this.drop(entry); this.file.save(); }
-    return {};
-  }
-  heard(user, { room }, save = true) {
-    if (!this.inRoom(user.id, String(room))) return {};
-    const last = this.data.chat.findLast((x) => x.room === room)?.id ?? 0;
-    this.data.seen[user.id] = { ...this.data.seen[user.id], [room]: last };
-    if (save) this.file.save();
-    this.ctx.feed?.read(user.id, { room });
-    return {};
-  }
-  fresh(userId, room) { const seen = this.data.seen[userId]?.[room] ?? 0; return this.data.chat.filter((x) => x.room === room && x.id > seen && x.userId !== userId).length; }
-  rooms(userId) { return ['team', ...this.support.team(userId).map((id) => Team.between(userId, id))]; }
-  unread(userId) { return this.support.isDev(userId) ? this.rooms(userId).reduce((n, room) => n + this.fresh(userId, room), 0) : 0; }
-  chat(userId, room) {
-    if (!this.inRoom(userId, room)) return [];
-    return this.data.chat.filter((x) => x.room === room).slice(-SHOWN).map(({ userId: by, files, room: _, ...x }) => ({ ...x, by: this.support.staffName(by) ?? x.by, who: by, mine: by === userId, files: this.about(files) }));
-  }
-  // Everyone on the team, as the others see them.
-  people(userId) {
-    return this.support.team().map((id) => {
-      const user = this.support.client.users?.cache?.get(id); const { name, title } = this.support.staff({ id, name: user?.displayName ?? user?.username }); const room = Team.between(userId, id);
-      const last = id === userId ? null : this.data.chat.findLast((x) => x.room === room);
-      return { id, name, title, me: id === userId, boss: this.support.ctx.managers.isOperator(id), avatar: user?.displayAvatarURL?.({ size: 64, extension: 'png' }) ?? null, ...this.shift(id), tickets: this.load(id), ...(id === userId ? {} : { room, fresh: this.fresh(userId, room), last: last ? { mine: last.userId === userId, kind: last.kind ?? null, text: (last.head ?? last.text ?? '').slice(0, 60), at: last.at } : null }) };
-    });
-  }
 
   // Files
   kindOf(name) { return TYPES[endOf(name)]?.split('/')[0] ?? 'file'; }

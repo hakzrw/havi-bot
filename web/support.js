@@ -13,7 +13,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
   const chip = (x) => h('span', { className: `tag ${TONE[x.status]}` }, statusName(x.status, x.mine));
   const plain = (text) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
   const refresh = async () => {
-    try { const res = await fetch(`/api/support?room=${encodeURIComponent(chat.room())}`); if (res.ok) data = await res.json(); } catch { /* load() reports a stopped bot */ }
+    try { const res = await fetch(`/api/support?${chat.where()}`); if (res.ok) data = await res.json(); } catch { /* load() reports a stopped bot */ }
   };
   const send = async (what, body) => { const r = await post(`/api/support/${what}`, body); await refresh(); redraw(); return r; };
   const quick = async (el, what, body) => { el.disabled = true; try { await send(what, body); toast(t('done')); } catch (e) { toast(e.message); } finally { el.disabled = false; } };
@@ -56,7 +56,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
 
   // The team reads a ticket next to the list. Someone's own ticket opens in a window.
   function openTicket(x) {
-    if (data.dev && !x.mine) { chosen = x.id; reading = true; low = true; seen(x); go('tickets'); return; }
+    if (data.dev && !x.mine) { if (chosen !== x.id) talking = false; chosen = x.id; reading = true; low = true; seen(x); go('tickets'); return; }
     seen(x);
     const text = h('textarea', { id: 'f-text', rows: 4, maxLength: 2000, required: true }); const close = () => document.getElementById('dialog').close();
     const talk = messages(x);
@@ -71,7 +71,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     talk.scrollTop = talk.scrollHeight;
   }
   // One ticket on the tickets page: who asks, what was said, and the answer. What someone types stays when the page is drawn again.
-  let chosen = null; let reading = false; let low = true; let height = 0; const answers = {}; const after = {};
+  let chosen = null; let reading = false; let talking = false; let low = true; let height = 0; const answers = {}; const after = {};
   function reader(x) {
     const boss = state().team?.boss; const box = (title, list) => (list?.length ? h('details', { className: 'inside', open: true }, h('summary', {}, title), list) : null);
     const lines = (list) => list?.map((n) => h('p', {}, n));
@@ -85,8 +85,12 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
       box(t('note_team'), x.notes.length ? [...lines(x.notes.map((n) => `${n.by} (${t(`note_${n.kind}`)}): ${n.text}`)), files.length ? h('div', { className: 'acts' }, files.map((f) => h('a', { className: 'btn', href: `/api/support/file/${f.id}`, target: '_blank', rel: 'noreferrer' }, f.name))) : null].filter(Boolean) : null),
       box(t('pn_title'), lines(data.servers?.find((s) => s.id === x.guildId)?.notes?.map((n) => `${n.by}: ${n.text}`))), box(t('note_similar'), lines(x.similar?.map((n) => `${n.id}. ${n.note}`))));
     const bar = h('div', { className: 'talkHead' }, h('button', { type: 'button', className: 'back', 'aria-label': t('ct_back'), onclick: () => { reading = false; redraw(); } }, '‹'), h('b', { className: 'who' }, `${t('s_ticket')} ${x.id}`), h('div', { className: 'acts' }, acts));
+    // Two sides: what the person reads, and what only the team reads.
+    const own = data.ticketRooms?.find((r) => r.ticket === x.id); const tab = (on, label, act, more) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(on), onclick: act }, label, more);
+    const sides = h('div', { className: 'sides', role: 'tablist' }, tab(!talking, t('ct_sideAnswer').replace('{n}', x.userName), () => { talking = false; low = true; redraw(); }), tab(talking, t('ct_sideTeam'), () => { talking = true; redraw(); }, own?.fresh ? h('span', { className: 'badge' }, String(own.fresh)) : own ? h('small', {}, String(own.n)) : null));
+    if (talking) return h('section', { className: 'conversation team' }, bar, sides, h('p', { className: 'only' }, icon('lock'), t('ct_hidden').replace('{n}', x.userName)), chat.within(x.id));
     requestAnimationFrame(() => { page.scrollTop = low ? page.scrollHeight : height; });
-    if (x.status === 'closed') return h('section', { className: 'conversation' }, bar, page, h('p', { className: 'soft shutNote' }, t('st_isClosed')));
+    if (x.status === 'closed') return h('section', { className: 'conversation' }, bar, sides, page, h('p', { className: 'soft shutNote' }, t('st_isClosed')));
     const text = h('textarea', { id: 'k-text', rows: 2, maxLength: 2000, required: true, value: answers[x.id] ?? '', placeholder: t('k_answer').replace('{n}', x.userName), 'aria-label': t('s_answer'), oninput: (e) => { answers[x.id] = e.target.value; e.target.style.height = 'auto'; e.target.style.height = `${Math.min(e.target.scrollHeight + 2, 220)}px`; } });
     const next = select('k-after', [['waiting', t('st_waitingTeam')], ['progress', t('st_progress')]], after[x.id] ?? 'waiting'); next.onchange = () => { after[x.id] = next.value; };
     const draft = async (e) => { const el = e.currentTarget; el.disabled = true; el.textContent = t('ai_thinking'); try { answers[x.id] = (await post('/api/support/suggest', { id: x.id })).text; if (chosen === x.id) { redraw(); document.getElementById('k-text')?.focus(); } } catch (err) { toast(err.message); } finally { el.disabled = false; el.textContent = t('ai_suggest'); } };
@@ -96,7 +100,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
       try { low = true; delete answers[x.id]; const { told } = await send('reply', { id: x.id, text: words, status: next.value }); toast(t(told ? 's_answered' : 's_answeredQuiet')); } catch (err) { answers[x.id] = words; toast(err.message); redraw(); } finally { ok.disabled = false; }
     } }, h('div', { className: 'glass compose1' }, x.status === 'resolved' ? h('p', { className: 'soft' }, t('s_reopens')) : null, text,
       h('div', { className: 'under' }, state().team?.ai && !over(x) && button(t('ai_suggest'), draft), tools.replyPicker(x, text), x.status !== 'escalated' || boss ? h('label', { className: 'then' }, `${t('k_after')} `, next) : null, ok)));
-    return h('section', { className: 'conversation' }, bar, page, form);
+    return h('section', { className: 'conversation' }, bar, sides, page, form);
   }
   function escalateDialog(one) {
     const list = one ? [one] : active().filter((x) => x.status !== 'escalated');
@@ -245,7 +249,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
       if (!data?.chat) return [heading(t('chat')), h('p', {}, t('loading'))];
       return chat.page();
     },
-    hear: () => chat.hear(), listen: () => chat.connect(), callText: () => chat.again(), openRoom: (room) => chat.go(room),
+    chatting: (view) => view === 'chat' || (view === 'tickets' && chat.inside()), hear: () => chat.hear(), listen: () => chat.connect(), callText: () => chat.again(), openRoom: (room) => chat.go(room),
     // Shown at the top of every page while it matters.
     notice(g) {
       const s = g?.support;
@@ -309,7 +313,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
       const search = h('input', { id: 't-find', type: 'search', value: query, placeholder: t('st_find'), 'aria-label': t('st_find'), autocomplete: 'off', oninput: (e) => { query = e.target.value; show(); } });
       const kind = select('t-tab', filters(data.tickets, tab), tab); kind.setAttribute('aria-label', t('st_filter')); kind.onchange = () => { tab = kind.value; query = ''; kind.blur(); redraw(); };
       show();
-      const x = data.tickets.find((y) => y.id === chosen && !y.mine);
+      const x = data.tickets.find((y) => y.id === chosen && !y.mine); if (!x || !talking) chat.within(null);
       return [h('div', { className: x && reading ? 'teams tickets open' : 'teams tickets' }, h('div', { className: 'mates' }, h('div', { className: 'listHead' }, h('div', { className: 'pairOf' }, h('h1', {}, t('s_tickets')), kind), search), box),
         x ? reader(x) : h('section', { className: 'conversation' }, h('p', { className: 'soft none' }, t('k_pickOne'))))];
     },

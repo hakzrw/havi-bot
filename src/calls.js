@@ -7,6 +7,7 @@ const RING = 45_000;
 const GRACE = 8_000; // a short loss of connection doesn't end a call
 const BEAT = 20_000;
 const MAX_OPEN = 5; // pages of one person
+const pair = (room) => room.startsWith('dm:'); // a call of two. The others go on when someone leaves.
 export const iceServers = (env = process.env) => [
   { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
   ...(env.TURN_URL ? [{ urls: env.TURN_URL.split(',').map((x) => x.trim()).filter(Boolean), username: env.TURN_USERNAME ?? '', credential: env.TURN_PASSWORD ?? '' }] : []),
@@ -43,7 +44,6 @@ export class Calls {
   send(conn, event) { this.pages.get(conn)?.res?.write(`data: ${JSON.stringify(event)}\n\n`); }
   tell(userIds, event) { const to = new Set(userIds); for (const [conn, page] of this.pages) if (to.has(page.userId)) this.send(conn, event); }
 
-  members(room) { return room === 'team' ? this.team.support.team() : room.slice(3).split(':'); }
   busy(userId) { return [...this.rooms.values()].some((c) => [...c.people.values()].some((p) => p.userId === userId)); }
   ring(call) { return { what: 'ring', room: call.room, id: call.id, video: call.video, name: call.name }; }
   // What the pages show: the calls that someone could join.
@@ -69,7 +69,7 @@ export class Calls {
   }
   // Starts the call when there is none. The newcomer then connects to everyone who is already there.
   join(user, conn, room, { video, mic, cam }) {
-    if (!this.team.inRoom(user.id, room)) throw new UserError('Only the team can do that.', 'gone');
+    if (!this.team.inRoom(user.id, room) || room.startsWith('ticket:')) throw new UserError('Only the team can do that.', 'gone');
     const before = this.inCall(conn); if (before) this.out(before, conn);
     let call = this.rooms.get(room); const { name } = this.team.support.staff(user);
     if (call && call.people.size >= MAX_PEOPLE) throw new UserError('This call is full.', 'call_full');
@@ -77,7 +77,7 @@ export class Calls {
     for (const [other, p] of call?.people ?? []) if (p.userId === user.id) { this.send(other, { what: 'moved' }); call.people.delete(other); this.toAll(call, { what: 'left', from: other }); }
     const fresh = !call;
     if (fresh) {
-      call = { id: `${Date.now()}`, room, video: video === true, at: Date.now(), by: user, name, people: new Map(), met: null, ringing: new Set(this.members(room).filter((id) => id !== user.id && this.team.support.isDev(id) && !this.busy(id) && (room !== 'team' || this.team.shift(id).status !== 'off'))) };
+      call = { id: `${Date.now()}`, room, video: video === true, at: Date.now(), by: user, name, people: new Map(), met: null, ringing: new Set(this.team.members(room).filter((id) => id !== user.id && !this.busy(id) && (pair(room) || this.team.shift(id).status !== 'off'))) };
       this.rooms.set(room, call);
       call.timer = setTimeout(() => this.quiet(call), RING); call.timer.unref?.();
     }
@@ -93,7 +93,7 @@ export class Calls {
   // The phone rings on every open page. In a conversation of two, a Discord message goes out as well.
   callOut(call, user) {
     this.tell(call.ringing, this.ring(call));
-    if (call.room === 'team') return;
+    if (!pair(call.room)) return;
     const [to] = call.ringing; const last = this.called.get(call.room) ?? 0;
     if (!to || last > Date.now() - 60_000) return;
     this.called.set(call.room, Date.now());
@@ -104,7 +104,7 @@ export class Calls {
     clearTimeout(call.timer);
     const still = [...call.ringing]; call.ringing.clear();
     this.tell(still, { what: 'quiet', room: call.room });
-    if (this.rooms.get(call.room) === call && call.people.size < 2 && call.room !== 'team') { for (const conn of call.people.keys()) this.send(conn, { what: 'over', why: 'no_answer' }); this.end(call); }
+    if (this.rooms.get(call.room) === call && call.people.size < 2 && pair(call.room)) { for (const conn of call.people.keys()) this.send(conn, { what: 'over', why: 'no_answer' }); this.end(call); }
   }
   decline(user, room) {
     const call = this.rooms.get(room);
@@ -117,7 +117,7 @@ export class Calls {
   out(call, conn) {
     call.people.delete(conn);
     this.toAll(call, { what: 'left', from: conn });
-    if (!call.people.size || (call.room !== 'team' && call.people.size < 2)) { this.toAll(call, { what: 'over' }); this.end(call); }
+    if (!call.people.size || (pair(call.room) && call.people.size < 2)) { this.toAll(call, { what: 'over' }); this.end(call); }
   }
   // A line in the chat says that there was a call, and how long.
   end(call) {
@@ -126,6 +126,13 @@ export class Calls {
     this.rooms.delete(call.room);
     this.tell(call.ringing, { what: 'quiet', room: call.room });
     if (this.team.inRoom(call.by.id, call.room)) this.team.post(call.by, { room: call.room, text: '', files: [], kind: 'call', video: call.video, secs: call.met ? Math.round((Date.now() - call.met) / 1000) : null }, !call.met);
+  }
+  // After a change of a channel or of someone's place on the team: whoever may no longer be in a call is out.
+  tidy() {
+    for (const call of [...this.rooms.values()]) {
+      for (const id of [...call.ringing]) if (!this.team.inRoom(id, call.room)) { call.ringing.delete(id); this.tell([id], { what: 'quiet', room: call.room }); }
+      for (const [conn, p] of [...call.people]) if (!this.team.inRoom(p.userId, call.room)) { this.send(conn, { what: 'over' }); this.out(call, conn); }
+    }
   }
   // Someone who left the team is out of every call at once.
   leave(userId) { for (const [conn, page] of [...this.pages]) if (page.userId === userId) { if (page.res) this.drop(conn, page.res, true); else this.pages.delete(conn); } }

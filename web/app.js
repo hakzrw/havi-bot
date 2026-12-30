@@ -108,6 +108,7 @@ const ICONS = {
   logs: 'M5 3h14v18H5zM9 8h.010M12 8h4M9 12h.010M12 12h4M9 16h.010M12 16h4',
   members: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0M18 4.500a3 3 0 010 5.500', again: 'M20 11a8 8 0 00-14.500-3.500L3 10M3 4v6h6M4 13a8 8 0 0014.500 3.500L21 14M21 20v-6h-6', phone: 'M6 3h3l2 5-2.500 1.500a11 11 0 006 6L16 13l5 2v3a3 3 0 01-3 3A15 15 0 013 6a3 3 0 013-3z', video: 'M3 7h12v10H3zM15 11l6-3v8l-6-3z', novideo: 'M3 7h12v10H3zM15 11l6-3v8l-6-3zM3 3l18 18', hang: 'M3 14c5-5 13-5 18 0l-2.500 3-4-1.500v-3a12 12 0 00-5 0v3l-4 1.500z', mic: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4', muted: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4M4 4l16 16', screen: 'M3 5h18v11H3zM8 20h8M12 13V8M9.500 10.500L12 8l2.500 2.500', shrink: 'M6 17h12', grow: 'M5 5h14v14H5z', bin: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5',
   escalate: 'M12 20V5M6 11l6-6 6 6', image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9v.010', sound: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0zM19 16a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0z', file: 'M7 3h7l4 4v14H7zM14 3v4h4', note: 'M5 4h14v11l-5 5H5zM14 20v-5h5M9 9h6', send: 'M4 12l16-8-5 16-3-7z',
+  lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3', pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7', reply: 'M9 7L4 12l5 5M4 12h10a6 6 0 016 6v1', pencil: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
   menu: 'M4 7h16M4 12h16M4 17h16', dots: 'M5 12h.01M12 12h.01M19 12h.01',
   support: 'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5', dev: 'M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14',
   tickets: 'M4 7h16v3.500a1.500 1.500 0 000 3V17H4v-3.500a1.500 1.500 0 000-3zM14 7v10', servers: 'M4 5h16v6H4zM4 13h16v6H4zM8 8v.010M8 16v.010', devs: 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M18 8v6M15 11h6', chat: 'M4 5h12v9H9l-3 3v-3H4zM18 9h2v9h-2v3l-3-3h-4v-2', bell: 'M6 16v-5a6 6 0 0112 0v5l1.500 2h-15zM10 20.500h4', updates: 'M12 7v5l3.500 2M4.500 9A8 8 0 1112 20a8 8 0 01-7.500-5M4 4v5h5', me: 'M12 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM5 20c.5-4 3.500-6 7-6s6.500 2 7 6', errors: 'M12 4l9 16H3zM12 10v4M12 17v.010',
@@ -916,9 +917,9 @@ for (const [key, beside] of Object.entries(sampler({ h, t, guild, bot: () => sta
 const account = accountPages({ h, t, button, field, when, toast, post, openForm, state: () => state });
 
 // A notification opens the page it is about.
-const alerts = noticeArea({ quiet: (x) => view === 'chat' && x.kind.startsWith('team_'), h, t, $, icon, post, when, state: () => state, open: (x) => {
+const alerts = noticeArea({ quiet: (x) => view === 'chat' && x.kind.startsWith('team_') && x.kind !== 'team_mention', h, t, $, icon, post, when, state: () => state, open: (x) => {
   if (x.kind === 'update') { if (state.team?.boss) go('updates'); else showNews(); return; }
-  if (['team_message', 'team_direct'].includes(x.kind)) { go('chat'); help.openRoom(x.room ?? 'team'); return; }
+  if (x.kind.startsWith('team_')) { go('chat'); help.openRoom(x.room ?? 'team'); return; }
   if (x.kind === 'code_stuck') { go('devs'); return; }
   if (['access_yes', 'access_no', 'review_new', 'review_yes', 'review_no'].includes(x.kind)) { go('servers'); return; }
   if (x.kind === 'access_asked') { if (state.guilds.some((g) => g.id === x.guild)) guildId = localStorage.guild = x.guild; view = 'support'; load(); help.refresh().then(render); return; }
@@ -1031,7 +1032,7 @@ async function load() {
   if ($('ping')) $('ping').textContent = pingText();
   if (HELP.has(view) && !problem) await help.refresh();
   const now = JSON.stringify([state, problem, HELP.has(view) && help.data()]);
-  if (view === 'chat' && !problem) help.hear();
+  if (help.chatting(view) && !problem) help.hear();
   if (state?.team && !problem) help.listen();
   if (now === shown) return;
   // Redrawing would stop a sound or a film.
@@ -1039,7 +1040,7 @@ async function load() {
   // Redrawing would interrupt typing, so the composer keeps its cursor.
   if (['s-key', 'm-find', 'c-filter', 't-find', 't-tab', 'my-shift', 'k-after', 'f-saved'].includes(document.activeElement?.id)) return; // drawn again on the next change
   if (guild()?.job?.finished === false) setTimeout(() => { if (!$('dialog').open) load(); }, 1500);
-  const box = ['a-text', 'team-text', 'k-text'].includes(document.activeElement?.id) ? document.activeElement : null; const typing = box?.selectionStart;
+  const box = ['a-text', 'team-text', 'k-text', 'ct-find'].includes(document.activeElement?.id) ? document.activeElement : null; const typing = box?.selectionStart;
   shown = now;
   render();
   if (box && $(box.id)) { $(box.id).focus(); $(box.id).setSelectionRange(typing, typing); }
@@ -1100,4 +1101,4 @@ const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 function tellLang() { if (state && !problem && zone) post('/api/zone', { zone, lang }).catch(() => {}); }
 if (state && (state.zone !== zone || state.lang !== lang)) tellLang();
 setInterval(() => { if (!document.hidden && !$('dialog').open) load(); }, 5000);
-setInterval(() => { if (view === 'chat' && !document.hidden && !$('dialog').open) load(); }, 1700);
+setInterval(() => { if (help.chatting(view) && !document.hidden && !$('dialog').open) load(); }, 1700);
