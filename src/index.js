@@ -78,6 +78,8 @@ const ctx = {
 ctx.health = new Health(new JsonFile(path.join(dataDir, 'errors.json'), []), ctx);
 ctx.health.watch();
 ctx.backups = new Backups(path.join(dataDir, 'backups'), ctx.settings);
+// Saved by a workspace that was removed in 3.31.3. Nothing reads these files anymore.
+for (const name of ['hexi.json', 'hexi.json.tmp']) try { fs.rmSync(path.join(dataDir, name), { force: true }); } catch (e) { console.error('Could not delete an old file:', e.message); }
 const updater = new Updater(root);
 if (online) updater.source = null; // the host installs new versions from GitHub by itself
 async function checkForUpdate() {
