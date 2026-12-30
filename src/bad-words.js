@@ -1,0 +1,10 @@
+// The list Haki starts with. Without a star a word counts only when it stands alone, so "Scunthorpe" and "putter" are fine.
+// Left out on purpose: words that are harmless in the other language, such as "retard", "bite", "con" or "phoque".
+const EN = ['*fuck*', 'fck', 'fcking', 'fuk', 'fuking', 'stfu', 'gtfo', 'shit', 'shits', 'shitty', 'shithead*', 'shitface*', 'shitter', 'bullshit*', 'horseshit', 'dipshit*', 'bitch*', 'biatch', 'son of a bitch', 'asshole*', 'arsehole*', 'dumbass*', 'jackass*', 'dickhead*', 'cunt*', 'whore*', 'slut', 'sluts', 'slutty', 'bastard*', 'wanker*', 'twat', 'twats', 'pussy', 'pussies', 'cocksuck*', 'blowjob*', 'porn', 'porno', 'pornhub', 'retarded', 'nigger*', 'nigga*', 'faggot*', 'tranny', 'trannies', 'kike', 'kikes', 'kys', 'kill yourself'];
+const FR = ['merde', 'merdes', 'merdeux', 'merdique*', 'emmerde*', 'putain*', 'pute', 'putes', 'fils de pute', 'fdp', 'ntm', 'ta gueule', 'vos gueules', 'nique', 'niquer', 'niqué*', 'nique ta mère', 'nique ta mere', 'connard*', 'conard*', 'connasse*', 'conasse*', 'conne', 'connes', 'sale con', 'gros con', 'petit con', 'salope*', 'salopard*', 'salaud*', 'enculé*', 'encule', 'encules', 'enculer', 'enculeur*', 'bâtard*', 'batard*', 'couille*', 'chier', 'trou du cul', 'trouduc*', 'branleur*', 'branlette*', 'pouffiasse*', 'poufiasse*', 'pétasse*', 'petasse*', 'enfoiré*', 'enfoire', 'pédé', 'pédés', 'gouine*', 'suce ma bite', 'ta bite', 'ma bite', 'bougnoul*', 'bamboula*', 'youpin*', 'négro', 'négros', 'va te pendre'];
+export const BAD_WORDS = [...new Set([...EN, ...FR])];
+// Stretched or disguised: "fuuuck", "f u c k", "sh1t", "puuute". Discord takes at most ten.
+export const DISGUISED = [
+  '(?i)\\bf+[u*@v]+c+k+', '(?i)\\bf[\\W_]+u[\\W_]+c[\\W_]+k\\b', '(?i)\\bs+h+[i1!*]+t+\\b', '(?i)\\bb+[i1!*]+t+c+h+', '(?i)\\bn+[i1!*]+g{2,}(?:[e3]+r+|[a@]+)s*\\b',
+  '(?i)\\bp+u+t+e+s?\\b', '(?i)\\bp+u+t+[a4@]+[i1]+n+\\b', '(?i)\\bm+[e3*]+r+d+[e3]+\\b', '(?i)\\bc+[o0*]+n+n+[a4@]+r+d+', '(?i)\\bs+[a4@]+l+[o0]+p+[e3]+s?\\b',
+];

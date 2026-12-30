@@ -11,6 +11,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ChannelType, PermissionFlagsBits as P, RateLimitError } from 'discord.js';
 import { actions, TYPE_NAMES } from './actions.js';
+import { readShield } from './shield.js';
+import { readLogs } from './logs.js';
 import { READS } from './support.js';
 import { langOfGuild, setUserLang } from './lang.js';
 import { checkKey } from './assistant.js';
@@ -49,6 +51,7 @@ const FILES = {
   '/faq-text.js': ['../web/faq-text.js', 'text/javascript'],
   '/login.js': ['../web/login.js', 'text/javascript'],
   '/templates.js': ['templates.js', 'text/javascript'],
+  '/shield.js': ['../web/shield.js', 'text/javascript'],
   '/people.js': ['../web/people.js', 'text/javascript'],
   '/door.js': ['../web/door.js', 'text/javascript'],
   '/life.js': ['../web/life.js', 'text/javascript'],
@@ -114,6 +117,7 @@ function describeGuild(guild, by, ctx, invite, ownerIs) {
     access: invite(guild.id),
     desk: readDesk(settings, guild), menus: readMenus(settings, guild), ...describeLife(guild, ctx), ...describeLevels(guild, ctx), alerts: readAlerts(settings, guild), twitch: twitchReady(), news: readNews(settings, guild),
     tiktok: readTiktok(settings, guild), door: readDoor(settings, guild), welcome: readWelcome(settings, guild), lang: settings.data[guild.id]?.lang ?? 'auto', speaks: langOfGuild(guild),
+    logs: readLogs(settings, guild), shield: readShield(settings, guild),
     logChannelId: settings.data[guild.id]?.logChannelId ?? null,
     owner: by.name, isOwner: by.id === guild.ownerId, ownerName: ownerIs, groups: readGroups(guild, settings, ownerIs),
     backups: backups?.list(guild.id) ?? [], job: backups?.job(guild.id) ?? null,
@@ -304,7 +308,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
         const by = chosen && await manager(chosen, userId);
         const ownerIs = by ? await ownerName(chosen) : null;
         return json(200, {
-          assistant: ctx.assistant.ready, operator: operator(userId), joins: ctx.seesJoins === true,
+          assistant: ctx.assistant.ready, operator: operator(userId), joins: ctx.seesJoins === true, reads: ctx.seesMessages === true, statuses: ctx.seesStatuses === true,
           bot: { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 64, extension: 'png' }) },
           two: twoFactor && online ? twoFactor.status(userId) : null, address: ctx.support?.onTeam(userId) && online ? publicUrl : null, team: ctx.support?.onTeam(userId) && online ? { boss: operator(userId), servers: ctx.support.can(userId, 'servers'), status: ctx.support.can(userId, 'status'), ai: ctx.assistant.ready && ctx.support.can(userId, 'ai'), lead: ctx.support.isLead(userId), level: ctx.support.levelOf(userId), unread: ctx.team.unread(userId), login: logins?.get(userId)?.login ?? null, ...((x) => ({ name: x.name, title: x.title }))(ctx.support.staff({ id: userId, name: client.users.cache?.get(userId)?.displayName ?? client.users.cache?.get(userId)?.username })), first: ctx.support.person(userId)?.first ?? '', surname: ctx.support.person(userId)?.surname ?? '' } : null,
           notices: ctx.feed && online ? ctx.feed.list(userId, ctx.support?.isDev(userId) ?? false) : null, news: online ? { version: NEWS.version, en: { title: NEWS.title, intro: NEWS.intro, items: NEWS.items }, fr: { title: NEWS.fr.title, intro: NEWS.fr.intro, items: NEWS.fr.items } } : null,

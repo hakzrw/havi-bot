@@ -7,17 +7,17 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.27.2',
+  version: '3.28.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.25.0',
-  title: 'Everyone in their place 🪑',
-  intro: 'Already have a server? Haki moves in without touching the furniture.',
-  items: ['🏠 Bring your own server: Haki learns it, just as it is', '🧑‍🤝‍🧑 See all your members in one place', '🔝 Roles in the right order, with one tap'],
+  since: '3.28.0',
+  title: 'The night watch 🔦',
+  intro: 'Haki got a flashlight, a notebook and very good manners.',
+  items: ['🧾 Server logs: who did what, and when', '🤬 Bad words get a warning, then a five-minute time-out', '🕵️ Fake giveaways with famous faces are shown the door', '📜 Rules in any channel you like, no role needed'],
   // The same in French.
-  fr: { title: 'Chacun à sa place 🪑', intro: 'Tu as déjà un serveur ? Haki s\'installe sans toucher aux meubles.', items: ['🏠 Garde ton serveur : Haki l\'apprend, tel qu\'il est', '🧑‍🤝‍🧑 Tous tes membres au même endroit', '🔝 Les rôles dans le bon ordre, en un geste'],
-    owner: ['🖱️ Le menu défile avec la page, sur ton serveur et dans le portail'] },
+  fr: { title: 'La ronde de nuit 🔦', intro: 'Haki a reçu une lampe de poche, un carnet et de très bonnes manières.', items: ['🧾 Le journal du serveur : qui a fait quoi, et quand', '🤬 Un gros mot vaut un avertissement, puis cinq minutes de pause', '🕵️ Les faux cadeaux avec des visages connus prennent la porte', '📜 Des règles dans le salon de ton choix, sans rôle'],
+    owner: ['🔌 Active « Message Content Intent » et « Presence Intent » dans le portail développeur, sous Bot, puis redémarre Haki'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🖱️ The menu scrolls with the page, on your server and in the portal'],
+  owner: ['🔌 Turn on Message Content Intent and Presence Intent in the Developer Portal, under Bot, then restart Haki'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

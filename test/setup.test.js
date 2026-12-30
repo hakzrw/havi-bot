@@ -6,7 +6,7 @@ import test from 'node:test';
 import { PermissionFlagsBits as P } from 'discord.js';
 import { actions } from '../src/actions.js';
 import { readAccess } from '../src/build.js';
-import { makeSignIn, seesJoins } from '../src/discord-sign-in.js';
+import { makeSignIn, sees } from '../src/discord-sign-in.js';
 import { handleDirectMessage } from '../src/dm.js';
 import { JsonFile } from '../src/json-file.js';
 import { Managers } from '../src/managers.js';
@@ -193,9 +193,9 @@ test('sign-in with Discord and the join switch', async () => {
   assert.equal(await signIn('code', 'https://x/auth/callback'), '500000000000000001');
   assert.equal(calls[0][1].body.get('code'), 'code');
   await assert.rejects(makeSignIn('1', 's', async () => ({ ok: false, status: 401 }))('c', 'u'), /401/);
-  const flags = (f) => seesJoins('t', async () => ({ ok: true, json: async () => ({ flags: f }) }));
-  assert.deepEqual([await flags(0), await flags(1 << 14), await flags(1 << 15)], [false, true, true]);
-  assert.equal(await seesJoins('t', async () => { throw new Error('offline'); }), false);
+  const flags = (f) => sees('t', async () => ({ ok: true, json: async () => ({ flags: f }) }));
+  assert.deepEqual([await flags(0), await flags(1 << 13), await flags((1 << 15) | (1 << 18)), await flags(1 << 19)], [{ joins: false, messages: false, statuses: false }, { joins: false, messages: false, statuses: true }, { joins: true, messages: true, statuses: false }, { joins: false, messages: true, statuses: false }]);
+  assert.equal((await sees('t', async () => { throw new Error('offline'); })).joins, false);
 });
 
 test('both languages have the same words', () => {

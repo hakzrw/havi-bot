@@ -9,6 +9,7 @@ import { lifePages } from '/life.js';
 import { topicsFor } from '/niches.js';
 import { noticeArea } from '/notices.js';
 import { scene } from '/scene.js';
+import { shieldPages } from '/shield.js';
 import { supportPages } from '/support.js';
 import { CHANNEL_PERMS, GROUPS, pick as word, PRESETS, ROLE_PERMS, TEMPLATES } from '/templates.js';
 import { EN as EN2, FR as FR2 } from '/text.js';
@@ -73,7 +74,7 @@ const $ = (id) => document.getElementById(id);
 const guild = () => state.guilds.find((g) => g.id === state.selected);
 // A visitor from the Haki team only gets what the server allowed. Haki checks this again for each action.
 const may = (action) => !guild()?.may || guild().may.includes(action);
-const LOCKED = { members: 'memberlist', moderation: 'moderate', automod: 'automod', guard: 'guard', announce: 'announce', schedule: 'schedule' };
+const LOCKED = { members: 'memberlist', moderation: 'moderate', automod: 'automod', guard: 'guard', announce: 'announce', schedule: 'schedule', logs: 'logs' };
 const isVoice = (type) => type === 'voice' || type === 'stage';
 const when = (ms) => new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms);
 
@@ -89,6 +90,7 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 const ICONS = {
+  logs: 'M5 3h14v18H5zM9 8h.010M12 8h4M9 12h.010M12 12h4M9 16h.010M12 16h4',
   members: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0M18 4.500a3 3 0 010 5.500', again: 'M20 11a8 8 0 00-14.500-3.500L3 10M3 4v6h6M4 13a8 8 0 0014.500 3.500L21 14M21 20v-6h-6', phone: 'M6 3h3l2 5-2.500 1.500a11 11 0 006 6L16 13l5 2v3a3 3 0 01-3 3A15 15 0 013 6a3 3 0 013-3z', video: 'M3 7h12v10H3zM15 11l6-3v8l-6-3z', novideo: 'M3 7h12v10H3zM15 11l6-3v8l-6-3zM3 3l18 18', hang: 'M3 14c5-5 13-5 18 0l-2.500 3-4-1.500v-3a12 12 0 00-5 0v3l-4 1.500z', mic: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4', muted: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4M4 4l16 16', screen: 'M3 5h18v11H3zM8 20h8M12 13V8M9.500 10.500L12 8l2.500 2.500', shrink: 'M6 17h12', grow: 'M5 5h14v14H5z', bin: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5',
   escalate: 'M12 20V5M6 11l6-6 6 6', image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9v.010', sound: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0zM19 16a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0z', file: 'M7 3h7l4 4v14H7zM14 3v4h4', note: 'M5 4h14v11l-5 5H5zM14 20v-5h5M9 9h6', send: 'M4 12l16-8-5 16-3-7z',
   menu: 'M4 7h16M4 12h16M4 17h16', dots: 'M5 12h.01M12 12h.01M19 12h.01',
@@ -621,11 +623,11 @@ function tiktokCard(g, targets) {
 }
 
 Object.assign(views, {
-  moderation() {
+  moderation(g) {
     const cases = safety?.cases;
     const banned = new Set(); const seen = new Set();
     for (const c of cases ?? []) if (['ban', 'unban'].includes(c.action) && !seen.has(c.userId)) { seen.add(c.userId); if (c.action === 'ban') banned.add(c.id); }
-    return [heading(t('moderation'), button(t('members_t'), () => go('members'), 'main')), h('p', { className: 'soft' }, t('pp_history')), h('br'),
+    return [heading(t('moderation'), button(t('members_t'), () => go('members'), 'main')), h('p', { className: 'soft' }, t('pp_history')), h('br'), ...(may('censor') ? shield.cards(g, safety) : []),
       h('section', { className: 'card' }, h('h2', {}, t('history')), !cases ? h('p', {}, t('loading')) : cases.length ? cases.map((c) => h('div', { className: 'row' },
         h('div', { className: 'what' }, h('b', {}, c.userName), h('span', { className: 'tag' }, t(`a_${c.action}`)), h('small', {}, `${when(c.at)} ${t('by')} ${c.by} · ${c.reason}`)),
         banned.has(c.id) && h('div', { className: 'acts' }, button(t('a_unban'), () => moderateDialog('unban', { id: c.userId, username: c.userName }))))) : h('p', { className: 'soft' }, t('noCases')))];
@@ -635,7 +637,7 @@ Object.assign(views, {
     if (!safety.automod) return [heading(t('automod')), h('div', { className: 'empty' }, t('amNone'))];
     const { features, others } = safety.automod;
     return [heading(t('automod')), h('p', { className: 'soft' }, t('amHelp')), h('br'),
-      h('section', { className: 'card' }, Object.entries(features).map(([key, f]) => h('div', { className: 'row' },
+      h('section', { className: 'card' }, Object.entries(features).filter(([key]) => key !== 'censor').map(([key, f]) => h('div', { className: 'row' },
         h('div', { className: 'what' }, h('b', {}, t(`f_${key}`)), h('span', { className: f.on ? 'tag good' : 'tag' }, t(f.on ? 'on' : 'off')), f.takenBy && h('small', {}, `${t('taken')}: ${f.takenBy} (${t(f.takenOn ? 'on' : 'off')})`)),
         !f.takenBy && h('div', { className: 'acts' }, key === 'words' && button(t('edit'), () => wordsDialog(f.words)),
           button(t(f.on ? 'turnOff' : 'turnOn'), (e) => (key === 'words' && !f.on && !f.words.length ? wordsDialog([]) : run(e.currentTarget, 'automod', { feature: key, on: !f.on }))))))),
@@ -658,7 +660,7 @@ Object.assign(views, {
         h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, `${t('version')} ${state.version}`)), state.updates && button(t('upCheck'), check))),
       state.online && account.devices(),
       account.card(),
-      h('section', { className: 'card' }, h('h2', {}, t('logTitle')), h('p', { className: 'soft' }, t('logHelp')), h('br'), field(t('logTitle'), channel)),
+      h('section', { className: 'card' }, h('h2', {}, t('logTitle')), h('p', { className: 'soft' }, t('logHelp')), h('br'), field(t('logTitle'), channel), may('logs') && h('div', { className: 'end' }, button(t('logs'), () => go('logs')))),
       h('section', { className: 'card' }, h('h2', {}, t('langTitle')), h('p', { className: 'soft' }, t('langText')), h('br'), field(t('langTitle'), speaks)),
       h('section', { className: 'card' }, h('h2', {}, t('dmTitle')), h('p', { className: 'soft' }, t('dmText'))),
       h('section', { className: 'card' }, h('h2', {}, t('inviteTitle')), h('p', { className: 'soft' }, t('inviteText')), h('br'), h('a', { className: 'btn', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('inviteTitle'))),
@@ -865,6 +867,8 @@ function choose(id) {
 const help = supportPages({ h, icon, charts: () => charts, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw: () => render(), isDialogOpen: () => $('dialog').open, state: () => state, account: () => account });
 for (const v of HELP) views[v] = help[v];
 const niche = () => guild().door.niche;
+const shield = shieldPages({ h, t, button, field, select, heading, state: () => state, run, call, toast, openForm, render: () => render(), guild });
+views.logs = shield.logs;
 const people = peoplePages({ h, t, button, field, select, heading, call, toast, openForm, guild, state: () => state, lang: () => lang, when, may, moderate: moderateDialog, redraw: () => { if (view === 'members' && !$('dialog').open) render(); }, groupName, styleSample, count });
 views.members = (g) => people.members(g);
 Object.assign(views, doorPages({ h, t, button, field, select, heading, call, run, toast, openForm, guild, state: () => state, lang: () => lang, niche, markdown }));
@@ -930,7 +934,7 @@ function render() {
     h('h2', {}, t('g_door')), link('verify', t('verify')), link('rules', t('rules')), link('welcome', t('welcome')),
     h('h2', {}, t('g_life')), link('desk', t('desk')), link('menus', t('menus')), link('birthdays', t('birthdays')), link('giveaways', t('giveaways')), link('levels', t('levels')), link('coins', t('coins')), link('invites', t('invites')),
     h('h2', {}, t('g_talk')), link('announce', t('announce')), link('schedule', t('schedule')), link('social', t('social')),
-    h('h2', {}, t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('backups', t('backups')), link('settings', t('settings'))]) : helpLinks));
+    h('h2', {}, t('g_protect')), link('guard', t('guard')), link('moderation', t('moderation')), link('automod', t('automod')), link('logs', t('logs')), link('backups', t('backups')), link('settings', t('settings'))]) : helpLinks));
   $('foot').replaceChildren(h('span', { className: 'live' }, h('span', { className: 'dot' }), `${state.bot.name} ${t('online')}`), button(lang === 'fr' ? 'English' : 'Français', () => { lang = localStorage.lang = lang === 'fr' ? 'en' : 'fr'; render(); help.callText(); tellLang(); }));
   $('where').textContent = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format();
   $('find').hidden = !g || portal;

@@ -8,7 +8,7 @@ import { Backups } from './backups.js';
 import { commands } from './commands.js';
 import { openInBrowser, startDashboard } from './dashboard.js';
 import { closeExpired, handle } from './handlers.js';
-import { makeSignIn, seesJoins } from './discord-sign-in.js';
+import { makeSignIn, sees } from './discord-sign-in.js';
 import { Health } from './health.js';
 import { handleDesk, handleMenu, isTicket } from './desk.js';
 import { handleGiveaway, invited, memberCommand, rememberInvites, tickLife, uninvited } from './life.js';
@@ -21,6 +21,9 @@ import { JsonFile } from './json-file.js';
 import { Managers } from './managers.js';
 import { makeServes, place, setEnvLine } from './online.js';
 import { onJoin } from './protect.js';
+import { onArrive, onAudit, onBulk, onDelete, onEdit, onLeave, onVoice } from './logs.js';
+import { onCensor } from './censor.js';
+import { handleShield, lookNow, onPicture, onStatus } from './shield.js';
 import { Sessions } from './sessions.js';
 import { TempStore } from './store.js';
 import { Feed } from './feed.js';
@@ -50,6 +53,7 @@ async function getToken() {
 }
 
 const token = await getToken();
+const seen = await sees(token);
 const store = new TempStore(path.join(dataDir, 'temp-channels.json'));
 const ctx = {
   store,
@@ -59,7 +63,7 @@ const ctx = {
   assistant: new Assistant(process.env.ANTHROPIC_API_KEY),
   sessions: new Sessions(new JsonFile(path.join(dataDir, 'sessions.json'), {})),
   online, publicUrl, keepsData, dataDir,
-  seesJoins: await seesJoins(token),
+  seesJoins: seen.joins, seesMessages: seen.messages, seesStatuses: seen.statuses,
 };
 ctx.health = new Health(new JsonFile(path.join(dataDir, 'errors.json'), []), ctx);
 ctx.health.watch();
@@ -74,7 +78,8 @@ async function checkForUpdate() {
   return version;
 }
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.DirectMessages, GatewayIntentBits.GuildInvites, GatewayIntentBits.GuildMessages, ...(ctx.seesJoins ? [GatewayIntentBits.GuildMembers] : [])],
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.DirectMessages, GatewayIntentBits.GuildInvites, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildModeration, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.AutoModerationExecution,
+    ...(ctx.seesJoins ? [GatewayIntentBits.GuildMembers] : []), ...(ctx.seesMessages ? [GatewayIntentBits.MessageContent] : []), ...(ctx.seesStatuses ? [GatewayIntentBits.GuildPresences] : [])],
   partials: [Partials.Channel, Partials.GuildMember], // needed to receive direct messages
   // Say so instead of hanging when a channel was renamed too often.
   rest: { rejectOnRateLimit: (r) => r.method === 'PATCH' && r.route === '/channels/:id' },
@@ -182,6 +187,7 @@ client.once(Events.ClientReady, async () => {
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) invites(guild);
   // Not when one is deleted: a used-up invite disappears just before the newcomer arrives.
   client.on(Events.InviteCreate, (x) => { if (x.guild?.invites && ctx.serves(x.guild)) invites(x.guild); });
+  for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) lookNow(guild, ctx);
   tellNews(client, ctx);
   // Backs up each server now if it changed while Haki was away, and then after every change.
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) ctx.backups.touch(guild);
@@ -192,8 +198,8 @@ const changed = (thing) => { const guild = thing.guild ?? thing; if (guild?.role
 for (const event of [Events.ChannelCreate, Events.ChannelDelete, Events.GuildRoleCreate, Events.GuildRoleDelete]) client.on(event, changed);
 for (const event of [Events.ChannelUpdate, Events.GuildRoleUpdate, Events.GuildUpdate]) client.on(event, (_, now) => changed(now));
 client.on(Events.GuildDelete, forgetRemoved);
-client.on(Events.GuildMemberAdd, (member) => { if (ctx.serves(member.guild)) tally(member.guild, ctx, 'j'); if (ctx.serves(member.guild)) onJoin(member, ctx).catch((e) => console.error('Could not check a new member:', e.message)).then(() => Promise.all([joined(member, ctx), invited(member, ctx)])); });
-client.on(Events.GuildMemberRemove, (member) => { if (ctx.serves(member.guild)) { tally(member.guild, ctx, 'l'); sayGoodbye(member, ctx); uninvited(member, ctx); } });
+client.on(Events.GuildMemberAdd, (member) => { if (ctx.serves(member.guild)) { tally(member.guild, ctx, 'j'); onArrive(member, ctx); } if (ctx.serves(member.guild)) onJoin(member, ctx).catch((e) => console.error('Could not check a new member:', e.message)).then(() => Promise.all([joined(member, ctx), invited(member, ctx)])); });
+client.on(Events.GuildMemberRemove, (member) => { if (ctx.serves(member.guild)) { tally(member.guild, ctx, 'l'); onLeave(member, ctx); sayGoodbye(member, ctx); uninvited(member, ctx); } });
 client.on(Events.GuildCreate, async (guild) => {
   ctx.managers.forget(guild.id);
   if (!ctx.serves(guild)) return;
@@ -201,17 +207,24 @@ client.on(Events.GuildCreate, async (guild) => {
   ctx.backups.touch(guild);
   await greetOwner(guild, ctx);
 });
+client.on(Events.GuildAuditLogEntryCreate, (entry, guild) => onAudit(entry, guild, ctx));
+client.on(Events.AutoModerationActionExecution, (execution) => onCensor(execution, ctx).catch((e) => console.error('Could not warn for bad language:', e.message)));
+if (ctx.seesStatuses) client.on(Events.PresenceUpdate, (_, now) => onStatus(now, ctx).catch((e) => console.error('Could not check a status:', e.message)));
+client.on(Events.MessageDelete, (message) => onDelete(message, ctx));
+client.on(Events.MessageUpdate, (old, now) => onEdit(old, now, ctx));
+client.on(Events.MessageBulkDelete, (messages, channel) => onBulk(messages, channel, ctx));
+client.on(Events.VoiceStateUpdate, (old, now) => onVoice(old, now, ctx));
 client.on(Events.ShardResume, () => { ctx.health.reconnects += 1; });
 client.on(Events.Error, (error) => console.error('Discord connection problem:', error.message));
 client.on(Events.MessageCreate, (message) => {
-  if (message.guildId) { if (message.guild && ctx.serves(message.guild)) countMessage(message, ctx).catch((e) => console.error('Could not count a message:', e.message)); return undefined; }
+  if (message.guildId) { if (message.guild && ctx.serves(message.guild)) { countMessage(message, ctx).catch((e) => console.error('Could not count a message:', e.message)); onPicture(message, ctx).catch((e) => console.error('Could not check a picture:', e.message)); } return undefined; }
   if (!message.guildId && !message.author.bot) ctx.health.dms += 1; return handleDirectMessage(message, client, ctx); });
 client.on(Events.ChannelDelete, (channel) => store.remove(channel.id));
 client.on(Events.InteractionCreate, (i) => {
   if (i.guild && !ctx.serves(i.guild)) return;
   if (i.isChatInputCommand()) ctx.health.commands += 1;
   const kind = i.isButton() || i.isModalSubmit() ? i.customId.split(':')[0] : i.isChatInputCommand() ? `/${i.commandName}` : null;
-  const inside = i.inCachedGuild() ? { door: handleDoor, tkt: handleDesk, '/ticket': handleDesk, rm: handleMenu, gw: handleGiveaway, '/birthday': memberCommand, '/invites': memberCommand, buy: handleBuy, '/rank': levelCommand, '/top': levelCommand, '/daily': levelCommand, '/balance': levelCommand, '/shop': levelCommand, '/pay': levelCommand }[kind] : null;
+  const inside = i.inCachedGuild() ? { door: handleDoor, shd: handleShield, tkt: handleDesk, '/ticket': handleDesk, rm: handleMenu, gw: handleGiveaway, '/birthday': memberCommand, '/invites': memberCommand, buy: handleBuy, '/rank': levelCommand, '/top': levelCommand, '/daily': levelCommand, '/balance': levelCommand, '/shop': levelCommand, '/pay': levelCommand }[kind] : null;
   const work = i.isButton() && /^(?:dm|talk)$/.test(kind) ? handleButton(i, client, ctx) : inside ? inside(i, ctx) : handle(i, store, ctx);
   work.catch((e) => console.error('Could not finish a request:', e.message));
 });

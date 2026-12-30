@@ -21,6 +21,8 @@ It throws the parties: birthdays, giveaways, levels, coins and pick-your-own rol
 
 It also minds the front door: no robots, shoes off, rules signed. 🚪
 
+At night it walks around with a flashlight: it keeps a diary, washes out dirty mouths and shows fake millionaires the exit. 🔦
+
 Already have a server? Haki moves in without touching the furniture. 🪑
 
 It remembers you, so you don't have to knock every time. 👋

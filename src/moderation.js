@@ -1,5 +1,6 @@
 import { AutoModerationActionType as Act, AutoModerationRuleEventType, AutoModerationRuleKeywordPresetType as Preset, AutoModerationRuleTriggerType as Trigger, PermissionFlagsBits as P } from 'discord.js';
 import { inGuild, langOfGuild, translate, FR } from './lang.js';
+import { BAD_WORDS, DISGUISED } from './bad-words.js';
 import { oldName, UserError } from './names.js';
 
 export const ACTIONS = {
@@ -89,6 +90,7 @@ const INVITES = ['*discord.gg/*', '*discord.com/invite/*', '*discordapp.com/invi
 export const AUTOMOD = {
   invites: { name: 'Haki: server invites', triggerType: Trigger.Keyword, metadata: () => ({ keywordFilter: INVITES }) },
   words: { name: 'Haki: blocked words', triggerType: Trigger.Keyword, metadata: (words) => ({ keywordFilter: words }) },
+  censor: { name: 'Haki: bad words', triggerType: Trigger.Keyword, metadata: (words, allowed, plain) => ({ keywordFilter: [...BAD_WORDS, ...words], allowList: allowed, regexPatterns: plain ? [] : DISGUISED }) },
   profanity: { name: 'Haki: bad language', triggerType: Trigger.KeywordPreset, single: true, metadata: () => ({ presets: [Preset.Profanity, Preset.SexualContent, Preset.Slurs] }) },
   spam: { name: 'Haki: spam', triggerType: Trigger.Spam, single: true, metadata: () => undefined },
   mentions: { name: 'Haki: mass mentions', triggerType: Trigger.MentionSpam, single: true, metadata: () => ({ mentionTotalLimit: 8 }) },
@@ -96,24 +98,32 @@ export const AUTOMOD = {
 
 const isOurs = (guild, rule, feature) => rule.creatorId === guild.client.user.id && [feature.name, FR[feature.name]].some((x) => x && [x, oldName(x)].includes(rule.name));
 
+const FILTERS = ['censor', 'words', 'profanity'];
+// A message Discord stopped gets a warning when the bad words filter is on, whichever list caught it.
+export function isCensor(guild, rule) {
+  const rules = [...guild.autoModerationRules.cache.values()]; const censor = rules.find((r) => isOurs(guild, r, AUTOMOD.censor)) ?? (isOurs(guild, rule, AUTOMOD.censor) ? rule : null);
+  return censor?.enabled === true && FILTERS.some((key) => isOurs(guild, rule, AUTOMOD[key]));
+}
+
 export async function getAutomod(guild) {
   const rules = [...(await guild.autoModerationRules.fetch()).values()];
   const features = {};
   for (const [key, feature] of Object.entries(AUTOMOD)) {
     const own = rules.find((r) => isOurs(guild, r, feature));
     const other = feature.single && !own ? rules.find((r) => r.triggerType === feature.triggerType) : null;
-    features[key] = { on: own?.enabled ?? false, takenBy: other?.name ?? null, takenOn: other?.enabled ?? false, ...(key === 'words' ? { words: [...(own?.triggerMetadata.keywordFilter ?? [])] } : {}) };
+    features[key] = { on: own?.enabled ?? false, takenBy: other?.name ?? null, takenOn: other?.enabled ?? false, ...(key === 'censor' ? { words: (own?.triggerMetadata.keywordFilter ?? []).filter((w) => !BAD_WORDS.includes(w)), allowed: [...(own?.triggerMetadata.allowList ?? [])], built: BAD_WORDS.length } : {}), ...(key === 'words' ? { words: [...(own?.triggerMetadata.keywordFilter ?? [])] } : {}) };
   }
   const others = rules.filter((r) => r.creatorId !== guild.client.user.id).map((r) => ({ name: r.name, on: r.enabled }));
   return { features, others };
 }
 
-function ruleActions(guild, settings) {
+function ruleActions(guild, settings, key) {
   const channel = settings.data[guild.id]?.logChannelId;
-  return [{ type: Act.BlockMessage }, ...(channel && guild.channels.cache.has(channel) ? [{ type: Act.SendAlertMessage, metadata: { channel } }] : [])];
+  const t = inGuild(guild);
+  return [{ type: Act.BlockMessage, ...(key === 'censor' ? { metadata: { customMessage: t`That word is not allowed here. The first time is a warning, after that you get a 5-minute timeout.` } } : {}) }, ...(channel && guild.channels.cache.has(channel) ? [{ type: Act.SendAlertMessage, metadata: { channel } }] : [])];
 }
 
-export async function setAutomod(guild, { feature: key, on, words }, by, { settings }) {
+export async function setAutomod(guild, { feature: key, on, words, allowed }, by, { settings }) {
   const feature = Object.hasOwn(AUTOMOD, key) ? AUTOMOD[key] : null;
   if (!feature || typeof on !== 'boolean') throw new UserError('Unknown AutoMod option.');
   const rules = [...(await guild.autoModerationRules.fetch()).values()];
@@ -129,19 +139,27 @@ export async function setAutomod(guild, { feature: key, on, words }, by, { setti
     if (list.length > 1000 || list.some((w) => w.length > 60)) throw new UserError('Up to 1000 words, 60 characters each.', 'long_text');
     if (on && !list.length) throw new UserError('Add at least one word first.', 'no_words');
   }
+  if (key === 'censor') {
+    const before = own?.triggerMetadata; list = (words ?? before?.keywordFilter ?? []).filter((w) => !BAD_WORDS.includes(w));
+    allowed ??= [...(before?.allowList ?? [])];
+  }
   const reason = inGuild(guild)`AutoMod changed by ${by.name}`;
-  const actions = ruleActions(guild, settings);
-  if (own) await own.edit({ enabled: on, actions, ...(list?.length ? { triggerMetadata: feature.metadata(list) } : {}), reason });
-  else if (on) await guild.autoModerationRules.create({ name: translate(feature.name, langOfGuild(guild)), eventType: AutoModerationRuleEventType.MessageSend, triggerType: feature.triggerType, triggerMetadata: feature.metadata(list), actions, enabled: true, reason });
+  const actions = ruleActions(guild, settings, key);
+  const save = async (plain) => {
+    if (own) await own.edit({ enabled: on, actions, ...(list?.length || key === 'censor' ? { triggerMetadata: feature.metadata(list, allowed, plain) } : {}), reason });
+    else if (on) await guild.autoModerationRules.create({ name: translate(feature.name, langOfGuild(guild)), eventType: AutoModerationRuleEventType.MessageSend, triggerType: feature.triggerType, triggerMetadata: feature.metadata(list, allowed, plain), actions, enabled: true, reason });
+  };
+  // Should Discord ever refuse a pattern, the plain words still work.
+  await save(false).catch((e) => { if (key === 'censor' && e.code === 50035) { console.error('Discord refused the word patterns:', e.message); return save(true); } throw e; });
 }
 
 export async function setLogChannel(guild, channelId, { settings }) {
   settings.data[guild.id] = { ...settings.data[guild.id], logChannelId: channelId || null };
   settings.save();
   const rules = [...(await guild.autoModerationRules.fetch()).values()];
-  for (const feature of Object.values(AUTOMOD)) {
+  for (const [key, feature] of Object.entries(AUTOMOD)) {
     const own = rules.find((r) => isOurs(guild, r, feature));
-    if (own) await own.edit({ actions: ruleActions(guild, settings) });
+    if (own) await own.edit({ actions: ruleActions(guild, settings, key) });
   }
 }
 

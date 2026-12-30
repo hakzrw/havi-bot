@@ -2,7 +2,7 @@ import { NICHES, rulesFor, welcomeFor } from '/niches.js';
 
 // The pages about newcomers: the captcha, the rules and the welcome messages.
 export function doorPages({ h, t, button, field, select, heading, call, run, toast, openForm, guild, state, lang, niche, markdown }) {
-  let rulesDraft = null; let welcomeDraft = null; // what is being typed, per server
+  let roomDraft = null; let readDraft = null; let rulesDraft = null; let welcomeDraft = null; // what is being typed, per server
   const tag = (on, good = true) => h('span', { className: on ? good ? 'tag good' : 'tag time' : 'tag' }, t(on ? 'on' : 'off'));
   const warn = (g) => (g.members > 1 && !state().joins ? h('p', { className: 'notice bad' }, t('door_everyone')) : null);
   const channelName = (id) => guild().channels.find((c) => c.id === id)?.fullName;
@@ -40,11 +40,16 @@ export function doorPages({ h, t, button, field, select, heading, call, run, toa
       kind.onchange = show;
       const fill = () => { area.value = rulesFor(kind.value, lang()); show(); toast(t('rules_filled')); };
       show(); if (draft.text === g.door.rules && draft.niche === niche()) rulesDraft = null;
-      const save = (post) => async (e) => { const el = e.currentTarget; el.disabled = true; try { await call('rules', { rules: area.value, niche: kind.value, post }); rulesDraft = null; toast(t(post ? 'rules_posted' : 'done')); } catch (err) { toast(err.message); } finally { el.disabled = false; } };
+      const targets = g.channels.filter((c) => c.type === 'text' && c.canPost);
+      const where = select('a-where', [...(targets.some((c) => c.id === g.door.rulesId) ? [] : [['', t('rules_new')]]), ...targets.map((c) => [c.id, c.fullName])], roomDraft?.id === g.id ? roomDraft.room : targets.some((c) => c.id === g.door.rulesId) ? g.door.rulesId : '');
+      where.disabled = g.door.on; where.onchange = () => { roomDraft = { id: g.id, room: where.value }; };
+      const read = h('input', { id: 'a-read', type: 'checkbox', checked: readDraft?.id === g.id ? readDraft.on : g.door.read }); const press = h('span', { className: 'btn', hidden: !read.checked }, `✅ ${t('door_acceptBtn')}`);
+      read.onchange = () => { readDraft = { id: g.id, on: read.checked }; press.hidden = !read.checked; };
+      const save = (post) => async (e) => { const el = e.currentTarget; el.disabled = true; try { await call('rules', { rules: area.value, niche: kind.value, post, read: read.checked, ...(post && where.value ? { channelId: where.value } : {}) }); rulesDraft = null; roomDraft = null; readDraft = null; toast(t(post ? 'rules_posted' : 'done')); } catch (err) { toast(err.message); } finally { el.disabled = false; } };
       return [heading(t('rules')), h('p', { className: 'soft' }, t('rules_help')), h('br'), trouble(g),
         h('section', { className: 'card' }, h('div', { className: 'two' }, field(t('niche'), kind), h('div', { className: 'low' }, button(t('rules_fill'), fill)))),
-        h('section', { className: 'card compose' }, h('div', { className: 'stack' }, field(t('rules_text'), area), h('div', { className: 'end' }, button(t('save'), save(false)), button(t('rules_post'), save(true), 'main'))),
-          h('div', {}, h('p', { className: 'label' }, t('preview')), h('br'), h('div', { className: 'embed' }, h('b', {}, `📜 ${t('rules')}`), list))),
+        h('section', { className: 'card compose' }, h('div', { className: 'stack' }, field(t('rules_text'), area), h('p', { className: 'soft' }, t('rules_noRole')), field(t('rules_where'), where), g.door.on && h('p', { className: 'soft' }, t('rules_fixed')), !g.door.accept && h('label', { className: 'check' }, read, t('rules_read')), h('div', { className: 'end' }, button(t('save'), save(false)), button(t('rules_post'), save(true), 'main'))),
+          h('div', {}, h('p', { className: 'label' }, t('preview')), h('br'), h('div', { className: 'embed' }, h('b', {}, `📜 ${t('rules')}`), list), !g.door.accept && press)),
         h('section', { className: 'card' }, part('accept'))].filter(Boolean);
     },
     welcome(g) {

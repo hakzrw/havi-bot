@@ -76,7 +76,7 @@ export function fakeClient() {
     guild.rules.set(String(next++), rule);
   };
   guild.addRule = addRule;
-  guild.autoModerationRules = { fetch: async () => guild.rules, create: async (d) => addRule(d) };
+  guild.autoModerationRules = { cache: guild.rules, fetch: async (id) => (id ? guild.rules.get(id) : guild.rules), create: async (d) => addRule(d) };
   client.application = { owner: { id: guild.ownerId } };
   client.guilds.cache.set(guild.id, guild);
   return { client, guild };

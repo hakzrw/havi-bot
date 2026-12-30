@@ -13,6 +13,9 @@ import { addBirthday, deleteGiveaway, deleteInvite, deleteScheduled, endGiveaway
 import { giveCoins, resetLevels, setCoins, setLevels } from './levels.js';
 import { adopt, look } from './adopt.js';
 import { holdGroups, keepSorted, listMembers, renameRole, setMemberRoles, sortRoles } from './people.js';
+import { setCensor } from './censor.js';
+import { setShield } from './shield.js';
+import { setLogs } from './logs.js';
 import { setNews } from './news-channel.js';
 import { deleteAlert, saveAlert } from './social.js';
 import { inGuild, langOfGuild, langOfUser, teller } from './lang.js';
@@ -151,6 +154,9 @@ export const actions = {
     if (body.channelId && findChannel(guild, body.channelId).type !== ChannelType.GuildText) throw new UserError('Pick a text channel.');
     await setLogChannel(guild, body.channelId, ctx);
   },
+  censor: (guild, body, ctx) => setCensor(guild, body, ctx),
+  shield: (guild, body, ctx) => setShield(guild, body, ctx),
+  logs: (guild, body, ctx) => setLogs(guild, body, ctx),
   access: (guild, body, { by }) => setAccess(guild, body, by),
   perms: (guild, body, { by }) => setChannelPerms(guild, body, by),
   catedit: (guild, body, { by }) => editCategory(guild, body, by),

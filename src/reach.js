@@ -12,7 +12,7 @@ export const checkReach = (level) => { if (!REACH.includes(level)) throw new Use
 export const NOT_SUPPORT = new Set(['restore', 'rebuild', 'backupdelete', 'allow', 'refuse', 'endsupport', 'levelsreset']);
 // Everything that is not in this list needs the highest level.
 const SENIOR = new Set(['create', 'edit', 'lock', 'unlock', 'timer', 'keep', 'category', 'catedit', 'access', 'perms', 'names', 'style', 'rolesave', 'groups', 'language', 'template', 'backup',
-  'door', 'rules', 'welcome', 'desk', 'menusave', 'menudelete', 'birthdays', 'giveaway', 'giveawayend', 'giveawayredraw', 'giveawaydelete', 'levels', 'coins', 'news', 'alertsave', 'alertdelete', 'tiktoksave', 'invites', 'invitemake']);
+  'door', 'rules', 'welcome', 'desk', 'menusave', 'menudelete', 'birthdays', 'giveaway', 'giveawayend', 'giveawayredraw', 'giveawaydelete', 'levels', 'coins', 'news', 'logs', 'alertsave', 'alertdelete', 'tiktoksave', 'invites', 'invitemake']);
 export const allows = (level, action) => !NOT_SUPPORT.has(action) && (level === 'full' || (level === 'senior' && SENIOR.has(action)));
 
 const no = () => new UserError('Your access to this server does not include that.', 'reach');

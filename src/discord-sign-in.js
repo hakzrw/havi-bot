@@ -17,10 +17,13 @@ export function makeSignIn(clientId, clientSecret, fetcher = fetch) {
   };
 }
 
-// Reading who joins needs a switch in the Developer Portal. Asking for it while it is off would stop Haki from starting.
-export async function seesJoins(token, fetcher = fetch) {
+// Three things need a switch in the Developer Portal: who joins, what messages say, and statuses. Asking for one that is off would stop Haki from starting.
+const NONE = { joins: false, messages: false, statuses: false };
+export async function sees(token, fetcher = fetch) {
   try {
     const res = await fetcher(`${API}/applications/@me`, { headers: { Authorization: `Bot ${token}` }, signal: AbortSignal.timeout(15_000) });
-    return res.ok && ((await res.json()).flags & ((1 << 14) | (1 << 15))) !== 0;
-  } catch { return false; }
+    if (!res.ok) return NONE;
+    const { flags } = await res.json(); const has = (n) => (flags & ((1 << n) | (1 << (n + 1)))) !== 0;
+    return { statuses: has(12), joins: has(14), messages: has(18) };
+  } catch { return NONE; }
 }

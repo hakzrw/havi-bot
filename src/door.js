@@ -8,6 +8,8 @@ import { inGuild, inInteraction, langOfGuild } from './lang.js';
 import { parseName, UserError } from './names.js';
 import { goodbyeFor, NICHES, rulesFor, welcomeFor } from './niches.js';
 import { GROUPS, pick } from './templates.js';
+import { add } from './logs.js';
+import { postable } from './desk.js';
 
 const GOLD = 0xffd27a;
 export const DANGER = P.Administrator | P.ManageGuild | P.ManageRoles | P.ManageChannels | P.BanMembers | P.KickMembers | P.ModerateMembers | P.ManageMessages | P.MentionEveryone | P.ManageWebhooks;
@@ -19,7 +21,7 @@ export function readDoor(settings, guild) {
   const on = Boolean(saved.captcha || saved.accept);
   const has = (id) => guild.channels.cache.has(id) || null;
   return {
-    captcha: false, accept: false, infoId: null, roleId: null, verifyId: null, rulesId: null, ...saved, on, niche, rules: saved.rules ?? rulesFor(niche, langOfGuild(guild)), ownRules: Boolean(saved.rules),
+    captcha: false, accept: false, read: false, infoId: null, roleId: null, verifyId: null, rulesId: null, ...saved, on, niche, rules: saved.rules ?? rulesFor(niche, langOfGuild(guild)), ownRules: Boolean(saved.rules),
     broken: on && !saved.adding && !(has(saved.verifyId) && has(saved.infoId) && guild.roles.cache.has(saved.roleId) && !guild.roles.everyone.permissions.has(P.ViewChannel)),
   };
 }
@@ -63,9 +65,9 @@ async function sayIn(channel, messageId, message) {
 }
 
 const numbered = (text) => text.split('\n').map((x) => x.trim()).filter(Boolean).map((x, i) => `**${i + 1}.** ${x}`).join('\n\n');
-function rulesMessage(guild, rules) {
+function rulesMessage(guild, rules, read = false) {
   const t = inGuild(guild);
-  return { embeds: [new EmbedBuilder().setColor(GOLD).setTitle(t`📜 Rules of ${guild.name}`.slice(0, 256)).setDescription(numbered(rules).slice(0, 4096))], allowedMentions: { parse: [] } };
+  return { embeds: [new EmbedBuilder().setColor(GOLD).setTitle(t`📜 Rules of ${guild.name}`.slice(0, 256)).setDescription(numbered(rules).slice(0, 4096))], components: read ? [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('door:read').setLabel(t`I accept the rules`).setEmoji('✅').setStyle(ButtonStyle.Success))] : [], allowedMentions: { parse: [] } };
 }
 function panel(guild, door) {
   const t = inGuild(guild);
@@ -101,7 +103,7 @@ export async function setDoor(guild, body, ctx) {
     door.verifyId = verify.id;
     if (door.accept || now.rulesId) {
       const rules = await channelFor(guild, settings, info, now.rulesId ?? now.foundRulesId, ['rules', 'règles'], '📜', reason);
-      door.rulesId = rules.id; door.rulesMessageId = await sayIn(rules, now.rulesMessageId, rulesMessage(guild, now.rules));
+      door.rulesId = rules.id; door.rulesMessageId = await sayIn(rules, now.rulesMessageId, rulesMessage(guild, now.rules, now.read && !now.accept));
     }
     // The info category and what is in it stay visible. Private channels stay private.
     const hiddenFrom = (c) => c.permissionOverwrites.cache.get(everyone.id)?.deny.has(P.ViewChannel);
@@ -134,20 +136,23 @@ export async function addEveryone(guild, { settings }) {
 export const goOn = (guild, ctx) => (settingsOf(ctx, guild).door?.adding ? addEveryone(guild, ctx) : null);
 const settingsOf = (ctx, guild) => ctx.settings.data[guild.id] ?? {};
 
-export async function setRules(guild, { rules, niche, post }, ctx) {
+export async function setRules(guild, { rules, niche, post, channelId, read }, ctx) {
   const { settings } = ctx;
   if (niche !== undefined && !NICHES.includes(niche)) throw new UserError('Unknown setup.');
   if (typeof rules !== 'string' || rules.length > 3500) throw new UserError('That text is too long.', 'long_text');
   const list = rules.split('\n').map((x) => x.trim()).filter(Boolean);
   if (!list.length) throw new UserError('Write something first.', 'empty_text');
   if (numbered(list.join('\n')).length > 4096) throw new UserError('That text is too long.', 'long_text');
-  set(settings, guild, { ...(niche ? { niche } : {}), door: { ...settings.data[guild.id]?.door, rules: list.join('\n') } });
+  set(settings, guild, { ...(niche ? { niche } : {}), door: { ...settings.data[guild.id]?.door, rules: list.join('\n'), ...(typeof read === 'boolean' ? { read } : {}) } });
   const now = readDoor(settings, guild);
   if (!post && !now.rulesId) return;
   const reason = inGuild(guild)`Changed by ${ctx.by.name}`;
-  const saved = guild.channels.cache.get(now.rulesId);
+  // A channel of their choice. The rules need no role: whoever sees the channel reads them. While the entrance is on, newcomers must see it, so it stays.
+  const chosen = channelId && !now.on ? postable(guild, channelId) : null; const before = guild.channels.cache.get(now.rulesId);
+  if (chosen && before?.send && chosen !== before && now.rulesMessageId) await before.messages?.fetch(now.rulesMessageId).then((m) => m.delete()).catch(() => {});
+  const saved = chosen ?? before;
   const channel = saved?.send ? saved : await channelFor(guild, settings, await infoCategory(guild, now.infoId || now.foundInfoId, reason), now.foundRulesId, ['rules', 'règles'], '📜', reason);
-  const rulesMessageId = await sayIn(channel, saved ? now.rulesMessageId : null, rulesMessage(guild, now.rules));
+  const rulesMessageId = await sayIn(channel, saved && saved === before ? now.rulesMessageId : null, rulesMessage(guild, now.rules, now.read && !now.accept));
   set(settings, guild, { door: { ...settings.data[guild.id].door, rulesId: channel.id, rulesMessageId } });
 }
 
@@ -166,9 +171,17 @@ function captcha(i, roleId, flags, lang) {
 }
 const passed = new Map(); // who solved the captcha and still has to accept the rules
 
+const thanked = new Set();
 export async function handleDoor(i, ctx) {
   const [, step, roleSaid, flagsSaid, nonce, picked] = i.customId.split(':');
-  const { guild, user } = i; const t = inInteraction(i); const lang = i.locale?.startsWith('fr') ? 'fr' : 'en';
+  const { guild, user } = i; const t = inInteraction(i);
+  // Accepting without a role: it only shows that they read them, also in the server logs.
+  if (step === 'read') {
+    await i.reply({ content: t`Thank you! You accepted the rules of **${guild.name}**.`, flags: MessageFlags.Ephemeral });
+    if (!thanked.has(`${guild.id}:${user.id}`)) { if (thanked.size > 20_000) thanked.clear(); thanked.add(`${guild.id}:${user.id}`); add(guild, 'members', inGuild(guild)`📜 <@${user.id}> accepted the rules.`, ctx); }
+    return;
+  }
+  const lang = i.locale?.startsWith('fr') ? 'fr' : 'en';
   const fresh = step === 'go'; if (fresh) await i.deferReply({ flags: MessageFlags.Ephemeral }); else await i.deferUpdate();
   const answer = (m) => i.editReply({ content: '', embeds: [], components: [], ...m });
   const now = readDoor(ctx.settings, guild);

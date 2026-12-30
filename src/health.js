@@ -45,7 +45,7 @@ export class Health {
     return {
       started: this.started, updated: ctx.settings.data._updated ?? null, version, connected: client.ws.status === 0, reconnects: this.reconnects,
       memory: near(process.memoryUsage().rss, 10), cpu: Math.round((cpu.user + cpu.system) / 10_000 / process.uptime()), data: near(sizeOf(ctx.dataDir), 1), free,
-      node: process.versions.node, library, keepsData: ctx.keepsData !== false, joins: ctx.seesJoins === true, signIn, open, ai: ctx.assistant.ready,
+      node: process.versions.node, library, keepsData: ctx.keepsData !== false, joins: ctx.seesJoins === true, reads: ctx.seesMessages === true, statuses: ctx.seesStatuses === true, signIn, open, ai: ctx.assistant.ready,
       servers: guilds.length, unavailable: guilds.filter((g) => g.available === false).length, timers: Object.keys(ctx.store.items).length,
       commands: this.commands, dms: this.dms, errors: [...this.file.data].reverse(),
     };
