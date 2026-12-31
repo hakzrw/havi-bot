@@ -23,6 +23,7 @@ export const FEATURES = {
   guard: { kinds: [], actions: ['guard', 'secure'] },
   shield: { kinds: ['shd'], actions: ['shield'] },
   logs: { kinds: [], actions: ['logs'] },
+  feedback: { kinds: ['/feedback'], actions: [] },
 };
 export const featureOf = (kind) => Object.keys(FEATURES).find((f) => FEATURES[f].kinds.includes(kind)) ?? null;
 export const featureOfAction = (action) => Object.keys(FEATURES).find((f) => FEATURES[f].actions.includes(action)) ?? null;

@@ -15,6 +15,7 @@ import { addBirthday, deleteGiveaway, deleteInvite, deleteScheduled, endGiveaway
 import { giveCoins, resetLevels, setCoins, setLevels } from './levels.js';
 import { adopt, look } from './adopt.js';
 import { checkup } from './checkup.js';
+import { tryTask } from './beta.js';
 import { holdGroups, keepSorted, listMembers, renameRole, setMemberRoles, sortRoles } from './people.js';
 import { setTranscripts } from './transcript.js';
 import { setMail } from './modmail.js';
@@ -203,6 +204,7 @@ export const actions = {
     return { ...made, ...await afterSetup(guild, body, ctx) };
   },
   checkup: (guild, body, ctx) => checkup(guild, ctx),
+  betatry: (guild, body, ctx) => tryTask(guild, body, ctx),
   // The way in for newcomers
   door: (guild, body, ctx) => setDoor(guild, body, ctx),
   rules: (guild, body, ctx) => setRules(guild, body, ctx),

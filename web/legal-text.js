@@ -19,7 +19,7 @@ export const LEGAL = {
       ['Your account on the website', [
         '• Your Discord ID and username. Haki uses them to find the servers with Haki that you may manage. It never gets your Discord password or email address.',
         '• A cookie that keeps you signed in, for 60 days after your last visit, with the kind of browser and device, so you can sign out others. Your language and color theme stay in your browser. There are no advertising or tracking cookies.',
-        '• If you use them: the secret for your authenticator app, your notifications, and your support tickets. Finished tickets, with the stars and the comment you can give the answer, are deleted after 90 days. Only the number of stars stays, without your name, for the average of the person who helped you.',
+        '• If you use them: the secret for your authenticator app, your notifications, and your support tickets, also those you send with /feedback on a server. Finished tickets, with the stars and the comment you can give the answer, are deleted after 90 days. Only the number of stars stays, without your name, for the average of the person who helped you.',
         '• For people on the Haki team: a name, a sign-in name, their messages to each other, the training they finished, and a list of what they did for support in the last 180 days.']],
       ['Who else gets data', [
         '• Discord, because Haki works there.', '• Railway, the company whose servers Haki runs on. It may process data outside your country, including in the United States.',
@@ -62,7 +62,7 @@ export const LEGAL = {
       ['Ton compte sur le site', [
         '• Ton identifiant et ton nom Discord. Haki s\'en sert pour trouver les serveurs avec Haki que tu peux gérer. Il ne reçoit jamais ton mot de passe Discord ni ton adresse e-mail.',
         '• Un cookie qui te garde connecté, pendant 60 jours après ta dernière visite, avec le type de navigateur et d\'appareil, pour que tu puisses déconnecter les autres. Ta langue et ton thème de couleurs restent dans ton navigateur. Il n\'y a aucun cookie publicitaire ni de suivi.',
-        '• Si tu les utilises : le secret de ton application d\'authentification, tes notifications et tes tickets d\'assistance. Les tickets terminés, avec les étoiles et le commentaire que tu peux donner à la réponse, sont supprimés après 90 jours. Seul le nombre d\'étoiles reste, sans ton nom, pour la moyenne de la personne qui t\'a aidé.',
+        '• Si tu les utilises : le secret de ton application d\'authentification, tes notifications et tes tickets d\'assistance, aussi ceux envoyés avec /feedback sur un serveur. Les tickets terminés, avec les étoiles et le commentaire que tu peux donner à la réponse, sont supprimés après 90 jours. Seul le nombre d\'étoiles reste, sans ton nom, pour la moyenne de la personne qui t\'a aidé.',
         '• Pour les personnes de l\'équipe de Haki : un nom, un identifiant, leurs messages entre elles, la formation terminée et la liste de ce qu\'elles ont fait pour l\'assistance ces 180 derniers jours.']],
       ['Qui d\'autre reçoit des données', [
         '• Discord, car Haki y travaille.', '• Railway, l\'entreprise dont les serveurs font tourner Haki. Elle peut traiter des données hors de ton pays, y compris aux États-Unis.',

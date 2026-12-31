@@ -22,6 +22,7 @@ import { readRooms } from './rooms.js';
 import { readShield } from './shield.js';
 import { readLogs } from './logs.js';
 import { READS } from './support.js';
+import { readBeta } from './beta.js';
 import { langOfGuild, setUserLang } from './lang.js';
 import { checkKey } from './assistant.js';
 import { describeRoles, readAccess, readPerms, VOICE } from './build.js';
@@ -147,7 +148,7 @@ function describeGuild(guild, by, ctx, invite, ownerIs) {
     transcripts: readTranscripts(settings, guild), mail: readMail(settings, guild), forms: readForms(settings, guild),
     ...describeClub(guild, ctx), bots: otherBots(guild), rooms: readRooms(settings, guild),
     logs: readLogs(settings, guild), shield: readShield(settings, guild),
-    logChannelId: settings.data[guild.id]?.logChannelId ?? null, tested: settings.data[guild.id]?.tested ?? null,
+    logChannelId: settings.data[guild.id]?.logChannelId ?? null, tested: settings.data[guild.id]?.tested ?? null, beta: by.support ? null : readBeta(ctx, guild.id),
     owner: by.name, isOwner: by.id === guild.ownerId, ownerName: ownerIs, groups: readGroups(guild, settings, ownerIs),
     backups: backups?.list(guild.id) ?? [], job: backups?.job(guild.id) ?? null,
     support: support?.forGuild(guild) ?? null, guest: by.support === true, reach: by.reach ?? null, may: by.support ? Object.keys(actions).filter(by.may) : null,
@@ -523,7 +524,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
           if (what === 'devremove') { ctx.portal.leave(String(body.id)); ctx.team.leave(String(body.id)); logins.remove(String(body.id)); sessions.signOut(String(body.id)); }
           return json(200, { ok: true });
         }
-        if (req.method === 'POST' && ['open', 'reply', 'status', 'see', 'ask', 'leave', 'escalate', 'suggest', 'profile', 'naming', ...CHAT, 'assign', 'review', 'rate', 'saveReply', 'deleteReply', 'addNote', 'deleteNote', 'train'].includes(what)) {
+        if (req.method === 'POST' && ['open', 'reply', 'status', 'see', 'ask', 'leave', 'escalate', 'suggest', 'profile', 'naming', ...CHAT, 'assign', 'review', 'rate', 'beta', 'saveReply', 'deleteReply', 'addNote', 'deleteNote', 'train'].includes(what)) {
           if (!ours) return send(403, 'Forbidden');
           const body = await readBody(req);
           const at = own.find((g) => g.id === body.guildId) ?? own[0] ?? null;
@@ -539,6 +540,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
             return json(200, { ok: true });
           }
           if (['saveReply', 'deleteReply', 'addNote', 'deleteNote', 'train'].includes(what)) return json(200, { ok: true, ...ctx.portal[what](user, body) });
+          if (what === 'beta') return json(200, { ok: true, ...support.setBeta(user, body) });
           if (CHAT.includes(what)) return json(200, { ok: true, ...ctx.team[what === 'shift' ? 'setShift' : what](user, body) });
           return json(200, { ok: true, ...(what === 'open' ? await support.open(user, own.find((g) => g.id === body.guildId) ?? null, body) : await support[what](user, body)) });
         }

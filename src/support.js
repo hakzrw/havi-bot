@@ -8,6 +8,7 @@ import { JsonFile } from './json-file.js';
 import { allows, checkReach, lower, rank, REACH } from './reach.js';
 import { LESSONS, Portal } from './portal.js';
 import { readSwitches } from './switches.js';
+import { isBeta, markBeta, progressOf, VIA } from './beta.js';
 import { Team } from './team.js';
 
 export const DEV = 'Haki Dev';
@@ -16,6 +17,7 @@ export const STATUSES = ['open', 'progress', 'waiting', 'escalated', 'resolved',
 const over = (x) => ['resolved', 'closed'].includes(x.status);
 const DAY = 86_400_000;
 const MAX_OPEN = 5; // tickets of one person
+const MAX_BETA = 25; // the same on a server that tests Haki
 const MAX_HOUR = 20; // messages of one person
 const MAX_LOG = 200;
 const MAX_REVIEWS = 50; // decided requests that stay in the list
@@ -153,19 +155,20 @@ export class Support {
     const sent = this.data.tickets.filter((x) => x.userId === userId).flatMap((x) => x.messages).filter((m) => !m.dev && m.at > since).length;
     if (sent >= MAX_HOUR) throw new UserError('That is a lot of messages. Try again in an hour.', 'too_many');
   }
-  async open(user, guild, { kind, text, lang }) {
+  async open(user, guild, { kind, text, lang, via }) {
     if (!KINDS.includes(kind)) throw new UserError('Pick what it is about.');
     const message = clean(text, 2000);
     if (!this.isDev(user.id)) {
-      if (this.data.tickets.filter((x) => x.userId === user.id && !over(x)).length >= MAX_OPEN) throw new UserError('You already have 5 open tickets. Add to one of them.', 'too_many_open');
+      if (this.data.tickets.filter((x) => x.userId === user.id && !over(x)).length >= (this.beta(guild?.id) ? MAX_BETA : MAX_OPEN)) throw new UserError('You already have a lot of open tickets. Wait for an answer first.', 'too_many_open');
       this.checkPace(user.id);
     }
     const now = Date.now();
     const ticket = {
       id: this.data.next, kind, status: 'open', userId: user.id, userName: user.name, guildId: guild?.id ?? null, guildName: guild?.name ?? null, lang: lang === 'fr' ? 'fr' : 'en',
-      at: now, updated: now, seen: { user: now, dev: 0 }, steps: [{ status: 'open', at: now }], notes: [],
+      at: now, updated: now, seen: { user: now, dev: 0 }, steps: [{ status: 'open', at: now }], notes: [], ...(via === VIA ? { via } : {}),
       messages: [{ dev: false, by: user.name, text: message, at: now }],
     };
+    const early = this.beta(guild?.id);
     const w = words[ticket.lang];
     ticket.messages.push({ dev: true, auto: true, by: 'Haki', text: w.auto(ticket.id), at: now });
     this.data.next += 1;
@@ -174,7 +177,7 @@ export class Support {
     this.notice(this.team(user.id), 'ticket_new', { ticket: ticket.id, name: user.name });
     const free = this.crew.data.auto ? this.crew.pick(ticket) : null;
     if (free) { this.crew.data.shifts[free].given = now; this.crew.file.save(); this.give(ticket, free); }
-    const told = await this.tellTeam((t, l) => [t`New ticket ${ticket.id}: ${words[l][kind]}`, guild ? t`From **${user.name}**, server **${guild.name}**\n\n${message}` : t`From **${user.name}**\n\n${message}`], user.id, free && ((id) => id !== free && this.isLead(id) && !this.ctx.managers.isOperator(id))) || Boolean(free);
+    const told = await this.tellTeam((t, l) => [t`New ticket ${ticket.id}: ${words[l][kind]}`, guild ? `${early ? `${t`🧪 Beta server`}\n` : ''}${t`From **${user.name}**, server **${guild.name}**\n\n${message}`}` : t`From **${user.name}**\n\n${message}`], user.id, free && ((id) => id !== free && this.isLead(id) && !this.ctx.managers.isOperator(id))) || Boolean(free);
     if (!this.isDev(user.id)) await this.tell(user.id, w.got(ticket.id), `${w.auto(ticket.id)}\n\n**${w.status}:** ${w.names.open}`, ticket.lang);
     return { id: ticket.id, told };
   }
@@ -324,7 +327,7 @@ export class Support {
   listFor(userId) {
     const all = this.isDev(userId);
     return this.data.tickets.filter((x) => all || x.userId === userId).sort((a, b) => b.updated - a.updated)
-      .map(({ seen, userId: author, lang, assignee, helper: _helper, warned: _warned, ...x }) => ({ ...x, lang: all ? lang : undefined, since: all ? this.waiting({ ...x, userId: author }) : undefined, canRate: author === userId && this.mayRate({ ...x, userId: author, helper: _helper }), rating: author === userId || this.isLead(userId) || _helper === userId ? x.rating : undefined, assignee: all ? assignee ?? null : undefined, notes: all ? x.notes.map((n) => (n.files ? { ...n, files: this.crew.about(n.files) } : n)) : undefined, similar: all && !over(x) ? this.similar(x) : undefined, messages: x.messages.map(({ who, ...m }) => (all && who ? { ...m, by: who } : m)), mine: author === userId, fresh: this.isNew({ seen, updated: x.updated, userId: author }, userId) }));
+      .map(({ seen, userId: author, lang, assignee, helper: _helper, warned: _warned, ...x }) => ({ ...x, lang: all ? lang : undefined, beta: all ? this.beta(x.guildId) : undefined, since: all ? this.waiting({ ...x, userId: author }) : undefined, canRate: author === userId && this.mayRate({ ...x, userId: author, helper: _helper }), rating: author === userId || this.isLead(userId) || _helper === userId ? x.rating : undefined, assignee: all ? assignee ?? null : undefined, notes: all ? x.notes.map((n) => (n.files ? { ...n, files: this.crew.about(n.files) } : n)) : undefined, similar: all && !over(x) ? this.similar(x) : undefined, messages: x.messages.map(({ who, ...m }) => (all && who ? { ...m, by: who } : m)), mine: author === userId, fresh: this.isNew({ seen, updated: x.updated, userId: author }, userId) }));
   }
   // What the portal needs besides the tickets.
   tools(userId) {
@@ -334,6 +337,16 @@ export class Support {
     };
   }
   unread(userId) { return this.data.tickets.filter((x) => (x.userId === userId || this.isDev(userId)) && this.isNew(x, userId)).length; }
+
+  // Servers that test Haki. The leads mark them.
+  beta(guildId) { return isBeta(this.ctx.settings, guildId); }
+  setBeta(user, { guildId, on }) {
+    const guild = this.client.guilds.cache.get(String(guildId));
+    if (!this.isLead(user.id)) throw new UserError('Only a lead can do that.', 'gone');
+    if (!guild || !this.ctx.serves(guild)) throw new UserError('Haki is no longer in that server.', 'gone');
+    if (markBeta(this.ctx.settings, guild.id, on)) this.ctx.devs?.note(user.id, on === true ? 'beta_on' : 'beta_off', guild.name);
+    return {};
+  }
 
   // Access to a server
   record(guildId) {
@@ -410,7 +423,7 @@ export class Support {
     this.data.access[guild.id] = { status: 'asked', reason: why, level, askedBy: user.id, who: this.nameOf(user), askedAt: Date.now(), log: this.record(guild.id)?.log ?? [] };
     this.save();
     this.notice(guild.ownerId, 'access_asked', { name: guild.name, guild: guild.id });
-    const lang = this.data.tickets.findLast((x) => x.guildId === guild.id)?.lang ?? langOfUser(guild.ownerId, guild);
+    const lang = this.data.tickets.findLast((x) => x.guildId === guild.id && x.via !== VIA)?.lang ?? langOfUser(guild.ownerId, guild);
     const w = words[lang];
     return { told: await this.tell(guild.ownerId, w.ask(guild.name, this.nameOf(user)), `${w.askText(why, w.levels[level])}\n\n${w.signIn}`, lang) };
   }
@@ -471,8 +484,8 @@ export class Support {
   servers(ownIds, viewer) {
     return [...this.client.guilds.cache.values()].filter((g) => g.available !== false && this.ctx.serves(g)).map((g) => {
       const now = this.record(g.id);
-      return { id: g.id, name: g.name, members: g.memberCount, mine: ownIds.has(g.id), notes: this.portal.notesFor(viewer, g.id), waiting: this.data.reviews.some((x) => x.status === 'open' && x.guildId === g.id), level: now?.level ?? null, status: now?.status ?? null, until: now?.until ?? null, backup: this.backupsOf(g) };
-    }).sort((a, b) => a.name.localeCompare(b.name));
+      return { id: g.id, name: g.name, members: g.memberCount, mine: ownIds.has(g.id), beta: progressOf(this.ctx, g.id), notes: this.portal.notesFor(viewer, g.id), waiting: this.data.reviews.some((x) => x.status === 'open' && x.guildId === g.id), level: now?.level ?? null, status: now?.status ?? null, until: now?.until ?? null, backup: this.backupsOf(g) };
+    }).sort((a, b) => Boolean(b.beta) - Boolean(a.beta) || a.name.localeCompare(b.name));
   }
   forget(isHere) {
     for (const id of Object.keys(this.data.access)) if (!isHere(id)) delete this.data.access[id];

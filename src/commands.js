@@ -29,6 +29,10 @@ const MONTHS = [['January', 'janvier'], ['February', 'février'], ['March', 'mar
 const built = [
   // Everyone may use this one.
   new SlashCommandBuilder().setName('new').setDescription("See what Haki can do and what's new").setContexts(InteractionContextType.Guild),
+  open('help', 'See what you can do on this server'),
+  open('feedback', 'Tell the people who make Haki about a bug or an idea')
+    .addStringOption((o) => o.setName('about').setDescription('What is it?').setRequired(true).addChoices({ name: 'A bug', value: 'bug' }, { name: 'An idea', value: 'idea' }))
+    .addStringOption((o) => o.setName('message').setDescription('What happened, or what would you like?').setMaxLength(1500).setRequired(true)),
   open('ticket', 'Open a private ticket for the team of this server'),
   open('modmail', 'Write a private message to the team of this server'),
   open('suggest', 'Suggest an idea to this server').addStringOption((o) => o.setName('idea').setDescription('Your idea').setMaxLength(1500).setRequired(true)),
@@ -109,6 +113,7 @@ const built = [
 
 // Discord shows these to people who use it in French. The commands keep one name, so everyone can explain them to each other.
 export const FRENCH = {
+  'See what you can do on this server': 'Voir ce que tu peux faire sur ce serveur', 'Tell the people who make Haki about a bug or an idea': 'Signaler un bug ou proposer une idée à l\'équipe de Haki', 'What is it?': 'De quoi s\'agit-il ?', 'A bug': 'Un bug', 'An idea': 'Une idée', 'What happened, or what would you like?': 'Que s\'est-il passé, ou que voudrais-tu ?',
   'Write a private message to the team of this server': 'Écrire un message privé à l\'équipe de ce serveur', 'See or delete what Haki keeps about you on this server': 'Voir ou supprimer ce que Haki garde sur toi sur ce serveur', 'Suggest an idea to this server': 'Proposer une idée à ce serveur', 'Your idea': 'Ton idée', 'Start a poll in this channel': 'Lancer un sondage dans ce salon',
   'What do you want to ask?': 'Que veux-tu demander ?', '2 to 10 answers, with ; between them': '2 à 10 réponses, séparées par ;', 'How many hours it lasts. 24 if you leave this out': 'Combien d\'heures il dure. 24 si tu ne choisis rien', 'People may pick more than one answer': 'On peut choisir plusieurs réponses',
   'See your level': 'Voir ton niveau', 'See the most active members': 'Voir les membres les plus actifs', 'Get your coins of the day': 'Recevoir tes pièces du jour', 'See how many coins you have': 'Voir combien de pièces tu as', 'Buy roles with your coins': 'Acheter des rôles avec tes pièces', 'Give coins to someone': 'Donner des pièces à quelqu\'un', 'Who gets them': 'Qui les reçoit', 'How many': 'Combien',
@@ -127,7 +132,7 @@ export const FRENCH = {
   'Warn a member': 'Avertir un membre', 'Stop a member from talking for a while': 'Empêcher un membre d\'écrire pendant un moment', 'How long, in minutes': 'Combien de temps, en minutes', 'End a timeout early': 'Mettre fin plus tôt à une exclusion', 'Remove a member. They can come back with an invite': 'Retirer un membre. Il peut revenir avec une invitation',
   'Ban someone': 'Bannir quelqu\'un', 'Also delete their messages from the last hours': 'Supprimer aussi ses messages des dernières heures', 'Lift a ban': 'Lever un bannissement', 'Delete recent messages in this channel': 'Supprimer les messages récents de ce salon', 'How many, up to 100': 'Combien, jusqu\'à 100', 'Only from this person': 'Seulement ceux de cette personne', 'See the moderation history of a member': 'Voir l\'historique de modération d\'un membre',
 };
-const OPTIONS = { idea: 'idée', question: 'question', answers: 'réponses', several: 'plusieurs', day: 'jour', month: 'mois', name: 'nom', emoji: 'emoji', topic: 'sujet', category: 'catégorie', private: 'privé', channel: 'salon', hours: 'heures', ending: 'fin', member: 'membre', reason: 'raison', type: 'type', ping: 'notifier', minutes: 'minutes', delete_hours: 'heures_supprimées', amount: 'nombre' };
+const OPTIONS = { about: 'sujet', message: 'message', idea: 'idée', question: 'question', answers: 'réponses', several: 'plusieurs', day: 'jour', month: 'mois', name: 'nom', emoji: 'emoji', topic: 'sujet', category: 'catégorie', private: 'privé', channel: 'salon', hours: 'heures', ending: 'fin', member: 'membre', reason: 'raison', type: 'type', ping: 'notifier', minutes: 'minutes', delete_hours: 'heures_supprimées', amount: 'nombre' };
 const SUBCOMMAND = 1;
 const localize = (x) => ({
   ...x, description_localizations: { fr: FRENCH[x.description] },
