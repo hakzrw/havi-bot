@@ -43,7 +43,7 @@ Choose your server, then write `/dashboard` in it. Haki takes it from there.
 
 Just looking? [Take the tour](https://havi-bot-production.up.railway.app). Watch a server build itself, and find the elephant before the robots do. 🐘
 
-Stuck, or have an idea? Try the [quick answers](https://havi-bot-production.up.railway.app/faq), or [open a ticket](https://havi-bot-production.up.railway.app/tickets). A real person answers, and you can follow every step. The team whispers about it backstage first, so you get one good answer instead of five, and Haki sweeps up their old files. 🤫🧹 They only come into your server if you hand them the key. 🔑 Happy with the answer? Leave some stars. ⭐
+Stuck, or have an idea? Try the [quick answers](https://havi-bot-production.up.railway.app/faq), or [open a ticket](https://havi-bot-production.up.railway.app/tickets). A real person answers, already knowing which server you mean, and you can follow every step. The team whispers about it backstage first, so you get one good answer instead of five, and Haki sweeps up their old files. 🤫🧹 They only come into your server if you hand them the key. 🔑 Happy with the answer? Leave some stars. ⭐
 
 ---
 

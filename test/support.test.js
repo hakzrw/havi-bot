@@ -51,7 +51,7 @@ test('a ticket reaches the developer, and only the two of them see it', async ()
   assert.equal((await post(OWNER, 'open', { kind: 'question', text: '  ' })).json.code, 'empty_text');
   const made = await post(OWNER, 'open', { kind: 'problem', text: 'It broke @everyone', guildId: '10', lang: 'fr' });
   assert.deepEqual([made.json.id, made.json.told], [1, true]);
-  assert.equal(sent[0][0], DEVELOPER); assert.match(sent[0][2], /hakz.*Hakz's Haven[\s\S]*It broke/);
+  assert.equal(sent[0][0], DEVELOPER); assert.match(sent[0][2], /\*\*@someone\*\* · Owner, Hakz's Haven[\s\S]*It broke/);
   // A server the person doesn't manage is not attached to their ticket.
   await post(OTHER, 'open', { kind: 'request', text: 'please', guildId: '10' });
   const seen = async (who) => (await ask(who, 'GET', '/api/support')).json;
@@ -166,6 +166,19 @@ test('access runs out, and a refusal holds for a day', async () => {
   await act(OWNER, 'refuse');
   assert.equal((await post(DEVELOPER, 'ask', { guildId: '10', reason: 'please' })).json.code, 'refused');
   assert.equal((await act(DEVELOPER, 'category', { name: 'z' })).status, 404);
+});
+
+test('the team sees who wrote a ticket, and the person only sees the name for tickets', async () => {
+  const see = async (who, id) => (await ask(who, 'GET', '/api/support')).json.tickets.find((x) => x.id === id);
+  const team = await see(DEVELOPER, 1); const own = await see(OWNER, 1);
+  assert.deepEqual([team.handle, team.role, team.guildName, team.userName, team.messages[0].by], ['@someone', 'owner', "Hakz's Haven", 'hakz', '@someone']);
+  assert.deepEqual([own.handle, own.role, own.messages[0].by], [undefined, undefined, 'hakz']);
+  // A ticket from before gets its username when the team looks, and an admin is no owner.
+  const old = ctx.support.data.tickets.find((x) => x.id === 1); const was = { ...old };
+  delete old.username; delete old.role; old.userId = ADMIN;
+  const later = await see(DEVELOPER, 1); assert.deepEqual([later.handle, later.role], ['@someone', 'admin']);
+  Object.assign(old, was);
+  assert.equal(ctx.support.from({ username: 'a_b_', role: 'member', guildName: 'X' }, (s, ...v) => String.raw({ raw: s }, ...v)), '**@a\\_b\\_** · Member, X');
 });
 
 test('nobody can flood the developer', async () => {

@@ -18,7 +18,7 @@ export async function tellAlert(support, kind, { away, crash, count, text, late 
   const [title, body] = {
     restart: () => [t`⚠️ Haki restarted by itself`, `${t`It was away for about ${away} min and works again.`}${crash ? `\n\n${t`The last thing it wrote:`}\n${code(crash)}` : ''}`],
     errors: () => [t`⚠️ Haki has several errors`, `${t`${count} errors in 10 minutes. The latest one:`}\n${code(text)}\n${t`If one feature causes them, you can pause just that one in the dev portal, under **Feature switch**.`}`],
-    tickets: () => [late.length === 1 ? t`⏰ A ticket is waiting too long` : t`⏰ ${late.length} tickets are waiting too long`, late.slice(0, 10).map((x) => t`**Ticket ${x.id}** · ${x.userName} · ${hours(support.waiting(x))} h`).join('\n')],
+    tickets: () => [late.length === 1 ? t`⏰ A ticket is waiting too long` : t`⏰ ${late.length} tickets are waiting too long`, late.slice(0, 10).map((x) => t`**Ticket ${x.id}** · ${support.from(x, t)} · ${hours(support.waiting(x))} h`).join('\n')],
     test: () => [t`🔔 This is a test`, t`Alerts from Haki arrive here.`],
   }[kind]();
   return support.tell(boss, title, body, lang, '/dev');

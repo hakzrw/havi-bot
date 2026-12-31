@@ -100,7 +100,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
     openForm(t('ct_note'), [field(t('ct_noteTitle'), title), field(t('ct_noteText'), text)], t('ct_share'), () => send('say', { room: to, kind: 'note', title: title.value, text: text.value }), false, () => '');
   }
   const active = () => data().tickets.filter((x) => !['resolved', 'closed'].includes(x.status));
-  const label = (x) => `${x.id}. ${x.userName}: ${x.messages[0].text.slice(0, 60)}`;
+  const label = (x) => `${x.id}. ${x.handle}: ${x.messages[0].text.slice(0, 60)}`;
   function ticketDialog() {
     const to = now(); const list = active(); if (!list.length) { toast(t('s_noneOpen')); return; }
     const which = select('f-ticket', list.map((x) => [String(x.id), label(x)])); const text = h('textarea', { id: 'f-text', rows: 3, maxLength: 2000 });
@@ -141,7 +141,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
         item('reply', 'ct_reply', () => reply(m)), canEdit(m) && item('pencil', 'edit', () => edit(m)), talkNow()?.mayPin && item('pin', m.pinned ? 'ct_unpin' : 'ct_pin', () => act('pin', { id: m.id, on: !m.pinned })),
         (m.mine || (state().team?.boss && !now().startsWith('dm:'))) && item('bin', 'chat_delete', () => act('unsay', { id: m.id }), 'bad')) : null);
   }
-  const card = (id, note) => { const ticket = data().tickets.find((y) => y.id === id); return h('div', { className: 'about' }, h('span', {}, `${t('s_ticket')} ${id}`), ticket ? chip(ticket) : null, ticket ? h('small', {}, `${ticket.userName}: ${ticket.messages[0].text.slice(0, 90)}`) : h('small', {}, t('ct_gone')), ticket && note ? button(t('open'), () => openTicket(ticket)) : null); };
+  const card = (id, note) => { const ticket = data().tickets.find((y) => y.id === id); return h('div', { className: 'about' }, h('span', {}, `${t('s_ticket')} ${id}`), ticket ? chip(ticket) : null, ticket ? h('small', {}, `${ticket.handle}: ${ticket.messages[0].text.slice(0, 90)}`) : h('small', {}, t('ct_gone')), ticket && note ? button(t('open'), () => openTicket(ticket)) : null); };
   function message(m, before) {
     if (m.kind === 'call') return h('div', { className: 'called', 'data-id': m.id }, icon(m.video ? 'video' : 'phone'), h('span', {}, `${t(`ca_${m.secs === null ? 'missed' : 'done'}${m.mine ? 'Mine' : ''}`).replace('{n}', m.by)}${m.secs === null ? '' : ` · ${lasted(m.secs)}`} · ${clock(m.at)}`));
     const x = who(m.who); const near = before && before.kind !== 'call' && !m.reply && before.who === m.who && m.at - before.at < 300_000 && day(before.at) === day(m.at);
@@ -235,7 +235,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
   function side(talk) {
     const part = (title, list) => (list.length ? [h('h2', {}, `${title} `, h('small', {}, String(list.length))), ...list] : []);
     const all = [...part(t('ct_pins'), talk.pins.map((m) => h('button', { type: 'button', className: 'keep', onclick: () => goTo(m.id) }, h('b', {}, m.mine ? t('ct_self') : m.by), h('span', {}, m.head ? `${m.head}: ${m.text}` : inShort(m))))),
-      ...part(t('s_tickets'), talk.tickets.map((id) => data().tickets.find((y) => y.id === id)).filter(Boolean).map((y) => h('button', { type: 'button', className: 'keep', onclick: () => openTicket(y) }, h('b', {}, `${y.id}. ${y.userName}`), h('span', {}, statusName(y.status, false))))),
+      ...part(t('s_tickets'), talk.tickets.map((id) => data().tickets.find((y) => y.id === id)).filter(Boolean).map((y) => h('button', { type: 'button', className: 'keep', onclick: () => openTicket(y) }, h('b', {}, `${y.id}. ${y.handle}`), h('span', {}, statusName(y.status, false))))),
       ...part(t('ct_filesHere'), talk.files.map((f) => h('button', { type: 'button', className: 'keep', onclick: () => goTo(f.message) }, h('span', {}, f.name), h('small', {}, size(f.size))))),
       ...(talk.files.length ? [h('p', { className: 'soft' }, t('ct_filesDays'))] : [])];
     return h('section', { className: 'beside1', 'aria-label': t('ct_info') }, h('div', { className: 'sideHead' }, h('b', {}, t('ct_info')), h('button', { type: 'button', className: 'x', 'aria-label': t('ct_close'), title: t('ct_close'), onclick: () => { panel = false; redraw(); } }, '×')), all.length ? all : h('p', { className: 'soft' }, t(talk.mayPin ? 'ct_infoNone' : 'ct_infoNone2')));
@@ -254,7 +254,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
     const x = data(); const others = x.people.filter((y) => !y.me); const about = x.ticketRooms.filter((y) => y.part || y.room === room).slice(0, 8);
     return [h('div', { className: 'over1' }, h('h2', {}, t('channels')), state().team?.lead && h('button', { type: 'button', className: 'x', 'aria-label': t('ct_chanNew'), title: t('ct_chanNew'), onclick: () => channelDialog() }, icon('plus'))),
       ...x.channels.map((c) => line(c.room, c.leads ? 'lock' : 'channels', channelName(c), c.fresh)),
-      ...(about.length ? [h('h2', {}, t('ct_about')), ...about.map((y) => line(y.room, 'tickets', `${y.ticket}. ${ticketIn(y.room)?.userName ?? ''}`, y.fresh))] : []),
+      ...(about.length ? [h('h2', {}, t('ct_about')), ...about.map((y) => line(y.room, 'tickets', `${y.ticket}. ${ticketIn(y.room)?.handle ?? ''}`, y.fresh))] : []),
       h('h2', {}, t('ct_people')), ...(others.length ? others.map(person) : [h('p', { className: 'soft' }, t('ct_alone'))])];
   }
   function results() {
@@ -285,7 +285,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
     const lead = own && state().team?.lead;
     const box = h('section', { className: 'conversation', ...catches },
       h('div', { className: 'talkHead' }, h('button', { type: 'button', className: 'back', 'aria-label': t('ct_back'), onclick: () => { open = false; redraw(); } }, '‹'), other ? face(other) : null,
-        h('div', { className: 'who' }, h('b', {}, own ? `${own.leads ? '' : '# '}${titleOf(room)}` : titleOf(room)), h('small', {}, other ? `${t(`sh_${other.status}`)} · ${position(other.title)}` : ticket ? t('ct_hidden').replace('{n}', ticket.userName) : `${own?.leads ? `${t('ct_leadsOnly')} · ` : ''}${t(people === 1 ? 'ct_member' : 'ct_members').replace('{n}', people)}`)),
+        h('div', { className: 'who' }, h('b', {}, own ? `${own.leads ? '' : '# '}${titleOf(room)}` : titleOf(room)), h('small', {}, other ? `${t(`sh_${other.status}`)} · ${position(other.title)}` : ticket ? t('ct_hidden').replace('{n}', ticket.handle) : `${own?.leads ? `${t('ct_leadsOnly')} · ` : ''}${t(people === 1 ? 'ct_member' : 'ct_members').replace('{n}', people)}`)),
         ticket ? button(t('ct_openTicket'), () => openTicket(ticket)) : null, lead ? round('pencil', 'ct_chanEdit', () => channelDialog(own)) : null,
         talk ? round('pin', 'ct_info', () => { panel = !beside; redraw(); }, { 'aria-pressed': String(Boolean(beside)) }) : null,
         ticket ? null : live ? h('button', { type: 'button', className: 'main join', disabled: calls.room() === room, onclick: () => calls.start(room, live.video) }, icon(live.video ? 'video' : 'phone'), calls.room() === room ? t('ca_inCall') : t('ca_join').replace('{n}', live.people.length)) : [round('phone', 'ca_phone', () => calls.start(room, false), { disabled: people < 2 }), round('video', 'ca_video', () => calls.start(room, true), { disabled: people < 2 })]),

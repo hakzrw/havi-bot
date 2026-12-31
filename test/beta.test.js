@@ -19,7 +19,7 @@ import { fakeClient, fakeMember } from './fake-client.js';
 const BOSS = '500000000000000077'; const MEMBER = '500000000000000005';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beta-')); const file = (n, d) => new JsonFile(path.join(dir, n), d);
 const { client, guild } = fakeClient(); const sent = []; const logged = [];
-client.application = { owner: { id: BOSS } }; client.users = { send: async (id, m) => sent.push([id, m.embeds[0].data.title, m.embeds[0].data.description]) };
+client.application = { owner: { id: BOSS } }; client.users = { fetch: async (id) => ({ id, username: 'someone' }), send: async (id, m) => sent.push([id, m.embeds[0].data.title, m.embeds[0].data.description]) };
 const settings = file('s.json', {}); const ctx = { settings, life: file('l.json', {}), cases: file('c.json', []), serves: () => true, publicUrl: 'https://havi.example', backups: { list: () => [] } };
 ctx.managers = new Managers(client, ctx); ctx.support = new Support(file('support.json', {}), client, ctx);
 ctx.devs = { has: () => false, get: () => null, ids: () => [], can: () => false, note: (...x) => logged.push(x) };
