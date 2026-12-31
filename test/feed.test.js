@@ -3,6 +3,7 @@ import test from 'node:test';
 import { actions } from '../src/actions.js';
 import { Feed } from '../src/feed.js';
 import { videoLink } from '../src/tiktok.js';
+import { groupOf } from '../web/notices.js';
 import { fakeClient } from './fake-client.js';
 
 const file = (data = {}) => ({ data, save() {} });
@@ -21,6 +22,11 @@ test('notifications: one per person, team ones only for the team, each update on
   feed.read('a'); assert.ok(feed.list('a', true).every((x) => x.read));
   for (let n = 0; n < 60; n += 1) feed.add('a', 'ticket_new', { ticket: n });
   assert.equal(feed.list('a', true).length, 40);
+});
+
+test('every notification belongs to a category', () => {
+  const kinds = { tickets: ['ticket_new', 'ticket_reply', 'ticket_late'], chat: ['team_message', 'team_mention', 'team_ticket'], access: ['access_asked', 'review_new', 'code_stuck'], updates: ['update'] };
+  for (const [group, list] of Object.entries(kinds)) for (const kind of list) assert.equal(groupOf(kind), group);
 });
 
 test('a TikTok link is checked and cleaned', () => {

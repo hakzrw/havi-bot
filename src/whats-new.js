@@ -6,7 +6,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, Message
 
 // Each item is a row of the card: an emoji and a short bold name, then one line under it.
 export const NEWS = {
-  version: '3.44.1',
+  version: '3.45.0',
   // The version these public lines came with. News channels that had them don't get them twice.
   since: '3.44.0',
   title: 'Haki learned to text 📱',
@@ -14,9 +14,9 @@ export const NEWS = {
   items: ['💬 **Bubbles!**\nYou on one side, the team on the other. Nobody gets lost.', '⌨️ **Room to write**\nThe keyboard and your message finally get along.'],
   // The same in French.
   fr: { title: 'Haki a appris à envoyer des textos 📱', intro: 'Sur ton téléphone, un ticket ressemble maintenant à une discussion entre amis.', items: ['💬 **Des bulles !**\nToi d\'un côté, l\'équipe de l\'autre. Personne ne se perd.', '⌨️ **De la place pour écrire**\nLe clavier et ton message s\'entendent enfin.'],
-    owner: ['🔄 **Le bouton pour actualiser**\nIl charge la dernière version de Haki, et tu restes au même endroit.'] },
+    owner: ['🔔 **Des notifications bien triées**\nTickets, chat, accès et nouveautés ont chacun leur coin, avec ce qui n\'est pas lu.'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🔄 **The refresh button**\nIt loads the newest Haki, and you stay where you were.'],
+  owner: ['🔔 **Notifications, neatly sorted**\nTickets, chat, access and updates each get a corner, with what is unread.'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };
