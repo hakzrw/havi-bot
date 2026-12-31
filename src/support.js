@@ -1,5 +1,5 @@
 // Contact support: tickets from the dashboard, and the access that a server gives to the person who runs Haki.
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, PermissionFlagsBits as P } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, PermissionFlagsBits as P, escapeMarkdown } from 'discord.js';
 import { inInteraction, langOfUser, localeOf, teller, translate, wordIn } from './lang.js';
 import { oldName, UserError } from './names.js';
 import { names } from './devs.js';
@@ -73,6 +73,7 @@ export class Support {
     ctx.portal = this.portal = new Portal(new JsonFile(path.join(path.dirname(file.file), 'portal.json'), {}), this);
     ctx.team = this.crew = new Team(new JsonFile(path.join(path.dirname(file.file), 'team.json'), {}), this, ctx);
   }
+  asked = new Set(); // old tickets whose username was looked up
   get data() { return this.file.data; }
   save() {
     const old = Date.now() - KEEP_CLOSED;
@@ -155,7 +156,30 @@ export class Support {
     const sent = this.data.tickets.filter((x) => x.userId === userId).flatMap((x) => x.messages).filter((m) => !m.dev && m.at > since).length;
     if (sent >= MAX_HOUR) throw new UserError('That is a lot of messages. Try again in an hour.', 'too_many');
   }
+  // Who wrote a ticket, for the team only: their Discord username and what they are in the server.
+  async opener(userId, guildId) {
+    const guild = this.client.guilds.cache.get(guildId);
+    const username = await this.client.users.fetch(userId).then((u) => u.username, () => null);
+    if (!guild || !this.ctx.serves(guild)) return { username, role: null };
+    const role = guild.ownerId === userId ? 'owner' : await this.ctx.managers.get(guild, userId).then((x) => (x ? 'admin' : 'member'), () => null);
+    return { username, role };
+  }
+  // Tickets from before 3.40 have no username yet. A few at a time, and each only once.
+  async learn() {
+    const old = this.data.tickets.filter((x) => !x.username && !this.asked.has(x.id)).slice(0, 50);
+    if (!old.length) return;
+    for (const x of old) this.asked.add(x.id);
+    await Promise.all(old.map(async (x) => { const found = await this.opener(x.userId, x.guildId); if (found.username) Object.assign(x, found); }));
+    this.save();
+  }
+  handle(ticket) { return ticket.username ? `@${ticket.username}` : ticket.userName; }
+  // "@username · Owner, Server" in a private message to the team.
+  from(ticket, t) {
+    const place = [{ owner: t`Owner`, admin: t`Admin`, member: t`Member` }[ticket.role], ticket.guildName].filter(Boolean).join(', ');
+    return `**${escapeMarkdown(this.handle(ticket))}**${place ? ` · ${escapeMarkdown(place)}` : ''}`;
+  }
   async open(user, guild, { kind, text, lang, via }) {
+    const about = await this.opener(user.id, guild?.id);
     if (!KINDS.includes(kind)) throw new UserError('Pick what it is about.');
     const message = clean(text, 2000);
     if (!this.isDev(user.id)) {
@@ -164,7 +188,7 @@ export class Support {
     }
     const now = Date.now();
     const ticket = {
-      id: this.data.next, kind, status: 'open', userId: user.id, userName: user.name, guildId: guild?.id ?? null, guildName: guild?.name ?? null, lang: lang === 'fr' ? 'fr' : 'en',
+      id: this.data.next, kind, status: 'open', userId: user.id, userName: user.name, ...about, guildId: guild?.id ?? null, guildName: guild?.name ?? null, lang: lang === 'fr' ? 'fr' : 'en',
       at: now, updated: now, seen: { user: now, dev: 0 }, steps: [{ status: 'open', at: now }], notes: [], ...(via === VIA ? { via } : {}),
       messages: [{ dev: false, by: user.name, text: message, at: now }],
     };
@@ -174,10 +198,10 @@ export class Support {
     this.data.next += 1;
     this.data.tickets.push(ticket);
     this.save();
-    this.notice(this.team(user.id), 'ticket_new', { ticket: ticket.id, name: user.name });
+    this.notice(this.team(user.id), 'ticket_new', { ticket: ticket.id, name: this.handle(ticket) });
     const free = this.crew.data.auto ? this.crew.pick(ticket) : null;
     if (free) { this.crew.data.shifts[free].given = now; this.crew.file.save(); this.give(ticket, free); }
-    const told = await this.tellTeam((t, l) => [t`New ticket ${ticket.id}: ${words[l][kind]}`, guild ? `${early ? `${t`🧪 Beta server`}\n` : ''}${t`From **${user.name}**, server **${guild.name}**\n\n${message}`}` : t`From **${user.name}**\n\n${message}`], user.id, free && ((id) => id !== free && this.isLead(id) && !this.ctx.managers.isOperator(id))) || Boolean(free);
+    const told = await this.tellTeam((t, l) => [t`New ticket ${ticket.id}: ${words[l][kind]}`, `${early ? `${t`🧪 Beta server`}\n` : ''}${t`From ${this.from(ticket, t)}\n\n${message}`}`], user.id, free && ((id) => id !== free && this.isLead(id) && !this.ctx.managers.isOperator(id))) || Boolean(free);
     if (!this.isDev(user.id)) await this.tell(user.id, w.got(ticket.id), `${w.auto(ticket.id)}\n\n**${w.status}:** ${w.names.open}`, ticket.lang);
     return { id: ticket.id, told };
   }
@@ -191,6 +215,7 @@ export class Support {
   }
   async reply(user, { id, text, status }) {
     const ticket = this.find(id, user.id);
+    const about = ticket.userId === user.id ? await this.opener(user.id, ticket.guildId) : null;
     if (ticket.status === 'closed') throw new UserError('This ticket is closed. Open a new one.', 'ticket_closed');
     const message = clean(text, 2000);
     const dev = this.isDev(user.id) && ticket.userId !== user.id;
@@ -202,12 +227,13 @@ export class Support {
     // An escalated ticket stays with the person in charge until they answer.
     const stays = ticket.status === 'escalated' && !(dev && this.isLead(user.id));
     if (!stays) this.move(ticket, dev ? (['progress', 'waiting'].includes(status) ? status : 'waiting') : ticket.status === 'waiting' ? 'progress' : ticket.status === 'resolved' ? 'open' : ticket.status);
+    if (about?.username) Object.assign(ticket, { username: about.username, role: about.role ?? ticket.role });
     ticket.updated = now; ticket.seen[dev ? 'dev' : 'user'] = now;
     this.save();
-    if (dev) this.notice(ticket.userId, 'ticket_reply', { ticket: id, name: me.name }); else this.notice(this.team(user.id), 'ticket_answer', { ticket: id, name: user.name });
+    if (dev) this.notice(ticket.userId, 'ticket_reply', { ticket: id, name: me.name }); else this.notice(this.team(user.id), 'ticket_answer', { ticket: id, name: this.handle(ticket) });
     const w = words[ticket.lang];
     const told = dev ? await this.tell(ticket.userId, w.answered(ticket.id, me.name), `${message}\n\n**${me.name}** · ${wordIn(me.title, ticket.lang)}\n**${w.status}:** ${w.names[ticket.status]}\n\n${w.signIn}`, ticket.lang)
-      : await this.tellTeam((t) => [t`Ticket ${ticket.id}: new answer from ${user.name}`, message], user.id, ticket.assignee && ((to) => to === ticket.assignee || this.isLead(to)));
+      : await this.tellTeam((t) => [t`Ticket ${ticket.id}: new answer from ${escapeMarkdown(this.handle(ticket))}`, message], user.id, ticket.assignee && ((to) => to === ticket.assignee || this.isLead(to)));
     return { told };
   }
   // The person closes their own ticket. The team sets any status, and can leave a note that only the team sees.
@@ -227,8 +253,8 @@ export class Support {
     this.save();
     if (!moved) return {};
     if (dev) { this.ctx.devs?.note(user.id, status === 'open' ? 'reopened' : over(ticket) ? 'fixed' : 'status', id); await this.tellStatus(ticket); }
-    else this.notice(this.team(user.id), 'ticket_over', { ticket: id, name: user.name });
-    if (!dev) await this.tellTeam((t) => [t`Ticket ${ticket.id} closed by ${user.name}`, ticket.messages[0].text], user.id);
+    else this.notice(this.team(user.id), 'ticket_over', { ticket: id, name: this.handle(ticket) });
+    if (!dev) await this.tellTeam((t) => [t`Ticket ${ticket.id} closed by ${escapeMarkdown(this.handle(ticket))}`, ticket.messages[0].text], user.id);
     return {};
   }
   // Whoever works on a ticket has it. The person who runs Haki only gets one by choosing it.
@@ -327,7 +353,7 @@ export class Support {
   listFor(userId) {
     const all = this.isDev(userId);
     return this.data.tickets.filter((x) => all || x.userId === userId).sort((a, b) => b.updated - a.updated)
-      .map(({ seen, userId: author, lang, assignee, helper: _helper, warned: _warned, ...x }) => ({ ...x, lang: all ? lang : undefined, beta: all ? this.beta(x.guildId) : undefined, since: all ? this.waiting({ ...x, userId: author }) : undefined, canRate: author === userId && this.mayRate({ ...x, userId: author, helper: _helper }), rating: author === userId || this.isLead(userId) || _helper === userId ? x.rating : undefined, assignee: all ? assignee ?? null : undefined, notes: all ? x.notes.map((n) => (n.files ? { ...n, files: this.crew.about(n.files) } : n)) : undefined, similar: all && !over(x) ? this.similar(x) : undefined, messages: x.messages.map(({ who, ...m }) => (all && who ? { ...m, by: who } : m)), mine: author === userId, fresh: this.isNew({ seen, updated: x.updated, userId: author }, userId) }));
+      .map(({ seen, userId: author, lang, assignee, helper: _helper, warned: _warned, username, role, ...x }) => ({ ...x, handle: all ? this.handle({ username, userName: x.userName }) : undefined, role: all ? role ?? undefined : undefined, lang: all ? lang : undefined, beta: all ? this.beta(x.guildId) : undefined, since: all ? this.waiting({ ...x, userId: author }) : undefined, canRate: author === userId && this.mayRate({ ...x, userId: author, helper: _helper }), rating: author === userId || this.isLead(userId) || _helper === userId ? x.rating : undefined, assignee: all ? assignee ?? null : undefined, notes: all ? x.notes.map((n) => (n.files ? { ...n, files: this.crew.about(n.files) } : n)) : undefined, similar: all && !over(x) ? this.similar(x) : undefined, messages: x.messages.map(({ who, ...m }) => (all && who ? { ...m, by: who } : all && !m.dev && author !== userId ? { ...m, by: this.handle({ username, userName: x.userName }) } : m)), mine: author === userId, fresh: this.isNew({ seen, updated: x.updated, userId: author }, userId) }));
   }
   // What the portal needs besides the tickets.
   tools(userId) {

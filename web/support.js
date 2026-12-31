@@ -27,7 +27,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
   // A choice of files inside a dialog. They go up when the form is sent.
   const fileField = () => { const input = h('input', { id: 'f-files', type: 'file', multiple: true }); return { el: field(t('ct_files'), input), send: async () => { const ids = []; for (const f of [...input.files].slice(0, 10)) ids.push((await chat.upload(f)).id); return ids; } }; };
   const active = () => data.tickets.filter((x) => !over(x) && !x.mine);
-  const pickTicket = (list) => select('f-ticket', list.map((x) => [String(x.id), `${x.id}. ${x.userName}: ${x.messages[0].text.slice(0, 60)}`]));
+  const pickTicket = (list) => select('f-ticket', list.map((x) => [String(x.id), `${x.id}. ${x.handle}: ${x.messages[0].text.slice(0, 60)}`]));
   // Gives a ticket to someone, or to nobody.
   function assignDialog(x) {
     const list = data.tickets.filter((y) => !over(y) && (state().team?.lead || !y.assignee || y.assignee === data.people.find((p) => p.me)?.id) && !(y.mine && !state().team?.lead));
@@ -48,6 +48,8 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
   }
 
   const seen = (x) => { if (x.fresh) post('/api/support/see', { id: x.id }).then(refresh).then(() => { if (!isDialogOpen()) redraw(); }).catch(() => {}); };
+  // What the person is in the server, and its name: "Owner, Haki Support".
+  const placeOf = (x) => [x.role && t(`tk_${x.role}`), x.guildName].filter(Boolean).join(', ');
   const titleOf = (x) => `${t('s_ticket')} ${x.id}: ${t(`s_${x.kind}`)}`;
   const messages = (x) => h('div', { className: 'talk' }, x.messages.map((m) => h('div', { className: m.auto ? 'msg auto' : 'msg' }, h('div', { className: 'from' }, h('b', {}, m.by), (m.title || m.auto) && h('span', {}, m.title ? position(m.title) : t('st_auto')), h('small', {}, when(m.at))), h('div', { className: 'told' }, h('p', {}, m.auto ? t('s_auto').replace('{n}', x.id) : m.text)))));
   const stepsOf = (x) => h('ol', { className: 'steps', 'aria-label': t('st_history') }, x.steps.slice(-6).map((s) => h('li', {}, `${statusName(s.status, x.mine)} · ${when(s.at)}`)));
@@ -80,18 +82,18 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
       over(x) && button(t('st_reopen'), setStatus(x, 'open')), x.guildId && data.servers && button(t('s_server'), () => go('servers'))].filter(Boolean);
     const page = h('div', { className: 'stream', tabIndex: 0, role: 'region', 'aria-label': titleOf(x), onscroll: () => { low = page.scrollHeight - page.scrollTop - page.clientHeight < 60; height = page.scrollTop; } },
       h('h1', {}, t(`s_${x.kind}`)),
-      h('p', { className: 'about1' }, `${t('k_from')} `, h('b', {}, x.userName), x.guildName ? ` · ${x.guildName}` : '', ' ', chip(x), h('span', { className: 'tag' }, chat.name(x.assignee)), betaTag(x), viaTag(x), tools.timer(x)),
+      h('p', { className: 'about1' }, `${t('k_from')} `, h('b', {}, x.handle), placeOf(x) ? ` · ${placeOf(x)}` : '', ' ', chip(x), h('span', { className: 'tag' }, chat.name(x.assignee)), betaTag(x), viaTag(x), tools.timer(x)),
       stepsOf(x), messages(x), rated(x),
       box(t('note_team'), x.notes.length ? [...lines(x.notes.map((n) => `${n.by} (${t(`note_${n.kind}`)}): ${n.text}`)), files.length ? h('div', { className: 'acts' }, files.map((f) => h('a', { className: 'btn', href: `/api/support/file/${f.id}`, target: '_blank', rel: 'noreferrer' }, f.name))) : null].filter(Boolean) : null),
       box(t('pn_title'), lines(data.servers?.find((s) => s.id === x.guildId)?.notes?.map((n) => `${n.by}: ${n.text}`))), box(t('note_similar'), lines(x.similar?.map((n) => `${n.id}. ${n.note}`))));
     const bar = h('div', { className: 'talkHead' }, h('button', { type: 'button', className: 'back', 'aria-label': t('ct_back'), onclick: () => { reading = false; redraw(); } }, '‹'), h('b', { className: 'who' }, `${t('s_ticket')} ${x.id}`), h('div', { className: 'acts' }, acts));
     // Two sides: what the person reads, and what only the team reads.
     const own = data.ticketRooms?.find((r) => r.ticket === x.id); const tab = (on, label, act, more) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(on), onclick: act }, label, more);
-    const sides = h('div', { className: 'sides', role: 'tablist' }, tab(!talking, t('ct_sideAnswer').replace('{n}', x.userName), () => { talking = false; low = true; redraw(); }), tab(talking, t('ct_sideTeam'), () => { talking = true; redraw(); }, own?.fresh ? h('span', { className: 'badge' }, String(own.fresh)) : own ? h('small', {}, String(own.n)) : null));
-    if (talking) return h('section', { className: 'conversation team' }, bar, sides, h('p', { className: 'only' }, icon('lock'), t('ct_hidden').replace('{n}', x.userName)), chat.within(x.id));
+    const sides = h('div', { className: 'sides', role: 'tablist' }, tab(!talking, t('ct_sideAnswer').replace('{n}', x.handle), () => { talking = false; low = true; redraw(); }), tab(talking, t('ct_sideTeam'), () => { talking = true; redraw(); }, own?.fresh ? h('span', { className: 'badge' }, String(own.fresh)) : own ? h('small', {}, String(own.n)) : null));
+    if (talking) return h('section', { className: 'conversation team' }, bar, sides, h('p', { className: 'only' }, icon('lock'), t('ct_hidden').replace('{n}', x.handle)), chat.within(x.id));
     requestAnimationFrame(() => { page.scrollTop = low ? page.scrollHeight : height; });
     if (x.status === 'closed') return h('section', { className: 'conversation' }, bar, sides, page, h('p', { className: 'soft shutNote' }, t('st_isClosed')));
-    const text = h('textarea', { id: 'k-text', rows: 2, maxLength: 2000, required: true, value: answers[x.id] ?? '', placeholder: t('k_answer').replace('{n}', x.userName), 'aria-label': t('s_answer'), oninput: (e) => { answers[x.id] = e.target.value; e.target.style.height = 'auto'; e.target.style.height = `${Math.min(e.target.scrollHeight + 2, 220)}px`; } });
+    const text = h('textarea', { id: 'k-text', rows: 2, maxLength: 2000, required: true, value: answers[x.id] ?? '', placeholder: t('k_answer').replace('{n}', x.handle), 'aria-label': t('s_answer'), oninput: (e) => { answers[x.id] = e.target.value; e.target.style.height = 'auto'; e.target.style.height = `${Math.min(e.target.scrollHeight + 2, 220)}px`; } });
     const next = select('k-after', [['waiting', t('st_waitingTeam')], ['progress', t('st_progress')]], after[x.id] ?? 'waiting'); next.onchange = () => { after[x.id] = next.value; };
     const draft = async (e) => { const el = e.currentTarget; el.disabled = true; el.textContent = t('ai_thinking'); try { answers[x.id] = (await post('/api/support/suggest', { id: x.id })).text; if (chosen === x.id) { redraw(); document.getElementById('k-text')?.focus(); } } catch (err) { toast(err.message); } finally { el.disabled = false; el.textContent = t('ai_suggest'); } };
     const ok = h('button', { type: 'submit', className: 'main' }, t('s_send'));
@@ -117,7 +119,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
   }
 
   const row = (x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, `${x.id}. ${t(`s_${x.kind}`)}`), betaTag(x), chip(x), x.fresh && h('span', { className: 'tag shut' }, t('s_fresh')), data.dev && !x.mine && h('span', { className: 'tag' }, chat.name(x.assignee)), data.dev && !x.mine && tools.timer(x), x.rating && tools.starsOf(x.rating.stars),
-    h('small', {}, [data.dev && !x.mine ? [x.userName, x.guildName].filter(Boolean).join(', ') : null, when(x.updated)].filter(Boolean).join(' · ')), h('small', {}, x.messages.findLast((m) => !m.auto).text)),
+    h('small', {}, [data.dev && !x.mine ? [x.handle, placeOf(x)].filter(Boolean).join(' · ') : null, when(x.updated)].filter(Boolean).join(' · ')), h('small', {}, x.messages.findLast((m) => !m.auto).text)),
   h('div', { className: 'acts' }, x.canRate && !x.rating && button(t('rt_do'), () => tools.rateDialog(x), 'main'), button(t('open'), () => openTicket(x))));
   // Beta servers first, then the longest waiting. Tickets where it's the person's turn come after.
   const byWait = (list) => [...list].sort((a, b) => Boolean(b.since && b.beta) - Boolean(a.since && a.beta) || (a.since ?? Infinity) - (b.since ?? Infinity) || b.updated - a.updated);
@@ -303,11 +305,11 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     tickets() {
       if (!data?.dev) return [heading(t('s_tickets')), h('p', {}, t('loading'))];
       const box = h('div', { className: 'queue' }); const lines = (x) => h('button', { type: 'button', className: 'ticket', 'aria-current': String(x.id === chosen), onclick: () => openTicket(x) },
-        h('b', {}, `${x.id}. ${x.userName}`, x.fresh && h('span', { className: 'badge' }, t('s_fresh'))), h('span', { className: 'soft' }, x.messages.findLast((m) => !m.auto).text), h('small', {}, betaTag(x), chip(x), tools.timer(x) ?? '', x.assignee ? h('span', { className: 'tag' }, chat.name(x.assignee)) : null, x.rating && tools.starsOf(x.rating.stars)));
+        h('b', {}, `${x.id}. ${x.handle}`, x.fresh && h('span', { className: 'badge' }, t('s_fresh'))), placeOf(x) ? h('small', {}, placeOf(x)) : null, h('span', { className: 'soft' }, x.messages.findLast((m) => !m.auto).text), h('small', {}, betaTag(x), chip(x), tools.timer(x) ?? '', x.assignee ? h('span', { className: 'tag' }, chat.name(x.assignee)) : null, x.rating && tools.starsOf(x.rating.stars)));
       // Searches tickets, and the closing notes of tickets that are gone.
       const show = () => {
         const q = plain(query.trim()); const has = (...texts) => plain(texts.filter(Boolean).join(' ')).includes(q);
-        const list = q ? data.tickets.filter((x) => has(String(x.id), x.userName, x.guildName, ...x.messages.map((m) => m.text), ...x.notes.map((n) => n.text))) : ['resolved', 'closed', 'all'].includes(tab) ? only(data.tickets, tab) : byWait(only(data.tickets, tab));
+        const list = q ? data.tickets.filter((x) => has(String(x.id), x.handle, x.userName, x.guildName, ...x.messages.map((m) => m.text), ...x.notes.map((n) => n.text))) : ['resolved', 'closed', 'all'].includes(tab) ? only(data.tickets, tab) : byWait(only(data.tickets, tab));
         const notes = data.lessons.filter((n) => !q || has(String(n.id), n.note));
         box.replaceChildren(...(list.length ? list.map(lines) : [h('p', { className: 'soft none' }, t('st_noneHere'))]),
           h('details', { className: 'answers', open: Boolean(q && notes.length) }, h('summary', {}, `${t('note_all')} (${notes.length})`), notes.length ? notes.slice(0, 50).map((n) => h('p', {}, `${n.id}. ${t(`s_${n.kind}`)} · ${n.by} · ${when(n.at)}: ${n.note}`)) : h('p', {}, t('note_none'))));

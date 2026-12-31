@@ -7,7 +7,7 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.39.0',
+  version: '3.40.0',
   // The version these public lines came with. News channels that had them don't get them twice.
   since: '3.39.0',
   title: 'Haki put up a suggestion box 💌',
@@ -15,9 +15,9 @@ export const NEWS = {
   items: ['💌 `/feedback` takes your bug or your bright idea straight to the people who make Haki', '🧭 `/help` shows what you can do here, and nothing that is switched off'],
   // The same in French.
   fr: { title: 'Haki a installé une boîte à idées 💌', intro: 'Plus besoin de crier vers le phare. Il sait lire maintenant.', items: ['💌 `/feedback` porte ton bug ou ton idée géniale directement à l\'équipe de Haki', '🧭 `/help` montre ce que tu peux faire ici, et rien de ce qui est éteint'],
-    owner: ['🧪 Dans ton portail, sous Serveurs, marque les serveurs de tes amis comme bêta : leurs tickets passent en premier', '✅ Tes amis voient six choses à essayer sur leur accueil'] },
+    owner: ['🪪 Chaque ticket montre qui écrit : @nom, son rôle et son serveur', '🎭 Tes clients voient toujours ton nom de scène'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🧪 In your portal, under Servers, mark your friends\' servers as beta: their tickets come first', '✅ Your friends see six things to try on their home page'],
+  owner: ['🪪 Each ticket shows who is writing: @username, their role and their server', '🎭 Your customers still see your stage name'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

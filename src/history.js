@@ -1,6 +1,9 @@
 // Every version of Haki, newest first, for the person who runs it. Only their portal shows this.
 // Add an entry on top with every release. A test checks that it is there. Times are in UTC.
 export const HISTORY = [
+  { version: '3.40.0', at: '2026-12-31T11:05Z',
+    en: ['Who wrote this ticket?', 'The team sees the Discord username of whoever opened a ticket, with what they are in the server and its name: "@username · Owner, Haki Support". Also in private messages and notifications.', 'People who open tickets still see the name chosen for tickets, never the surname.'],
+    fr: ['Qui a écrit ce ticket ?', 'L\'équipe voit le nom d\'utilisateur Discord de la personne qui a ouvert un ticket, avec son rôle sur le serveur et le nom du serveur : « @nom · Propriétaire, Haki Support ». Aussi dans les messages privés et les notifications.', 'Les personnes qui ouvrent un ticket voient toujours le nom choisi pour les tickets, jamais le nom de famille.'] },
   { version: '3.39.0', at: '2026-12-31T10:50Z',
     en: ['Ready for the first testers', '/feedback sends a bug or an idea from Discord to the portal, as a ticket. The answer comes by private message.', '/help shows what someone can do on that server, and only what is turned on.', 'Leads can mark a server as beta, under Servers. Its tickets come first.', 'The admins of a beta server get a list of six things to try on their home page. The portal shows how far they are.'],
     fr: ['Prêt pour les premiers testeurs', '/feedback envoie un bug ou une idée depuis Discord au portail, comme ticket. La réponse arrive en message privé.', '/help montre ce que chacun peut faire sur ce serveur, et seulement ce qui est activé.', 'Les responsables peuvent marquer un serveur comme bêta, sous Serveurs. Ses tickets passent en premier.', 'Les admins d\'un serveur bêta ont une liste de six choses à essayer sur leur accueil. Le portail montre où ils en sont.'] },
