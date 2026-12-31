@@ -1,6 +1,9 @@
 // Every version of Haki, newest first, for the person who runs it. Only their portal shows this.
 // Add an entry on top with every release. A test checks that it is there. Times are in UTC.
 export const HISTORY = [
+  { version: '3.42.0', at: '2026-12-31T11:45Z',
+    en: ['Enter sends', 'On a computer, Enter sends an answer to a ticket, for the team and for the person who opened it. Shift+Enter starts a new line.', 'On a phone, Enter still starts a new line, and the "Send" button sends.'],
+    fr: ['Entrée envoie', 'Sur un ordinateur, Entrée envoie une réponse à un ticket, pour l\'équipe et pour la personne qui l\'a ouvert. Maj+Entrée va à la ligne.', 'Sur un téléphone, Entrée va toujours à la ligne, et le bouton « Envoyer » envoie.'] },
   { version: '3.41.0', at: '2026-12-31T11:30Z',
     en: ['Answer a ticket from Discord', 'Each private message about a ticket has an "Answer" button that opens a window to write in. A Discord reply to that message works too.', 'Only the person who opened the ticket can use them, and a finished ticket says so. Tickets hold text only, so a picture stays in the private message.', 'Only the team opens a finished ticket again. The person who wrote it opens a new one.'],
     fr: ['Répondre à un ticket depuis Discord', 'Chaque message privé à propos d\'un ticket a un bouton « Répondre » qui ouvre une fenêtre pour écrire. Répondre à ce message sur Discord marche aussi.', 'Seule la personne qui a ouvert le ticket peut s\'en servir, et un ticket terminé le dit. Un ticket ne contient que du texte, donc une image reste dans le message privé.', 'Seule l\'équipe rouvre un ticket terminé. La personne qui l\'a écrit en ouvre un nouveau.'] },

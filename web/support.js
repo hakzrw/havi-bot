@@ -56,6 +56,13 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
   const rated = (x) => (x.rating ? h('p', {}, tools.starsOf(x.rating.stars), x.rating.comment ? ` ${x.rating.comment}` : '') : null);
   const setStatus = (x, status, after = () => {}) => async (e) => { const el = e.currentTarget; el.disabled = true; try { await send('status', { id: x.id, status }); after(); toast(t('done')); } catch (err) { toast(err.message); el.disabled = false; } };
 
+  // Enter sends an answer, and Shift+Enter starts a new line. A phone has no Shift+Enter, so there Enter stays a new line.
+  const touch = () => matchMedia('(pointer:coarse)').matches;
+  const enterSends = (text) => { text.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing || touch()) return;
+    e.preventDefault(); if (!e.repeat && text.value.trim()) text.form.querySelector('[type=submit]').click(); // a button that is busy ignores this
+  }); return touch() ? null : h('small', { className: 'soft' }, t('s_enter')); };
+
   // The team reads a ticket next to the list. Someone's own ticket opens in a window.
   function openTicket(x) {
     if (data.dev && !x.mine) { if (chosen !== x.id) talking = false; chosen = x.id; reading = true; low = true; seen(x); go('tickets'); return; }
@@ -67,7 +74,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     if (over(x)) openForm(titleOf(x), [...top, h('p', { className: 'soft' }, t('st_isClosed')), acts].filter(Boolean), t('s_new'), async () => {}, false, () => { setTimeout(newTicket); return ''; });
     else {
       let told;
-      openForm(titleOf(x), [...top, field(t('s_answer'), text), acts].filter(Boolean),
+      openForm(titleOf(x), [...top, field(t('s_answer'), text), enterSends(text), acts].filter(Boolean),
         t('s_send'), async () => { told = (await send('reply', { id: x.id, text: text.value, status: 'waiting' })).told; }, false, () => t(told ? 's_answered' : 's_answeredQuiet'));
     }
     talk.scrollTop = talk.scrollHeight;
@@ -99,8 +106,8 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     const ok = h('button', { type: 'submit', className: 'main' }, t('s_send'));
     const form = h('form', { onsubmit: async (e) => {
       e.preventDefault(); ok.disabled = true; const words = text.value;
-      try { low = true; delete answers[x.id]; const { told } = await send('reply', { id: x.id, text: words, status: next.value }); toast(t(told ? 's_answered' : 's_answeredQuiet')); } catch (err) { answers[x.id] = words; toast(err.message); redraw(); } finally { ok.disabled = false; }
-    } }, h('div', { className: 'glass compose1' }, x.status === 'resolved' ? h('p', { className: 'soft' }, t('s_reopens')) : null, text,
+      try { low = true; delete answers[x.id]; const { told } = await send('reply', { id: x.id, text: words, status: next.value }); toast(t(told ? 's_answered' : 's_answeredQuiet')); if (!touch() && chosen === x.id) document.getElementById('k-text')?.focus(); } catch (err) { answers[x.id] = words; toast(err.message); redraw(); } finally { ok.disabled = false; }
+    } }, h('div', { className: 'glass compose1' }, x.status === 'resolved' ? h('p', { className: 'soft' }, t('s_reopens')) : null, text, enterSends(text),
       h('div', { className: 'under' }, state().team?.ai && !over(x) && button(t('ai_suggest'), draft), tools.replyPicker(x, text), x.status !== 'escalated' || boss ? h('label', { className: 'then' }, `${t('k_after')} `, next) : null, ok)));
     return h('section', { className: 'conversation' }, bar, sides, page, form);
   }
