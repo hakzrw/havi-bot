@@ -10,7 +10,7 @@ import { countMessage, describeLevels, handleBuy, levelCommand, levelOf, pointsF
 import { lifeOf } from '../src/life.js';
 import { readNews, tellNews } from '../src/news-channel.js';
 import { checkAlerts, readAlerts, twitchName, youtubeName } from '../src/social.js';
-import { NEWS } from '../src/whats-new.js';
+import { NEWS, textsOf } from '../src/whats-new.js';
 import { ChannelType, fakeClient, fakeMember } from './fake-client.js';
 
 const OWNER = '500000000000000001'; const A = '500000000000000002'; const B = '500000000000000003';
@@ -82,11 +82,15 @@ test('YouTube and Twitch alerts tell each new thing once, and nothing old', asyn
 
 test('the news goes to the chosen channel, once for each version, also after the settings are lost', async () => {
   const { client, guild, ctx } = await setup(); const channel = await guild.channels.create({ name: 'updates', type: ChannelType.GuildText }); const posted = [];
-  channel.send = async (m) => { const embed = m.embeds[0].toJSON(); posted.unshift({ author: { id: '1' }, embeds: [{ ...embed, toJSON: () => embed }], edit: async (d) => { posted[0].embeds = d.embeds; } }); return {}; };
+  const kept = (list) => list.map((c) => { const json = JSON.parse(JSON.stringify(c)); return { toJSON: () => json }; }); const last = () => textsOf(posted[0]).at(-1);
+  channel.send = async (m) => { const x = { author: { id: '1' }, embeds: [], components: kept(m.components), edit: async (d) => { x.components = kept(d.components); } }; posted.unshift(x); return {}; };
+  const old = (footer) => { const embed = { footer: { text: footer } }; const x = { author: { id: '1' }, components: [], embeds: [{ ...embed, toJSON: () => embed }], edit: async (d) => { x.embeds = d.embeds; } }; return x; }; // before 3.43
   channel.messages = { fetch: async () => new Collection(posted.map((x, n) => [String(n), x])) };
-  await actions.news(guild, { on: true, channelId: channel.id }, ctx); assert.equal(posted.length, 1); assert.match(posted[0].embeds[0].footer.text, new RegExp(`${NEWS.version.replaceAll('.', '\\.')}.*Haki News$`)); assert.doesNotMatch(JSON.stringify(posted), /Just for you/);
+  await actions.news(guild, { on: true, channelId: channel.id }, ctx); assert.equal(posted.length, 1); assert.match(last(), new RegExp(`${NEWS.version.replaceAll('.', '\\.')}.*Haki News$`)); assert.doesNotMatch(JSON.stringify(posted.map(textsOf)), /Just for you/);
   await tellNews(client, ctx); assert.equal(posted.length, 1);
   ctx.settings.data = {}; await tellNews(client, ctx); assert.equal(posted.length, 1); assert.equal(readNews(ctx.settings, guild).channelId, channel.id);
-  ctx.settings.data = {}; posted[0].embeds[0].footer.text = 'Version 1.0.0 · Haki News'; await tellNews(client, ctx); assert.equal(posted.length, 2);
+  ctx.settings.data = {}; posted[0] = old('Version 1.0.0 · Haki News'); await tellNews(client, ctx); assert.equal(posted.length, 2);
   await actions.news(guild, { on: false }, ctx); ctx.settings.data = {}; posted.length = 1; await tellNews(client, ctx); assert.equal(posted.length, 1); assert.equal(readNews(ctx.settings, guild).on, false);
+  assert.match(last(), /\d$/, 'the mark is gone'); assert.ok(textsOf(posted[0]).includes(NEWS.items[0]), 'and nothing else');
+  posted[0] = old('Version 1.0.0 · Haki News'); await actions.news(guild, { on: true, channelId: channel.id }, ctx); await actions.news(guild, { on: false }, ctx); assert.equal(posted.at(-1).embeds[0].footer.text, 'Version 1.0.0');
 });

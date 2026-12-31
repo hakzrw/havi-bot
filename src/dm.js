@@ -281,7 +281,7 @@ async function answer(message, client, ctx) {
   try {
     const word = first;
     if (['help', 'aide'].includes(word)) { await say(HELP[lang] + (ai ? t`\nYou can also just tell me what you need. To use one of these commands directly, start it with \`!\`.` : '')); return; }
-    if (['news', 'nouveautés', 'nouveautes'].includes(word)) { await channel.send(newsMessage({ lang, avatar: client.user?.displayAvatarURL({ size: 64 }), url: ctx.publicUrl, owner: ctx.managers.isOperator(author.id) })); return; }
+    if (['news', 'nouveautés', 'nouveautes'].includes(word)) { await channel.send(newsMessage({ lang, avatar: client.user?.displayAvatarURL({ size: 256 }), url: ctx.publicUrl, owner: ctx.managers.isOperator(author.id) })); return; }
     if (['servers', 'serveurs'].includes(word)) { await say(mine.map((g, n) => `${n + 1}. ${g.name}${g.id === guild.id ? t` (current)` : ''}`).join('\n')); return; }
     const choice = word.match(/^serve(?:r|ur) (\d+)$/);
     if (choice) {

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import { commands } from '../src/commands.js';
 import { FR, langIn, langOfGuild, langOfUser, setUserLang, teller, translate, useSettings } from '../src/lang.js';
-import { featuresMessage } from '../src/whats-new.js';
+import { featuresMessage, textsOf } from '../src/whats-new.js';
 
 const files = fs.readdirSync(new URL('../src/', import.meta.url)).filter((f) => f.endsWith('.js') && !['lang.js', 'assistant.js'].includes(f));
 const read = (f) => fs.readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
@@ -90,6 +90,6 @@ test('the language follows the message, the person, then the server', () => {
 });
 
 test('the French /new message holds no English', () => {
-  const text = JSON.stringify(featuresMessage({ lang: 'fr', url: 'https://x.example' }).embeds.map((e) => e.toJSON()));
+  const text = JSON.stringify(textsOf(featuresMessage({ lang: 'fr', url: 'https://x.example' })));
   assert.doesNotMatch(text, /\b(?:the|your|what's|and|with|open)\b/i);
 });

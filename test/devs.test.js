@@ -305,6 +305,6 @@ test('only the owner sees every update, and each release is in the list', async 
 });
 
 test('only the owner hears about the dev news', () => {
-  assert.equal(/Just for you/.test(JSON.stringify(newsMessage({ owner: true }).embeds)), NEWS.owner.length > 0);
-  for (const m of [newsMessage(), featuresMessage()]) assert.ok(!/dev login|Just for you/i.test(JSON.stringify(m.embeds)));
+  assert.equal(/Just for you/.test(JSON.stringify(newsMessage({ owner: true }))), NEWS.owner.length > 0);
+  for (const m of [newsMessage(), featuresMessage()]) assert.ok(!/dev login|Just for you/i.test(JSON.stringify(m)));
 });
