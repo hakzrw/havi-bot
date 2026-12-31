@@ -33,7 +33,7 @@ const words = {
     got: (n) => `We got your ticket ${n}`,
     auto: (n) => `Thanks for writing! Your ticket number is ${n}. A real person reads it and answers here. You get a Discord message with each answer and each change of status. Want to add something? Just answer this ticket.`,
     names: { open: 'Open', progress: 'In progress', waiting: 'Waiting for you', escalated: 'Escalated', resolved: 'Resolved', closed: 'Closed' },
-    changed: { open: 'Your ticket is open again.', progress: 'Someone is working on it.', waiting: 'We need an answer from you to go on.', escalated: 'Your ticket went to the person in charge. They will look at it.', resolved: 'Not solved yet? Answer in the ticket and it opens again.', closed: 'This ticket is closed. For anything else, open a new one.' },
+    changed: { open: 'Your ticket is open again.', progress: 'Someone is working on it.', waiting: 'We need an answer from you to go on.', escalated: 'Your ticket went to the person in charge. They will look at it.', resolved: 'We think this is solved. Do you still need help? Open a new ticket.', closed: 'This ticket is closed. For anything else, open a new one.' },
     ask: (g, who) => `${who} asks to open ${g}`, levels: { basic: 'look only', senior: 'look and set up', full: 'full support' }, askText: (r, l) => `Reason: ${r}\nLevel of access: **${l}**\n\nNothing happens unless you allow it. In the dashboard, open **Support** to read exactly what they could see and change, then allow or refuse. Changes made by support stay, so back up your server first. The page has a button for it.`,
   },
   fr: {
@@ -42,7 +42,7 @@ const words = {
     got: (n) => `Nous avons reçu ton ticket ${n}`,
     auto: (n) => `Merci pour ton message ! Ton ticket porte le numéro ${n}. Une vraie personne le lit et te répond ici. Tu reçois un message Discord à chaque réponse et à chaque changement de statut. Tu veux ajouter quelque chose ? Réponds simplement à ce ticket.`,
     names: { open: 'Ouvert', progress: 'En cours', waiting: 'En attente de toi', escalated: 'Transmis au responsable', resolved: 'Résolu', closed: 'Fermé' },
-    changed: { open: 'Ton ticket est de nouveau ouvert.', progress: 'Quelqu\'un s\'en occupe.', waiting: 'Nous avons besoin de ta réponse pour continuer.', escalated: 'Ton ticket a été transmis au responsable, qui va le regarder.', resolved: 'Pas encore réglé ? Réponds dans le ticket et il se rouvre.', closed: 'Ce ticket est fermé. Pour autre chose, ouvres-en un nouveau.' },
+    changed: { open: 'Ton ticket est de nouveau ouvert.', progress: 'Quelqu\'un s\'en occupe.', waiting: 'Nous avons besoin de ta réponse pour continuer.', escalated: 'Ton ticket a été transmis au responsable, qui va le regarder.', resolved: 'Nous pensons que c\'est réglé. Tu as encore besoin d\'aide ? Ouvre un nouveau ticket.', closed: 'Ce ticket est fermé. Pour autre chose, ouvres-en un nouveau.' },
     ask: (g, who) => `${who} demande l'accès à ${g}`, levels: { basic: 'regarder seulement', senior: 'regarder et configurer', full: 'assistance complète' }, askText: (r, l) => `Raison : ${r}\nNiveau d'accès : **${l}**\n\nRien ne se passe sans ton accord. Dans le tableau de bord, ouvre **Assistance** pour lire exactement ce que cette personne pourrait voir et changer, puis accepter ou refuser. Les changements faits par l'assistance restent, alors sauvegarde d'abord ton serveur. La page a un bouton pour ça.`,
   },
 };
@@ -57,7 +57,7 @@ const clean = (value, max) => {
 const stars = (id) => new ActionRowBuilder().addComponents([1, 2, 3, 4, 5].map((n) => new ButtonBuilder().setCustomId(`rate:${id}:${n}`).setLabel(String(n)).setEmoji('⭐').setStyle(ButtonStyle.Secondary)));
 
 // Whoever opened a ticket answers it with this button, or by replying to the message that has it.
-const answerButton = (ticket) => (ticket.status === 'closed' ? null : new ButtonBuilder().setCustomId(`sup:${ticket.id}`).setLabel((words[ticket.lang] ?? words.en).answer).setEmoji('✍️').setStyle(ButtonStyle.Primary));
+const answerButton = (ticket) => (over(ticket) ? null : new ButtonBuilder().setCustomId(`sup:${ticket.id}`).setLabel((words[ticket.lang] ?? words.en).answer).setEmoji('✍️').setStyle(ButtonStyle.Primary));
 const ticketOf = (message) => Number((message?.components ?? []).flatMap((r) => r.components ?? []).map((c) => String(c.customId).match(/^sup:(\d+)$/)?.[1]).find(Boolean)) || null;
 
 // The words that say what a ticket is about, to find similar ones.
@@ -221,7 +221,8 @@ export class Support {
   async reply(user, { id, text, status }) {
     const ticket = this.find(id, user.id);
     const about = ticket.userId === user.id ? await this.opener(user.id, ticket.guildId) : null;
-    if (ticket.status === 'closed') throw new UserError('This ticket is closed. Open a new one.', 'ticket_closed');
+    // Only the team opens a finished ticket again.
+    if (ticket.status === 'closed' || (ticket.userId === user.id && over(ticket))) throw new UserError('This ticket is finished. Open a new one.', 'ticket_closed');
     const message = clean(text, 2000);
     const dev = this.isDev(user.id) && ticket.userId !== user.id;
     if (!dev && !this.isDev(user.id)) this.checkPace(user.id);
@@ -231,7 +232,7 @@ export class Support {
     if (dev) { this.ctx.devs?.note(user.id, 'reply', id); this.take(ticket, user.id); ticket.helper = user.id; }
     // An escalated ticket stays with the person in charge until they answer.
     const stays = ticket.status === 'escalated' && !(dev && this.isLead(user.id));
-    if (!stays) this.move(ticket, dev ? (['progress', 'waiting'].includes(status) ? status : 'waiting') : ticket.status === 'waiting' ? 'progress' : ticket.status === 'resolved' ? 'open' : ticket.status);
+    if (!stays) this.move(ticket, dev ? (['progress', 'waiting'].includes(status) ? status : 'waiting') : ticket.status === 'waiting' ? 'progress' : ticket.status);
     if (about?.username) Object.assign(ticket, { username: about.username, role: about.role ?? ticket.role });
     ticket.updated = now; ticket.seen[dev ? 'dev' : 'user'] = now;
     this.save();
@@ -284,7 +285,7 @@ export class Support {
     if (ticket.assignee !== next) { this.give(ticket, next, user); this.ctx.devs?.note(user.id, 'assign', `${id}${next ? `: ${this.staff({ id: next }).name}` : ''}`); }
     return {};
   }
-  tellStatus(ticket) { this.notice(ticket.userId, 'ticket_status', { ticket: ticket.id, status: ticket.status }); const w = words[ticket.lang]; return this.tell(ticket.userId, `Ticket ${ticket.id}: ${w.names[ticket.status]}`, `${w.changed[ticket.status]}${this.mayRate(ticket) ? `\n\n${w.rate}` : ''}\n\n${ticket.status === 'closed' ? w.signOff : w.how}`, ticket.lang, '/tickets', this.mayRate(ticket) ? [stars(ticket.id)] : [], answerButton(ticket)); }
+  tellStatus(ticket) { this.notice(ticket.userId, 'ticket_status', { ticket: ticket.id, status: ticket.status }); const w = words[ticket.lang]; return this.tell(ticket.userId, `Ticket ${ticket.id}: ${w.names[ticket.status]}`, `${w.changed[ticket.status]}${this.mayRate(ticket) ? `\n\n${w.rate}` : ''}\n\n${over(ticket) ? w.signOff : w.how}`, ticket.lang, '/tickets', this.mayRate(ticket) ? [stars(ticket.id)] : [], answerButton(ticket)); }
   // How long the person has been waiting for the team, or null when it's their turn or the ticket is over.
   waiting(ticket) {
     if (over(ticket) || ticket.status === 'waiting') return null;
@@ -313,7 +314,7 @@ export class Support {
     const t = inInteraction(i); const [, step, sent] = i.customId.split(':'); const id = Number(sent ?? step);
     try {
       const ticket = this.find(id, i.user.id);
-      if (ticket.status === 'closed') throw new UserError('This ticket is closed. Open a new one.', 'ticket_closed');
+      if (over(ticket)) throw new UserError('This ticket is finished. Open a new one.', 'ticket_closed');
       if (step !== 'send') {
         await i.showModal(new ModalBuilder().setCustomId(`sup:send:${id}`).setTitle(t`Ticket ${id}`).addLabelComponents(new LabelBuilder().setLabel(t`Your answer`)
           .setTextInputComponent(new TextInputBuilder().setCustomId('text').setStyle(TextInputStyle.Paragraph).setMaxLength(2000))));

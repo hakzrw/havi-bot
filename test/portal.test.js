@@ -110,8 +110,8 @@ test('whoever opened a ticket answers it from Discord, with the button or a repl
   const said = []; const write = (content, { by = '1', button = `sup:${id}`, files = 0, type = 0, who = OWNER } = {}) => handleDirectMessage({ guildId: null, content, author: { id: who, username: 'x', bot: false }, attachments: { size: files, values: () => [][Symbol.iterator]() }, reference: { type }, fetchReference: async () => ({ author: { id: by }, components: [{ components: [{ customId: button }] }] }), channel: { send: async (m) => said.push(m.content ?? '') } }, client, ctx);
   await write('And it is in French'); assert.equal(ticket(id).messages.at(-1).text, 'And it is in French'); assert.match(said.at(-1), /in ticket/);
   await write('', { files: 1 }); assert.match(said.at(-1), /Only text/); await write('help', { by: '9' }); await write('help', { type: 1 }); assert.equal(ticket(id).messages.length, n + 1);
-  await post(HELPER, 'status', { id, status: 'resolved' }); assert.ok(buttonOf(dms().at(-1))); await write('Not yet'); assert.equal(ticket(id).status, 'open');
-  await post(HELPER, 'status', { id, status: 'closed' }); assert.ok(!buttonOf(dms().at(-1))); await write('Hello?'); assert.match(said.at(-1), /closed/); assert.match((await press(OWNER, `sup:${id}`)).content, /closed/);
+  await post(HELPER, 'status', { id, status: 'resolved' }); assert.ok(!buttonOf(dms().at(-1))); await write('Not yet'); assert.equal(ticket(id).status, 'resolved'); assert.match(said.at(-1), /finished/);
+  await post(HELPER, 'status', { id, status: 'closed' }); assert.ok(!buttonOf(dms().at(-1))); await write('Hello?'); assert.match(said.at(-1), /finished/); assert.match((await press(OWNER, `sup:${id}`)).content, /finished/);
 });
 
 test('saved replies are for the whole team, and only leads write them', async () => {

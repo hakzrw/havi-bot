@@ -37,7 +37,7 @@ const FIRST = [
   ["Haki can't do something", "Hi {name}! Most of the time, Haki's role is too low. In Discord, open Server Settings, then Roles, and drag Haki's role to the top. Then try again, and tell me if it works.", "Haki n'arrive pas à faire quelque chose", "Bonjour {name} ! Le plus souvent, le rôle de Haki est trop bas. Dans Discord, ouvre Paramètres du serveur, puis Rôles, et glisse le rôle de Haki tout en haut. Réessaie ensuite, et dis-moi si ça marche."],
   ['Open the dashboard', 'Hi {name}! Write /dashboard in your server. Haki gives you a private link that works once, for 10 minutes. Only the owner and the admins of the server get one.', 'Ouvrir le tableau de bord', "Bonjour {name} ! Écris /dashboard sur ton serveur. Haki te donne un lien privé qui marche une seule fois, pendant 10 minutes. Seuls le propriétaire et les admins du serveur en reçoivent un."],
   ["We're looking into it", "Hi {name}! I can see the problem and I'm looking into it. I'll write to you here as soon as I know more. You don't have to do anything.", 'On regarde', "Bonjour {name} ! Je vois le problème et je m'en occupe. Je t'écris ici dès que j'en sais plus. Tu n'as rien à faire."],
-  ['Solved', "Great, {name}, I'm glad it works! I'm closing this ticket. If it comes back, just answer here and it opens again.", 'Réglé', "Super, {name}, ça marche ! Je ferme ce ticket. Si ça revient, réponds simplement ici et il se rouvre."],
+  ['Solved', "Great, {name}, I'm glad it works! I'm closing this ticket. If it comes back, open a new ticket and we'll help you.", 'Réglé', "Super, {name}, ça marche ! Je ferme ce ticket. Si ça revient, ouvre un nouveau ticket et on t'aidera."],
 ];
 
 export class Portal {
@@ -46,6 +46,11 @@ export class Portal {
     this.file = file; this.support = support;
     file.data = { notes: {}, ratings: [], trained: {}, next: 1, ...file.data };
     file.data.replies ??= FIRST.map(([title, en, titleFr, fr]) => ({ id: file.data.next++, title, titleFr, en, fr }));
+    // Before 3.41 an answer opened a solved ticket again. Only this promise is taken out, so what the team wrote stays.
+    for (const x of file.data.replies) {
+      x.en = x.en?.replace('just answer here and it opens again.', "open a new ticket and we'll help you.");
+      x.fr = x.fr?.replace('réponds simplement ici et il se rouvre.', "ouvre un nouveau ticket et on t'aidera.");
+    }
   }
   get data() { return this.file.data; }
   note(user, what, detail) { this.support.ctx.devs?.note(user.id, what, detail); }
