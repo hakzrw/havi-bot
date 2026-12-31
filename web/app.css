@@ -127,4 +127,10 @@ main{padding:8px 16px 24px}
 .conversation form{padding:0 10px 88px}body:has(#team-text:focus,#k-text:focus) .conversation form{padding-bottom:10px}.plusMenu{left:10px}.plus,.send{width:42px;min-height:42px;height:42px}.write textarea{min-height:42px;padding-top:10px}.write{border-radius:27px}.shutNote{padding-bottom:96px}.under>select{flex:1 1 60%;max-width:none;font-size:16px}.then select{font-size:16px}
 .tools>button{width:40px;min-height:40px;height:40px}.told:has(>.tools){padding-right:40px}.tools{top:-10px;right:-10px}.msg.near .tools{top:-8px}.msgMenu>button{min-height:44px}.faces button{min-height:44px}.reaction{min-height:32px;height:32px}.beside1{width:100%;border:0}.sides{padding:0 16px}.only{padding:9px 16px}.chan{min-height:44px}.keep{padding:12px 0}
 }
+/* Someone's own ticket on a phone: only the conversation scrolls, and the box to write in is always there. */
+@media(max-width:760px){
+dialog[open]:has(.own1){display:flex;flex-direction:column;top:calc(var(--from,0px) + 10px);bottom:auto;margin:0 auto;height:calc(var(--seen,100dvh) - 20px);max-height:none;overflow:hidden}dialog:has(.own1) h1{font-size:21px;margin-bottom:6px}
+dialog:has(.own1) form{display:flex;flex-direction:column;flex:1;min-height:0;gap:10px}dialog:has(.own1) form>*{flex:none}dialog:has(.own1) .steps{display:none}dialog form>.talk.own1{flex:1 1 0;min-height:0;max-height:none;align-content:start}
+dialog:has(.own1) textarea{height:78px;min-height:0;resize:none}dialog:has(.own1) .end{position:static;margin:0;padding:0;background:none}dialog:has(.brief){padding:14px 16px}dialog:has(.brief) .acts{display:none}dialog:has(.brief) textarea{height:62px}
+}
 @media(prefers-reduced-transparency:reduce){.glass,aside,#bar,.write{background:var(--solid)}}

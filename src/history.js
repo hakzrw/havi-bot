@@ -1,6 +1,9 @@
 // Every version of Haki, newest first, for the person who runs it. Only their portal shows this.
 // Add an entry on top with every release. A test checks that it is there. Times are in UTC.
 export const HISTORY = [
+  { version: '3.43.1', at: '2026-12-31T12:20Z',
+    en: ['Repaired: your own ticket on a phone', 'The box to write in stays in view when the keyboard is open, and the newest message is right above it.', 'The list of old statuses is gone from this window on a phone. The current status stays on top.'],
+    fr: ['Réparé : ton propre ticket sur téléphone', 'La case pour écrire reste visible quand le clavier est ouvert, avec le dernier message juste au-dessus.', 'La liste des anciens statuts ne figure plus dans cette fenêtre sur téléphone. Le statut actuel reste en haut.'] },
   { version: '3.43.0', at: '2026-12-31T12:15Z',
     en: ['A tidy card for the news', 'The message after an update, /new and the news channels share one look: the logo in the corner, and one row for each new thing.', 'The picture of the dashboard is gone from these messages, so they are shorter.', 'News channels get this version once, in the new look. Older messages stay as they are.'],
     fr: ['Une carte bien rangée pour les nouvelles', 'Le message après une mise à jour, /new et les salons de nouvelles ont la même présentation : le logo dans le coin, et une ligne par nouveauté.', 'L\'image du tableau de bord ne figure plus dans ces messages, qui sont donc plus courts.', 'Les salons de nouvelles reçoivent cette version une fois, avec la nouvelle présentation. Les anciens messages restent comme ils sont.'] },

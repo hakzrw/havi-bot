@@ -63,12 +63,24 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     e.preventDefault(); if (!e.repeat && text.value.trim()) text.form.querySelector('[type=submit]').click(); // a button that is busy ignores this
   }); return touch() ? null : h('small', { className: 'soft' }, t('s_enter')); };
 
+  // On a phone the window follows what the keyboard leaves free, and the newest message stays in view.
+  function fitWindow(talk) {
+    const box = document.getElementById('dialog'); const view = window.visualViewport; const newest = () => { talk.scrollTop = talk.scrollHeight; };
+    const fit = () => {
+      if (!talk.isConnected || !box.open) { view.removeEventListener('resize', fit); view.removeEventListener('scroll', fit); return; }
+      box.style.setProperty('--seen', `${view.height}px`); box.style.setProperty('--from', `${view.offsetTop}px`); talk.classList.toggle('brief', view.height < 540); newest();
+    };
+    if (view) { view.addEventListener('resize', fit); view.addEventListener('scroll', fit); fit(); }
+    if (touch()) document.activeElement?.blur(); // the keyboard waits until someone wants to write
+    newest();
+  }
+
   // The team reads a ticket next to the list. Someone's own ticket opens in a window.
   function openTicket(x) {
     if (data.dev && !x.mine) { if (chosen !== x.id) talking = false; chosen = x.id; reading = true; low = true; seen(x); go('tickets'); return; }
     seen(x);
     const text = h('textarea', { id: 'f-text', rows: 4, maxLength: 2000, required: true }); const close = () => document.getElementById('dialog').close();
-    const talk = messages(x);
+    const talk = messages(x); talk.classList.add('own1');
     const top = [h('p', { className: 'soft' }, `${t('st_now')} `, chip(x)), stepsOf(x), talk, rated(x)];
     const acts = h('div', { className: 'acts' }, ...[x.canRate && button(t(x.rating ? 'rt_change' : 'rt_do'), () => { close(); tools.rateDialog(x); }, x.rating ? '' : 'main'), !over(x) && button(t('s_close'), setStatus(x, 'closed', close))].filter(Boolean));
     if (over(x)) openForm(titleOf(x), [...top, h('p', { className: 'soft' }, t('st_isClosed')), acts].filter(Boolean), t('s_new'), async () => {}, false, () => { setTimeout(newTicket); return ''; });
@@ -77,7 +89,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
       openForm(titleOf(x), [...top, field(t('s_answer'), text), enterSends(text), acts].filter(Boolean),
         t('s_send'), async () => { told = (await send('reply', { id: x.id, text: text.value, status: 'waiting' })).told; }, false, () => t(told ? 's_answered' : 's_answeredQuiet'));
     }
-    talk.scrollTop = talk.scrollHeight;
+    fitWindow(talk);
   }
   // One ticket on the tickets page: who asks, what was said, and the answer. What someone types stays when the page is drawn again.
   let chosen = null; let reading = false; let talking = false; let low = true; let height = 0; const answers = {}; const after = {};
