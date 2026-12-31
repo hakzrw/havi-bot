@@ -248,6 +248,7 @@ client.on(Events.InteractionCreate, (i) => {
   if (i.guild) ctx.growth?.useKind(kind);
   if (isOff(featureOf(kind))) { try { stopIfOff(featureOf(kind)); } catch (e) { sorry(i, e); } return; }
   if (!i.guild && kind === 'why' && ctx.growth) { ctx.growth.answer(i).catch((e) => console.error('Could not save an answer:', e.message)); return; }
+  if (!i.guild && kind === 'sup' && ctx.support) { ctx.support.answerPress(i); return; }
   if (!i.guild && kind === 'rate' && ctx.support) { ctx.support.rateButton(i); return; }
   const inside = i.inCachedGuild() ? { '/help': handleHelp, '/feedback': handleFeedback, my: handleMyData, '/mydata': handleMyData, idea: handleIdea, '/suggest': suggest, '/poll': pollCommand, room: handleRoom, mail: handleMail, '/modmail': handleMail, app: handleForm, door: handleDoor, shd: handleShield, tkt: handleDesk, '/ticket': handleDesk, rm: handleMenu, gw: handleGiveaway, '/birthday': memberCommand, '/invites': memberCommand, buy: handleBuy, '/rank': levelCommand, '/top': levelCommand, '/daily': levelCommand, '/balance': levelCommand, '/shop': levelCommand, '/pay': levelCommand }[kind] : null;
   const work = i.isButton() && /^(?:dm|talk)$/.test(kind) ? handleButton(i, client, ctx) : !i.guild && kind === 'mail' ? mailButton(i, client, ctx) : inside ? inside(i, ctx) : handle(i, store, ctx);

@@ -7,17 +7,17 @@ import { oldName } from './names.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 export const NEWS = {
-  version: '3.40.0',
+  version: '3.41.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.39.0',
-  title: 'Haki put up a suggestion box 💌',
-  intro: 'No more shouting at the lighthouse. It can read now.',
-  items: ['💌 `/feedback` takes your bug or your bright idea straight to the people who make Haki', '🧭 `/help` shows what you can do here, and nothing that is switched off'],
+  since: '3.41.0',
+  title: 'Haki learned to pass notes 💬',
+  intro: 'Got an answer to your ticket? Write back right there. Haki runs up the stairs for you.',
+  items: ['✍️ Press **Answer** under a message about your ticket, and you\'re done', '↩️ Or just reply to that message, like you would to a friend'],
   // The same in French.
-  fr: { title: 'Haki a installé une boîte à idées 💌', intro: 'Plus besoin de crier vers le phare. Il sait lire maintenant.', items: ['💌 `/feedback` porte ton bug ou ton idée géniale directement à l\'équipe de Haki', '🧭 `/help` montre ce que tu peux faire ici, et rien de ce qui est éteint'],
-    owner: ['🪪 Chaque ticket montre qui écrit : @nom, son rôle et son serveur', '🎭 Tes clients voient toujours ton nom de scène'] },
+  fr: { title: 'Haki sait faire passer des petits mots 💬', intro: 'Une réponse à ton ticket ? Réponds sur place. Haki monte l\'escalier pour toi.', items: ['✍️ Appuie sur **Répondre** sous un message à propos de ton ticket, et c\'est fait', '↩️ Ou réponds simplement à ce message, comme à un ami'],
+    owner: ['📥 Leurs réponses arrivent dans ton portail, comme d\'habitude'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🪪 Each ticket shows who is writing: @username, their role and their server', '🎭 Your customers still see your stage name'],
+  owner: ['📥 Their answers land in your portal, just like before'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

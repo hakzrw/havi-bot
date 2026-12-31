@@ -76,8 +76,11 @@ test('a ticket reaches the developer, and only the two of them see it', async ()
   await post(DEVELOPER, 'status', { id: 1, status: 'resolved', note: 'Give the role View Channel' });
   assert.equal((await seen(OWNER)).tickets[0].status, 'resolved');
   assert.ok(!JSON.stringify(await seen(OWNER)).includes('View Channel')); // the note stays in the team
-  await post(OWNER, 'reply', { id: 1, text: 'Still broken' });
-  assert.equal((await seen(OWNER)).tickets[0].status, 'open');
+  // Only the team opens a finished ticket again.
+  assert.equal((await post(OWNER, 'reply', { id: 1, text: 'Still broken' })).json.code, 'ticket_closed');
+  assert.equal((await post(OWNER, 'status', { id: 1, status: 'open' })).status, 400);
+  assert.equal((await seen(OWNER)).tickets[0].status, 'resolved');
+  await post(DEVELOPER, 'status', { id: 1, status: 'open' });
   assert.deepEqual((await seen(OWNER)).tickets[0].steps.map((x) => x.status), ['open', 'waiting', 'resolved', 'open']);
   assert.equal((await post(OWNER, 'status', { id: 1, status: 'progress' })).status, 400); // people can only close their own
   assert.equal((await post(DEVELOPER, 'status', { id: 1, status: 'nonsense' })).status, 400);

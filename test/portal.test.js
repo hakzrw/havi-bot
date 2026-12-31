@@ -96,6 +96,24 @@ test('people rate the help once a ticket is finished, and only the team sees it'
   const quiet = await open('never mind'); await post(OWNER, 'status', { id: quiet, status: 'closed' }); assert.equal((await see(OWNER)).tickets.find((x) => x.id === quiet).canRate, false);
 });
 
+test('whoever opened a ticket answers it from Discord, with the button or a reply', async () => {
+  sent.length = 0; const id = await open('no birthdays'); const dms = () => sent.filter((m) => m.id === OWNER);
+  const buttonOf = (m) => m.components.flatMap((r) => r.components).find((c) => c.data.custom_id === `sup:${id}`);
+  assert.ok(buttonOf(dms()[0])); await post(HELPER, 'reply', { id, text: 'Which server?' }); assert.ok(buttonOf(dms().at(-1))); assert.match(dms().at(-1).text, /press \*\*Answer\*\*/);
+  const press = async (user, customId, text) => { const out = []; const i = { customId, user: { id: user }, locale: 'en', fields: { getTextInputValue: () => text }, showModal: async (m) => out.push(m), deferReply: async () => { i.deferred = true; }, editReply: async (m) => out.push(m), reply: async (m) => out.push(m) }; await ctx.support.answerPress(i); return out.at(-1); };
+  assert.equal((await press(OWNER, `sup:${id}`)).data.custom_id, `sup:send:${id}`);
+  assert.match((await press(OWNER, `sup:send:${id}`, 'Hakz Haven')).content, /in ticket/);
+  assert.deepEqual([ticket(id).messages.at(-1).text, ticket(id).messages.at(-1).dev, ticket(id).status], ['Hakz Haven', false, 'progress']);
+  // Nobody else, not even from the team.
+  const n = ticket(id).messages.length; for (const who of [HELPER, '500000000000000099']) assert.match((await press(who, `sup:send:${id}`, 'x')).content, /no longer exists/); assert.equal(ticket(id).messages.length, n);
+  const { handleDirectMessage } = await import('../src/dm.js');
+  const said = []; const write = (content, { by = '1', button = `sup:${id}`, files = 0, type = 0, who = OWNER } = {}) => handleDirectMessage({ guildId: null, content, author: { id: who, username: 'x', bot: false }, attachments: { size: files, values: () => [][Symbol.iterator]() }, reference: { type }, fetchReference: async () => ({ author: { id: by }, components: [{ components: [{ customId: button }] }] }), channel: { send: async (m) => said.push(m.content ?? '') } }, client, ctx);
+  await write('And it is in French'); assert.equal(ticket(id).messages.at(-1).text, 'And it is in French'); assert.match(said.at(-1), /in ticket/);
+  await write('', { files: 1 }); assert.match(said.at(-1), /Only text/); await write('help', { by: '9' }); await write('help', { type: 1 }); assert.equal(ticket(id).messages.length, n + 1);
+  await post(HELPER, 'status', { id, status: 'resolved' }); assert.ok(!buttonOf(dms().at(-1))); await write('Not yet'); assert.equal(ticket(id).status, 'resolved'); assert.match(said.at(-1), /finished/);
+  await post(HELPER, 'status', { id, status: 'closed' }); assert.ok(!buttonOf(dms().at(-1))); await write('Hello?'); assert.match(said.at(-1), /finished/); assert.match((await press(OWNER, `sup:${id}`)).content, /finished/);
+});
+
 test('saved replies are for the whole team, and only leads write them', async () => {
   const first = (await see(HELPER)).replies; assert.ok(first.length >= 3 && first.every((r) => r.en && r.fr && r.title && r.titleFr));
   assert.equal((await post(HELPER, 'saveReply', { title: 'x', en: 'y' })).json.code, 'lead_only'); assert.equal((await post(OWNER, 'saveReply', { title: 'x', en: 'y' })).json.code, 'lead_only');

@@ -279,6 +279,12 @@ export const FR = {
   'This feature is taking a short break while we repair it. Your settings are safe. Try again later.': 'Cette fonction fait une petite pause pendant qu\'on la répare. Tes réglages sont intacts. Réessaie plus tard.',
   'You can rate a ticket once it is finished.': 'Tu peux noter un ticket une fois qu\'il est terminé.',
   'That ticket no longer exists.': 'Ce ticket n\'existe plus.',
+  'Ticket {0}': 'Ticket {0}',
+  'This ticket is finished. Open a new one.': 'Ce ticket est terminé. Ouvres-en un nouveau.',
+  'This ticket is full. Open a new one.': 'Ce ticket est plein. Ouvres-en un nouveau.',
+  '📨 Your answer is in ticket {0}.': '📨 Ta réponse est dans le ticket {0}.',
+  'Only text fits in a ticket, so I couldn\'t pass on your file. Tell us in words what it shows.': 'Un ticket n\'accepte que du texte, donc je n\'ai pas pu transmettre ton fichier. Dis-nous avec des mots ce qu\'il montre.',
+  'Only text fits in a ticket, so your file stayed here.': 'Un ticket n\'accepte que du texte, donc ton fichier est resté ici.',
   // News
   'What\'s new in Haki {0}': 'Les nouveautés de Haki {0}',
   'Just for you': 'Rien que pour toi',

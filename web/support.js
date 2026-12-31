@@ -63,11 +63,11 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     const text = h('textarea', { id: 'f-text', rows: 4, maxLength: 2000, required: true }); const close = () => document.getElementById('dialog').close();
     const talk = messages(x);
     const top = [h('p', { className: 'soft' }, `${t('st_now')} `, chip(x)), stepsOf(x), talk, rated(x)];
-    const acts = h('div', { className: 'acts' }, ...[x.canRate && button(t(x.rating ? 'rt_change' : 'rt_do'), () => { close(); tools.rateDialog(x); }, x.rating ? '' : 'main'), x.status !== 'closed' && button(t('s_close'), setStatus(x, 'closed', close))].filter(Boolean));
-    if (x.status === 'closed') openForm(titleOf(x), [...top, h('p', { className: 'soft' }, t('st_isClosed')), acts].filter(Boolean), t('s_new'), async () => {}, false, () => { setTimeout(newTicket); return ''; });
+    const acts = h('div', { className: 'acts' }, ...[x.canRate && button(t(x.rating ? 'rt_change' : 'rt_do'), () => { close(); tools.rateDialog(x); }, x.rating ? '' : 'main'), !over(x) && button(t('s_close'), setStatus(x, 'closed', close))].filter(Boolean));
+    if (over(x)) openForm(titleOf(x), [...top, h('p', { className: 'soft' }, t('st_isClosed')), acts].filter(Boolean), t('s_new'), async () => {}, false, () => { setTimeout(newTicket); return ''; });
     else {
       let told;
-      openForm(titleOf(x), [...top, field(t('s_answer'), text), x.status === 'resolved' ? h('p', { className: 'soft' }, t('s_reopens')) : null, acts].filter(Boolean),
+      openForm(titleOf(x), [...top, field(t('s_answer'), text), acts].filter(Boolean),
         t('s_send'), async () => { told = (await send('reply', { id: x.id, text: text.value, status: 'waiting' })).told; }, false, () => t(told ? 's_answered' : 's_answeredQuiet'));
     }
     talk.scrollTop = talk.scrollHeight;
@@ -92,7 +92,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     const sides = h('div', { className: 'sides', role: 'tablist' }, tab(!talking, t('ct_sideAnswer').replace('{n}', x.handle), () => { talking = false; low = true; redraw(); }), tab(talking, t('ct_sideTeam'), () => { talking = true; redraw(); }, own?.fresh ? h('span', { className: 'badge' }, String(own.fresh)) : own ? h('small', {}, String(own.n)) : null));
     if (talking) return h('section', { className: 'conversation team' }, bar, sides, h('p', { className: 'only' }, icon('lock'), t('ct_hidden').replace('{n}', x.handle)), chat.within(x.id));
     requestAnimationFrame(() => { page.scrollTop = low ? page.scrollHeight : height; });
-    if (x.status === 'closed') return h('section', { className: 'conversation' }, bar, sides, page, h('p', { className: 'soft shutNote' }, t('st_isClosed')));
+    if (x.status === 'closed') return h('section', { className: 'conversation' }, bar, sides, page, h('p', { className: 'soft shutNote' }, t('st_shut')));
     const text = h('textarea', { id: 'k-text', rows: 2, maxLength: 2000, required: true, value: answers[x.id] ?? '', placeholder: t('k_answer').replace('{n}', x.handle), 'aria-label': t('s_answer'), oninput: (e) => { answers[x.id] = e.target.value; e.target.style.height = 'auto'; e.target.style.height = `${Math.min(e.target.scrollHeight + 2, 220)}px`; } });
     const next = select('k-after', [['waiting', t('st_waitingTeam')], ['progress', t('st_progress')]], after[x.id] ?? 'waiting'); next.onchange = () => { after[x.id] = next.value; };
     const draft = async (e) => { const el = e.currentTarget; el.disabled = true; el.textContent = t('ai_thinking'); try { answers[x.id] = (await post('/api/support/suggest', { id: x.id })).text; if (chosen === x.id) { redraw(); document.getElementById('k-text')?.focus(); } } catch (err) { toast(err.message); } finally { el.disabled = false; el.textContent = t('ai_suggest'); } };

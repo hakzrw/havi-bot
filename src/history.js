@@ -1,6 +1,9 @@
 // Every version of Haki, newest first, for the person who runs it. Only their portal shows this.
 // Add an entry on top with every release. A test checks that it is there. Times are in UTC.
 export const HISTORY = [
+  { version: '3.41.0', at: '2026-12-31T11:30Z',
+    en: ['Answer a ticket from Discord', 'Each private message about a ticket has an "Answer" button that opens a window to write in. A Discord reply to that message works too.', 'Only the person who opened the ticket can use them, and a finished ticket says so. Tickets hold text only, so a picture stays in the private message.', 'Only the team opens a finished ticket again. The person who wrote it opens a new one.'],
+    fr: ['Répondre à un ticket depuis Discord', 'Chaque message privé à propos d\'un ticket a un bouton « Répondre » qui ouvre une fenêtre pour écrire. Répondre à ce message sur Discord marche aussi.', 'Seule la personne qui a ouvert le ticket peut s\'en servir, et un ticket terminé le dit. Un ticket ne contient que du texte, donc une image reste dans le message privé.', 'Seule l\'équipe rouvre un ticket terminé. La personne qui l\'a écrit en ouvre un nouveau.'] },
   { version: '3.40.0', at: '2026-12-31T11:05Z',
     en: ['Who wrote this ticket?', 'The team sees the Discord username of whoever opened a ticket, with what they are in the server and its name: "@username · Owner, Haki Support". Also in private messages and notifications.', 'People who open tickets still see the name chosen for tickets, never the surname.'],
     fr: ['Qui a écrit ce ticket ?', 'L\'équipe voit le nom d\'utilisateur Discord de la personne qui a ouvert un ticket, avec son rôle sur le serveur et le nom du serveur : « @nom · Propriétaire, Haki Support ». Aussi dans les messages privés et les notifications.', 'Les personnes qui ouvrent un ticket voient toujours le nom choisi pour les tickets, jamais le nom de famille.'] },
