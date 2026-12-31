@@ -31,7 +31,7 @@ Tout le monde a son mot à dire : sondages, idées, mur des célébrités, et un
 
 Tu as déjà un serveur ? Haki s'installe sans toucher aux meubles. 🪑 Tu quittes un autre bot ? Il porte les cartons, et personne ne perd son niveau. 📦
 
-Il se souvient de toi : pas besoin de frapper à chaque fois. 👋
+Il se souvient de toi : pas besoin de frapper à chaque fois. Actualise, et tu es toujours au même endroit, au milieu de ta phrase. 👋
 
 Un nouveau tour dans son sac ? Haki envoie une petite carte bien rangée, pas un roman. 📬
 

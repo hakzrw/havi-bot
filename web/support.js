@@ -275,6 +275,9 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
   return {
     ...tools.pages, feature: tools.feature,
     refresh, position, data: () => data,
+    // What stays after a refresh of the page, and what would be lost.
+    keep: () => ({ tab, mineTab, chosen, reading, talking, answers, after, chat: chat.keep() }), busy: () => chat.busy(),
+    restore(x) { ({ tab, mineTab, chosen, reading, talking } = x); Object.assign(answers, x.answers); Object.assign(after, x.after); chat.restore(x.chat); },
     openById(id) { const x = data?.tickets.find((y) => y.id === id); if (x) openTicket(x); },
     // The team's own chat.
     chat() {

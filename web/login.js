@@ -2,6 +2,7 @@
 const fr = (localStorage.lang ?? navigator.language).startsWith('fr');
 const say = (en, french) => (fr ? french.replace(/ (?=[?!:;»])|(?<=«) /g, '\u00a0') : en);
 const $ = (id) => document.getElementById(id);
+delete sessionStorage.place; // what the dashboard kept for a refresh
 const token = location.hash.slice(1);
 const asked = new URLSearchParams(location.search);
 history.replaceState(null, '', location.pathname);
