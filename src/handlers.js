@@ -287,7 +287,7 @@ export async function handle(i, store, ctx = {}) {
   try {
     if (i.isChatInputCommand() && i.commandName === 'new') {
       const manages = i.memberPermissions?.has(P.Administrator);
-      await i.reply({ ...featuresMessage({ lang: localeOf(i), avatar: i.client.user.displayAvatarURL?.({ size: 64 }), url: manages ? ctx.publicUrl : null }), flags: MessageFlags.Ephemeral });
+      await i.reply({ ...featuresMessage({ lang: localeOf(i), avatar: i.client.user.displayAvatarURL?.({ size: 256 }), url: manages ? ctx.publicUrl : null }), flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2 });
       return;
     }
     const needed = isAnnounce ? P.ManageGuild : permissionFor(i.commandName);

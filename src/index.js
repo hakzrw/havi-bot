@@ -187,7 +187,7 @@ client.once(Events.ClientReady, async () => {
     console.log(problem ?? `Updated to version ${updater.version}.`);
     try {
       const lang = langOfUser(owner);
-      if (owner) await client.users.send(owner, problem ? translate(problem, lang) : newsMessage({ lang, avatar: client.user.displayAvatarURL({ size: 64 }), url: publicUrl && `${publicUrl}/dev`, owner: true }));
+      if (owner) await client.users.send(owner, problem ? translate(problem, lang) : newsMessage({ lang, avatar: client.user.displayAvatarURL({ size: 256 }), url: publicUrl && `${publicUrl}/dev`, owner: true }));
     } catch (e) { console.error('Could not send the update news:', e.message); }
   }
   // The first login of the person who runs Haki. Without storage it is lost at each start, so the message goes out only with an update; `login` in a DM sends it again.

@@ -1,23 +1,22 @@
 // What this version brings, short and fun. Other people can read it, so it never says how Haki works inside.
 // Change it with every release: Haki sends it to the owner after the update.
-import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { teller } from './lang.js';
 import { oldName } from './names.js';
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, MessageFlags, SectionBuilder, SeparatorBuilder, TextDisplayBuilder, ThumbnailBuilder } from 'discord.js';
 
+// Each item is a row of the card: an emoji and a short bold name, then one line under it.
 export const NEWS = {
-  version: '3.42.0',
+  version: '3.43.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.41.0',
-  title: 'Haki learned to pass notes 💬',
-  intro: 'Got an answer to your ticket? Write back right there. Haki runs up the stairs for you.',
-  items: ['✍️ Press **Answer** under a message about your ticket, and you\'re done', '↩️ Or just reply to that message, like you would to a friend'],
+  since: '3.43.0',
+  title: 'Haki tidied its mailbox 📬',
+  intro: 'Same news, much nicer to read.',
+  items: ['🗂️ **One thing per row**\nA quick look is enough. Your coffee stays warm.', '✨ **Missed something?**\nWrite `/new`, and Haki tells you again.'],
   // The same in French.
-  fr: { title: 'Haki sait faire passer des petits mots 💬', intro: 'Une réponse à ton ticket ? Réponds sur place. Haki monte l\'escalier pour toi.', items: ['✍️ Appuie sur **Répondre** sous un message à propos de ton ticket, et c\'est fait', '↩️ Ou réponds simplement à ce message, comme à un ami'],
-    owner: ['⌨️ Appuie sur Entrée et ta réponse à un ticket est partie. Tes clients aussi peuvent le faire', '↵ Maj+Entrée va à la ligne'] },
+  fr: { title: 'Haki a rangé sa boîte aux lettres 📬', intro: 'Les mêmes nouvelles, bien plus agréables à lire.', items: ['🗂️ **Une chose par ligne**\nUn coup d\'œil suffit. Ton café reste chaud.', '✨ **Tu as raté quelque chose ?**\nÉcris `/new`, et Haki te raconte tout.'],
+    owner: ['📣 Tes salons de nouvelles reçoivent la même carte'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['⌨️ Press Enter and your ticket answer is on its way. Your customers can do it too', '↵ Shift+Enter starts a new line'],
+  owner: ['📣 Your news channels get the same card'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };
@@ -46,34 +45,45 @@ const FEATURES = {
     '🎫 Cache une vraie personne, sous **Assistance**',
   ],
 };
-const PICTURE = { en: new URL('../docs/home.png', import.meta.url), fr: new URL('../docs/home-fr.png', import.meta.url) };
 const heading = (lang) => teller(lang)`What's new in Haki ${NEWS.version.replace(/\.0$/, '')}`;
+const VIOLET = 0x7c4dff; const YELLOW = 0xffd27a;
 
 // The same news without Discord's layout, for the update file.
-export const newsText = () => [NEWS.title, NEWS.intro, ...NEWS.items].join('\n');
+export const newsText = () => [NEWS.title, NEWS.intro, ...NEWS.items].join('\n').replaceAll('**', '');
 
-export function newsMessage({ lang = 'en', avatar = null, url = null, picture = true, owner = false } = {}) {
-  const t = teller(lang); const news = lang === 'fr' ? NEWS.fr : NEWS; const own = lang === 'fr' ? NEWS.fr.owner : NEWS.owner;
-  const embed = new EmbedBuilder().setColor(0xffd27a).setAuthor({ name: heading(lang), ...(avatar?.startsWith('https:') ? { iconURL: avatar } : {}) })
-    .setTitle(news.title).setDescription([news.intro, '', ...news.items, ...(owner && own?.length ? ['', `**${t`Just for you`}**`, ...own] : [])].join('\n')).setFooter({ text: t`Version ${NEWS.version}` });
-  // The picture travels with the message, so it needs no public address.
-  const files = picture && fs.existsSync(PICTURE[lang]) ? [{ attachment: fileURLToPath(PICTURE[lang]), name: 'haki.png' }] : [];
-  if (files.length) embed.setImage('attachment://haki.png');
+const text = (content) => new TextDisplayBuilder().setContent(content);
+const card = (color, ...parts) => {
+  const box = new ContainerBuilder().setAccentColor(color);
+  for (const [n, part] of parts.filter(Boolean).entries()) {
+    if (n) box.addSeparatorComponents(new SeparatorBuilder());
+    if (part instanceof SectionBuilder) box.addSectionComponents(part); else if (part instanceof ActionRowBuilder) box.addActionRowComponents(part); else box.addTextDisplayComponents(part);
+  }
+  return box;
+};
+// The logo sits in the corner. Discord only takes a public address for it, and a section can't go without one.
+const top = (words, avatar) => (avatar?.startsWith('https:') ? new SectionBuilder().addTextDisplayComponents(text(words)).setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar)) : text(words));
+
+// mark: goes after the version in small letters at the bottom, so a news channel can find its own messages again.
+export function newsMessage({ lang = 'en', avatar = null, url = null, owner = false, mark = null } = {}) {
+  const t = teller(lang); const news = lang === 'fr' ? NEWS.fr : NEWS; const own = owner && news.owner.length ? news.owner : null;
   const row = url && new ActionRowBuilder().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(t`Open the dashboard`).setURL(url));
-  return { embeds: [embed], components: row ? [row] : [], files };
+  const box = card(VIOLET, top(`-# ${heading(lang)}\n## ${news.title}\n${news.intro}`, avatar), ...news.items.map(text),
+    own && text([`**${t`Just for you`}**`, ...own].join('\n')), row, mark && text(`-# ${t`Version ${NEWS.version}`}${mark}`));
+  return { components: [box], flags: MessageFlags.IsComponentsV2 };
 }
 
 // The answer to /new: the latest changes first, then everything Haki can do.
 export function featuresMessage({ lang = 'en', avatar = null, url = null } = {}) {
-  const { embeds: [news], components } = newsMessage({ lang, avatar, url, picture: false }); const t = teller(lang);
-  news.setFooter(null);
-  const all = new EmbedBuilder().setColor(0x7c4dff).setTitle(t`Meet Haki`).setDescription(FEATURES[lang].join('\n')).setFooter({ text: t`Version ${NEWS.version}` });
-  return { embeds: [news, all], components };
+  const news = newsMessage({ lang, avatar, url }); const t = teller(lang);
+  return { ...news, components: [...news.components, card(YELLOW, text(`## ${t`Meet Haki`}\n${FEATURES[lang].join('\n')}`), text(`-# ${t`Version ${NEWS.version}`}`))] };
 }
+
+// Every text in a message made of components, in order.
+export const textsOf = (message) => { const out = []; const walk = (c) => { if (typeof c.content === 'string') out.push(c.content); for (const x of c.components ?? []) walk(x); }; for (const c of message.components ?? []) walk(c.toJSON?.() ?? c); return out; };
 
 // Without storage, Haki can't remember what it already sent, so it looks at its own earlier messages.
 export async function lastMessages(client, userId) {
   const channel = await client.users.createDM(userId);
   const list = [...(await channel.messages.fetch({ limit: 100 })).values()].filter((m) => m.author.id === client.user.id);
-  return { greeted: list.some((m) => Object.values(GREETING).some((x) => m.content.startsWith(x) || m.content.startsWith(oldName(x)))), told: list.some((m) => m.embeds.some((e) => [heading('en'), heading('fr')].includes(e.author?.name))), any: list.length > 0 };
+  return { greeted: list.some((m) => Object.values(GREETING).some((x) => m.content.startsWith(x) || m.content.startsWith(oldName(x)))), told: list.some((m) => textsOf(m).some((x) => [heading('en'), heading('fr')].some((h) => x.startsWith(`-# ${h}\n`)))), any: list.length > 0 };
 }

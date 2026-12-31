@@ -33,6 +33,8 @@ Tu as déjà un serveur ? Haki s'installe sans toucher aux meubles. 🪑 Tu quit
 
 Il se souvient de toi : pas besoin de frapper à chaque fois. 👋
 
+Un nouveau tour dans son sac ? Haki envoie une petite carte bien rangée, pas un roman. 📬
+
 Il parle français ou anglais, une langue à la fois, et il tient dans ta poche : la version téléphone est faite pour les pouces, même sur les tout petits écrans. 👍
 
 ## Tu veux Haki sur ton serveur ?
