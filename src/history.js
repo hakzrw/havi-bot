@@ -1,6 +1,9 @@
 // Every version of Haki, newest first, for the person who runs it. Only their portal shows this.
 // Add an entry on top with every release. A test checks that it is there. Times are in UTC.
 export const HISTORY = [
+  { version: '3.45.0', at: '2026-12-31T12:50Z',
+    en: ['Notifications in categories', 'The list under the bell has categories: tickets, chat, access and updates, each with what is unread. "Mark all as read" marks only the category you are looking at.', 'People only see the categories they have something in. With one category, there are no buttons.', 'The scroll bar stays inside the round corners.'],
+    fr: ['Des notifications par catégorie', 'La liste sous la cloche a des catégories : tickets, chat, accès et nouveautés, chacune avec ce qui n\'est pas lu. « Tout marquer comme lu » ne marque que la catégorie affichée.', 'Chacun ne voit que les catégories où il a quelque chose. Avec une seule catégorie, il n\'y a pas de boutons.', 'La barre de défilement reste à l\'intérieur des coins arrondis.'] },
   { version: '3.44.1', at: '2026-12-31T12:40Z',
     en: ['A refresh button that really refreshes', 'The refresh button loads the page anew, like the browser does, so a new version of Haki shows up at once.', 'You stay on the same page, also with the browser\'s own refresh. Answers, chat messages and announcements you were writing are still there.', 'When something would be lost, like other unsaved fields or a call, the button asks you to press again.'],
     fr: ['Un bouton pour actualiser qui actualise vraiment', 'Le bouton recharge la page, comme le navigateur, donc une nouvelle version de Haki apparaît tout de suite.', 'Tu restes sur la même page, aussi avec l\'actualisation du navigateur. Les réponses, messages et annonces que tu écrivais sont toujours là.', 'Si quelque chose allait se perdre, comme d\'autres champs non enregistrés ou un appel, le bouton te demande d\'appuyer encore.'] },
