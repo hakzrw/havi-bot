@@ -1,5 +1,5 @@
 // Contact support: tickets from the dashboard, and the access that a server gives to the person who runs Haki.
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, PermissionFlagsBits as P, escapeMarkdown } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, LabelBuilder, MessageReferenceType, ModalBuilder, PermissionFlagsBits as P, TextInputBuilder, TextInputStyle, escapeMarkdown } from 'discord.js';
 import { inInteraction, langOfUser, localeOf, teller, translate, wordIn } from './lang.js';
 import { oldName, UserError } from './names.js';
 import { names } from './devs.js';
@@ -28,7 +28,7 @@ export const READS = new Set(['members', 'backupplan', 'memberlist', 'rolesortpl
 
 const words = {
   en: {
-    question: 'Question', problem: 'Problem or complaint', request: 'Request', open: 'Open the dashboard', signIn: 'If it asks you to sign in, write `dashboard` to me here.',
+    question: 'Question', problem: 'Problem or complaint', request: 'Request', open: 'Open the dashboard', answer: 'Answer', how: 'To answer, press **Answer** below, or reply to this message.', signIn: 'If it asks you to sign in, write `dashboard` to me here.',
     answered: (n, who) => `${who} answered your ticket ${n}`, status: 'Status', signOff: 'You can follow it under **Support**.', rate: 'How was the help? Press a star. Only the Haki team sees it.',
     got: (n) => `We got your ticket ${n}`,
     auto: (n) => `Thanks for writing! Your ticket number is ${n}. A real person reads it and answers here. You get a Discord message with each answer and each change of status. Want to add something? Just answer this ticket.`,
@@ -37,7 +37,7 @@ const words = {
     ask: (g, who) => `${who} asks to open ${g}`, levels: { basic: 'look only', senior: 'look and set up', full: 'full support' }, askText: (r, l) => `Reason: ${r}\nLevel of access: **${l}**\n\nNothing happens unless you allow it. In the dashboard, open **Support** to read exactly what they could see and change, then allow or refuse. Changes made by support stay, so back up your server first. The page has a button for it.`,
   },
   fr: {
-    question: 'Question', problem: 'Problème ou plainte', request: 'Demande', open: 'Ouvrir le tableau de bord', signIn: 'S\'il te demande de te connecter, écris-moi `tableau de bord` ici.',
+    question: 'Question', problem: 'Problème ou plainte', request: 'Demande', open: 'Ouvrir le tableau de bord', answer: 'Répondre', how: 'Pour répondre, appuie sur **Répondre** ci-dessous, ou réponds à ce message.', signIn: 'S\'il te demande de te connecter, écris-moi `tableau de bord` ici.',
     answered: (n, who) => `${who} a répondu à ton ticket ${n}`, status: 'Statut', signOff: 'Tu peux le suivre sous **Assistance**.', rate: 'Comment était l\'aide ? Appuie sur une étoile. Seule l\'équipe de Haki la voit.',
     got: (n) => `Nous avons reçu ton ticket ${n}`,
     auto: (n) => `Merci pour ton message ! Ton ticket porte le numéro ${n}. Une vraie personne le lit et te répond ici. Tu reçois un message Discord à chaque réponse et à chaque changement de statut. Tu veux ajouter quelque chose ? Réponds simplement à ce ticket.`,
@@ -55,6 +55,10 @@ const clean = (value, max) => {
 
 // One to five stars, to press.
 const stars = (id) => new ActionRowBuilder().addComponents([1, 2, 3, 4, 5].map((n) => new ButtonBuilder().setCustomId(`rate:${id}:${n}`).setLabel(String(n)).setEmoji('⭐').setStyle(ButtonStyle.Secondary)));
+
+// Whoever opened a ticket answers it with this button, or by replying to the message that has it.
+const answerButton = (ticket) => (ticket.status === 'closed' ? null : new ButtonBuilder().setCustomId(`sup:${ticket.id}`).setLabel((words[ticket.lang] ?? words.en).answer).setEmoji('✍️').setStyle(ButtonStyle.Primary));
+const ticketOf = (message) => Number((message?.components ?? []).flatMap((r) => r.components ?? []).map((c) => String(c.customId).match(/^sup:(\d+)$/)?.[1]).find(Boolean)) || null;
 
 // The words that say what a ticket is about, to find similar ones.
 const wordsOf = (text) => [...new Set(text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[a-z]{4,}/g) ?? [])].slice(0, 40);
@@ -117,11 +121,12 @@ export class Support {
   team(except) { return [this.ctx.managers.operatorId(), ...(this.ctx.devs?.ids() ?? []).filter((id) => this.isDev(id))].filter((id) => id && id !== except); }
   hasTickets(userId) { return this.data.tickets.some((x) => x.userId === userId); }
 
-  async tell(userId, title, text, lang = 'en', page = '/tickets', more = []) {
+  async tell(userId, title, text, lang = 'en', page = '/tickets', more = [], button = null) {
     if (!userId) return false;
     const w = words[lang] ?? words.en;
     const embed = new EmbedBuilder().setColor(0xffd27a).setTitle(title.slice(0, 256)).setDescription(text.slice(0, 4000));
-    const row = this.ctx.publicUrl && new ActionRowBuilder().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(w.open).setURL(`${this.ctx.publicUrl}${page}`));
+    const last = [button, this.ctx.publicUrl && new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(w.open).setURL(`${this.ctx.publicUrl}${page}`)].filter(Boolean);
+    const row = last.length && new ActionRowBuilder().addComponents(last);
     try {
       await this.client.users.send(userId, { embeds: [embed], components: [...more, ...(row ? [row] : [])], allowedMentions: { parse: [] } });
       return true;
@@ -202,7 +207,7 @@ export class Support {
     const free = this.crew.data.auto ? this.crew.pick(ticket) : null;
     if (free) { this.crew.data.shifts[free].given = now; this.crew.file.save(); this.give(ticket, free); }
     const told = await this.tellTeam((t, l) => [t`New ticket ${ticket.id}: ${words[l][kind]}`, `${early ? `${t`🧪 Beta server`}\n` : ''}${t`From ${this.from(ticket, t)}\n\n${message}`}`], user.id, free && ((id) => id !== free && this.isLead(id) && !this.ctx.managers.isOperator(id))) || Boolean(free);
-    if (!this.isDev(user.id)) await this.tell(user.id, w.got(ticket.id), `${w.auto(ticket.id)}\n\n**${w.status}:** ${w.names.open}`, ticket.lang);
+    if (!this.isDev(user.id)) await this.tell(user.id, w.got(ticket.id), `${w.auto(ticket.id)}\n\n**${w.status}:** ${w.names.open}\n\n${w.how}`, ticket.lang, '/tickets', [], answerButton(ticket));
     return { id: ticket.id, told };
   }
   // Changes the status and remembers when.
@@ -232,7 +237,7 @@ export class Support {
     this.save();
     if (dev) this.notice(ticket.userId, 'ticket_reply', { ticket: id, name: me.name }); else this.notice(this.team(user.id), 'ticket_answer', { ticket: id, name: this.handle(ticket) });
     const w = words[ticket.lang];
-    const told = dev ? await this.tell(ticket.userId, w.answered(ticket.id, me.name), `${message}\n\n**${me.name}** · ${wordIn(me.title, ticket.lang)}\n**${w.status}:** ${w.names[ticket.status]}\n\n${w.signIn}`, ticket.lang)
+    const told = dev ? await this.tell(ticket.userId, w.answered(ticket.id, me.name), `${message}\n\n**${me.name}** · ${wordIn(me.title, ticket.lang)}\n**${w.status}:** ${w.names[ticket.status]}\n\n${w.how}`, ticket.lang, '/tickets', [], answerButton(ticket))
       : await this.tellTeam((t) => [t`Ticket ${ticket.id}: new answer from ${escapeMarkdown(this.handle(ticket))}`, message], user.id, ticket.assignee && ((to) => to === ticket.assignee || this.isLead(to)));
     return { told };
   }
@@ -279,7 +284,7 @@ export class Support {
     if (ticket.assignee !== next) { this.give(ticket, next, user); this.ctx.devs?.note(user.id, 'assign', `${id}${next ? `: ${this.staff({ id: next }).name}` : ''}`); }
     return {};
   }
-  tellStatus(ticket) { this.notice(ticket.userId, 'ticket_status', { ticket: ticket.id, status: ticket.status }); const w = words[ticket.lang]; return this.tell(ticket.userId, `Ticket ${ticket.id}: ${w.names[ticket.status]}`, `${w.changed[ticket.status]}${this.mayRate(ticket) ? `\n\n${w.rate}` : ''}\n\n${w.signOff}`, ticket.lang, '/tickets', this.mayRate(ticket) ? [stars(ticket.id)] : []); }
+  tellStatus(ticket) { this.notice(ticket.userId, 'ticket_status', { ticket: ticket.id, status: ticket.status }); const w = words[ticket.lang]; return this.tell(ticket.userId, `Ticket ${ticket.id}: ${w.names[ticket.status]}`, `${w.changed[ticket.status]}${this.mayRate(ticket) ? `\n\n${w.rate}` : ''}\n\n${ticket.status === 'closed' ? w.signOff : w.how}`, ticket.lang, '/tickets', this.mayRate(ticket) ? [stars(ticket.id)] : [], answerButton(ticket)); }
   // How long the person has been waiting for the team, or null when it's their turn or the ticket is over.
   waiting(ticket) {
     if (over(ticket) || ticket.status === 'waiting') return null;
@@ -296,6 +301,53 @@ export class Support {
     ticket.rating = { stars: given, comment: text, at: Date.now() };
     this.save(); this.portal.rate(ticket.id, ticket.helper, given);
     return {};
+  }
+  // An answer from a private message. Only whoever opened the ticket can do this, also when they are on the team.
+  async answerFrom(userId, id, text) {
+    const ticket = this.find(id, userId);
+    if (ticket.userId !== userId) throw new UserError('That ticket no longer exists.', 'gone');
+    await this.reply({ id: userId, name: ticket.userName }, { id, text });
+  }
+  // The "Answer" button under a private message, and the window it opens.
+  async answerPress(i) {
+    const t = inInteraction(i); const [, step, sent] = i.customId.split(':'); const id = Number(sent ?? step);
+    try {
+      const ticket = this.find(id, i.user.id);
+      if (ticket.status === 'closed') throw new UserError('This ticket is closed. Open a new one.', 'ticket_closed');
+      if (step !== 'send') {
+        await i.showModal(new ModalBuilder().setCustomId(`sup:send:${id}`).setTitle(t`Ticket ${id}`).addLabelComponents(new LabelBuilder().setLabel(t`Your answer`)
+          .setTextInputComponent(new TextInputBuilder().setCustomId('text').setStyle(TextInputStyle.Paragraph).setMaxLength(2000))));
+        return;
+      }
+      await i.deferReply();
+      const text = i.fields.getTextInputValue('text');
+      await this.answerFrom(i.user.id, id, text);
+      await i.editReply({ content: `${t`📨 Your answer is in ticket ${id}.`}\n>>> ${text.trim().slice(0, 1800)}`, allowedMentions: { parse: [] } });
+    } catch (e) {
+      const content = e instanceof UserError ? translate(e.message, localeOf(i)) : t`Something went wrong. The details are in the window where the bot is running.`;
+      if (!(e instanceof UserError)) console.error('Could not answer a ticket from Discord:', e.message);
+      await (i.replied || i.deferred ? i.editReply({ content }) : i.reply({ content })).catch(() => {});
+    }
+  }
+  // A Discord reply to a message about a ticket. Returns true when it was one.
+  async takeReply(message) {
+    if (!message.reference || message.reference.type === MessageReferenceType.Forward) return false;
+    const before = await message.fetchReference().catch(() => null);
+    const id = before?.author?.id === this.client.user.id ? ticketOf(before) : null;
+    if (!id) return false;
+    const { author } = message; const ticket = this.data.tickets.find((x) => x.id === id && x.userId === author.id);
+    const lang = ticket?.lang ?? langOfUser(author.id); const t = teller(lang);
+    const say = (content) => message.channel.send({ content, allowedMentions: { parse: [] } });
+    const files = message.attachments?.size > 0; const text = message.content.trim();
+    try {
+      if (files && !text) { await say(t`Only text fits in a ticket, so I couldn't pass on your file. Tell us in words what it shows.`); return true; }
+      await this.answerFrom(author.id, id, text);
+      await say(`${t`📨 Your answer is in ticket ${id}.`}${files ? `\n${t`Only text fits in a ticket, so your file stayed here.`}` : ''}`);
+    } catch (e) {
+      if (!(e instanceof UserError)) console.error('Could not answer a ticket from Discord:', e.message);
+      await say(e instanceof UserError ? wordIn(e.message, lang) : t`Something went wrong. The details are in the window where the bot is running.`);
+    }
+    return true;
   }
   // The stars under a private message.
   async rateButton(i) {

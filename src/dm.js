@@ -246,6 +246,7 @@ const sentLogin = new Map();
 const sendLink = ({ channel, author }, ctx, t) => channel.send({ content: `${t`Here is your private link to the dashboard. It works once, for 10 minutes. Don't share it.`}\n${ctx.publicUrl}/${ctx.support?.onTeam(author.id) ? 'dev' : 'login'}#${ctx.sessions.createLink(author.id)}`, flags: MessageFlags.SuppressEmbeds });
 
 async function answer(message, client, ctx) {
+  if (await ctx.support?.takeReply?.(message)) return;
   const { mine, guild } = await currentGuild(message.author.id, ctx);
   // Works without a server too, because it is about the person's own sign-in.
   const first = message.content.trim().replace(/^!/, '').toLowerCase().normalize('NFC');
