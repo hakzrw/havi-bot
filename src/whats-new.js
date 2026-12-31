@@ -6,17 +6,17 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, Message
 
 // Each item is a row of the card: an emoji and a short bold name, then one line under it.
 export const NEWS = {
-  version: '3.43.1',
+  version: '3.44.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.43.0',
-  title: 'Haki tidied its mailbox 📬',
-  intro: 'Same news, much nicer to read.',
-  items: ['🗂️ **One thing per row**\nA quick look is enough. Your coffee stays warm.', '✨ **Missed something?**\nWrite `/new`, and Haki tells you again.'],
+  since: '3.44.0',
+  title: 'Haki learned to text 📱',
+  intro: 'Tickets on your phone now feel like chatting with a friend.',
+  items: ['💬 **Bubbles!**\nYou on one side, the team on the other. Nobody gets lost.', '⌨️ **Room to write**\nThe keyboard and your message finally get along.'],
   // The same in French.
-  fr: { title: 'Haki a rangé sa boîte aux lettres 📬', intro: 'Les mêmes nouvelles, bien plus agréables à lire.', items: ['🗂️ **Une chose par ligne**\nUn coup d\'œil suffit. Ton café reste chaud.', '✨ **Tu as raté quelque chose ?**\nÉcris `/new`, et Haki te raconte tout.'],
-    owner: ['📱 **Répondre à un ticket sur téléphone**\nLa case pour écrire ne se cache plus derrière le clavier.'] },
+  fr: { title: 'Haki a appris à envoyer des textos 📱', intro: 'Sur ton téléphone, un ticket ressemble maintenant à une discussion entre amis.', items: ['💬 **Des bulles !**\nToi d\'un côté, l\'équipe de l\'autre. Personne ne se perd.', '⌨️ **De la place pour écrire**\nLe clavier et ton message s\'entendent enfin.'],
+    owner: ['🎫 **Ton portail aussi**\nLe reste du ticket est derrière les trois points.'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['📱 **Answering a ticket on a phone**\nThe writing box no longer hides behind the keyboard.'],
+  owner: ['🎫 **Your portal, too**\nThe rest of a ticket is behind the three dots.'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

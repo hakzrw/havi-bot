@@ -45,7 +45,7 @@ Choisis ton serveur, puis écris `/dashboard` dedans. Haki s'occupe du reste.
 
 Tu veux juste regarder ? [Fais la visite](https://havi-bot-production.up.railway.app). Regarde un serveur se construire, et trouve l'éléphant avant les robots. 🐘
 
-Un souci ou une idée ? Regarde les [réponses rapides](https://havi-bot-production.up.railway.app/faq), ou [ouvre un ticket](https://havi-bot-production.up.railway.app/tickets). Une vraie personne répond, en sachant déjà de quel serveur tu parles, et tu lui réponds sans quitter Discord. 💬 Sur le site, appuie sur Entrée et c'est parti. ⌨️ Ça marche bien sur téléphone aussi. 📱 L'équipe chuchote d'abord en coulisses, pour te donner une bonne réponse au lieu de cinq, et Haki balaie leurs vieux fichiers. 🤫🧹 Elle n'entre sur ton serveur que si tu lui donnes la clé. 🔑 Content de la réponse ? Laisse des étoiles. ⭐
+Un souci ou une idée ? Regarde les [réponses rapides](https://havi-bot-production.up.railway.app/faq), ou [ouvre un ticket](https://havi-bot-production.up.railway.app/tickets). Une vraie personne répond, en sachant déjà de quel serveur tu parles, et tu lui réponds sans quitter Discord. 💬 Sur le site, appuie sur Entrée et c'est parti. ⌨️ Sur ton téléphone, c'est comme écrire à un ami. 📱 L'équipe chuchote d'abord en coulisses, pour te donner une bonne réponse au lieu de cinq, et Haki balaie leurs vieux fichiers. 🤫🧹 Elle n'entre sur ton serveur que si tu lui donnes la clé. 🔑 Content de la réponse ? Laisse des étoiles. ⭐
 
 ---
 

@@ -1,4 +1,5 @@
 import { teamChat } from '/chat.js';
+import { phoneTickets } from '/phone-tickets.js';
 import { FAQ } from '/faq-text.js';
 import { portalPages } from '/portal.js';
 
@@ -63,24 +64,15 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     e.preventDefault(); if (!e.repeat && text.value.trim()) text.form.querySelector('[type=submit]').click(); // a button that is busy ignores this
   }); return touch() ? null : h('small', { className: 'soft' }, t('s_enter')); };
 
-  // On a phone the window follows what the keyboard leaves free, and the newest message stays in view.
-  function fitWindow(talk) {
-    const box = document.getElementById('dialog'); const view = window.visualViewport; const newest = () => { talk.scrollTop = talk.scrollHeight; };
-    const fit = () => {
-      if (!talk.isConnected || !box.open) { view.removeEventListener('resize', fit); view.removeEventListener('scroll', fit); return; }
-      box.style.setProperty('--seen', `${view.height}px`); box.style.setProperty('--from', `${view.offsetTop}px`); talk.classList.toggle('brief', view.height < 540); newest();
-    };
-    if (view) { view.addEventListener('resize', fit); view.addEventListener('scroll', fit); fit(); }
-    if (touch()) document.activeElement?.blur(); // the keyboard waits until someone wants to write
-    newest();
-  }
+  const phone = phoneTickets({ h, t, icon, over, statusName, find: (id) => data?.tickets.find((y) => y.id === id), refresh, redraw: () => redraw(), send, see: (id) => post('/api/support/see', { id }).catch(() => {}), enterSends, ago, rate: (x) => tools.rateDialog(x), newTicket: () => newTicket() });
 
   // The team reads a ticket next to the list. Someone's own ticket opens in a window.
   function openTicket(x) {
     if (data.dev && !x.mine) { if (chosen !== x.id) talking = false; chosen = x.id; reading = true; low = true; seen(x); go('tickets'); return; }
+    if (phone.small()) { phone.own(x); return; }
     seen(x);
     const text = h('textarea', { id: 'f-text', rows: 4, maxLength: 2000, required: true }); const close = () => document.getElementById('dialog').close();
-    const talk = messages(x); talk.classList.add('own1');
+    const talk = messages(x);
     const top = [h('p', { className: 'soft' }, `${t('st_now')} `, chip(x)), stepsOf(x), talk, rated(x)];
     const acts = h('div', { className: 'acts' }, ...[x.canRate && button(t(x.rating ? 'rt_change' : 'rt_do'), () => { close(); tools.rateDialog(x); }, x.rating ? '' : 'main'), !over(x) && button(t('s_close'), setStatus(x, 'closed', close))].filter(Boolean));
     if (over(x)) openForm(titleOf(x), [...top, h('p', { className: 'soft' }, t('st_isClosed')), acts].filter(Boolean), t('s_new'), async () => {}, false, () => { setTimeout(newTicket); return ''; });
@@ -89,16 +81,17 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
       openForm(titleOf(x), [...top, field(t('s_answer'), text), enterSends(text), acts].filter(Boolean),
         t('s_send'), async () => { told = (await send('reply', { id: x.id, text: text.value, status: 'waiting' })).told; }, false, () => t(told ? 's_answered' : 's_answeredQuiet'));
     }
-    fitWindow(talk);
+    talk.scrollTop = talk.scrollHeight;
   }
   // One ticket on the tickets page: who asks, what was said, and the answer. What someone types stays when the page is drawn again.
-  let chosen = null; let reading = false; let talking = false; let low = true; let height = 0; const answers = {}; const after = {};
+  let finding = false; let chosen = null; let reading = false; let talking = false; let low = true; let height = 0; const answers = {}; const after = {};
   function reader(x) {
     const boss = state().team?.boss; const box = (title, list) => (list?.length ? h('details', { className: 'inside', open: true }, h('summary', {}, title), list) : null);
     const lines = (list) => list?.map((n) => h('p', {}, n));
     const files = x.notes.flatMap((n) => n.files ?? []);
     const acts = [x.status === 'open' && button(t('st_take'), setStatus(x, 'progress')), !over(x) && button(t('tk_assign'), () => assignDialog(x)), !boss && !over(x) && x.status !== 'escalated' && button(t('st_escalate'), () => escalateDialog(x)), !over(x) && button(t('st_finish'), () => finishDialog(x)),
       over(x) && button(t('st_reopen'), setStatus(x, 'open')), x.guildId && data.servers && button(t('s_server'), () => go('servers'))].filter(Boolean);
+    if (phone.small()) return phoneReader(x, acts, () => [box(t('note_team'), lines(x.notes.map((n) => `${n.by} (${t(`note_${n.kind}`)}): ${n.text}`))), files.length ? h('div', { className: 'acts' }, files.map((f) => h('a', { className: 'btn', href: `/api/support/file/${f.id}`, target: '_blank', rel: 'noreferrer' }, f.name))) : null, box(t('pn_title'), lines(data.servers?.find((s) => s.id === x.guildId)?.notes?.map((n) => `${n.by}: ${n.text}`))), box(t('note_similar'), lines(x.similar?.map((n) => `${n.id}. ${n.note}`)))]);
     const page = h('div', { className: 'stream', tabIndex: 0, role: 'region', 'aria-label': titleOf(x), onscroll: () => { low = page.scrollHeight - page.scrollTop - page.clientHeight < 60; height = page.scrollTop; } },
       h('h1', {}, t(`s_${x.kind}`)),
       h('p', { className: 'about1' }, `${t('k_from')} `, h('b', {}, x.handle), placeOf(x) ? ` · ${placeOf(x)}` : '', ' ', chip(x), h('span', { className: 'tag' }, chat.name(x.assignee)), betaTag(x), viaTag(x), tools.timer(x)),
@@ -122,6 +115,23 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     } }, h('div', { className: 'glass compose1' }, x.status === 'resolved' ? h('p', { className: 'soft' }, t('s_reopens')) : null, text, enterSends(text),
       h('div', { className: 'under' }, state().team?.ai && !over(x) && button(t('ai_suggest'), draft), tools.replyPicker(x, text), x.status !== 'escalated' || boss ? h('label', { className: 'then' }, `${t('k_after')} `, next) : null, ok)));
     return h('section', { className: 'conversation' }, bar, sides, page, form);
+  }
+  // The same ticket on a phone: one line on top, the conversation, and a slim box. The rest is behind the three dots.
+  function phoneReader(x, acts, more) {
+    const own = data.ticketRooms?.find((r) => r.ticket === x.id); const back = () => { if (talking) { talking = false; low = true; } else reading = false; redraw(); };
+    const open = () => phone.sheet(`${t('s_ticket')} ${x.id}`, [h('p', { className: 'about1' }, h('b', {}, x.handle), placeOf(x) ? ` · ${placeOf(x)}` : '', ` · ${t(`s_${x.kind}`)}`), h('div', { className: 'marks' }, chip(x), h('span', { className: 'tag' }, chat.name(x.assignee)), betaTag(x), viaTag(x), tools.timer(x)), rated(x), h('div', { className: 'does1' }, acts), ...more(), h('details', { className: 'inside' }, h('summary', {}, t('st_history')), stepsOf(x))].filter(Boolean));
+    const top = phone.head(back, phone.face(x.handle, x.handle), x.handle, talking ? t('ct_sideTeam') : [phone.mood(x), placeOf(x) ? ` · ${placeOf(x)}` : ''], open);
+    if (talking) return h('section', { className: 'conversation team' }, top, h('p', { className: 'only' }, icon('lock'), t('ct_hidden').replace('{n}', x.handle)), chat.within(x.id));
+    const list = phone.stream(titleOf(x), (end, at) => { low = end; height = at; }); list.append(...phone.talk(x, true), rated(x) ?? '');
+    requestAnimationFrame(() => { list.scrollTop = low ? list.scrollHeight : height; });
+    const toTeam = phone.chip([t('ct_sideTeam'), own?.fresh ? h('span', { className: 'badge' }, String(own.fresh)) : null], () => { talking = true; redraw(); }, 'lock');
+    if (x.status === 'closed') return h('section', { className: 'conversation' }, top, list, h('div', { className: 'foot1 over1' }, h('p', { className: 'soft' }, t('st_shut')), h('div', { className: 'chips1' }, button(t('st_reopen'), setStatus(x, 'open'), 'main'), toTeam)));
+    const next = select('k-after', [['waiting', t('st_waitingTeam')], ['progress', t('st_progress')]], after[x.id] ?? 'waiting'); next.onchange = () => { after[x.id] = next.value; };
+    const { form, text } = phone.writer({ id: 'k-text', value: answers[x.id] ?? '', placeholder: t('k_answer').replace('{n}', x.handle), typed: (words) => { answers[x.id] = words; },
+      submit: async (words) => { low = true; delete answers[x.id]; try { const { told } = await send('reply', { id: x.id, text: words, status: next.value }); if (!told) toast(t('s_answeredQuiet')); } catch (err) { answers[x.id] = words; throw err; } } });
+    const draft = async (e) => { const el = e.currentTarget; el.disabled = true; try { answers[x.id] = (await post('/api/support/suggest', { id: x.id })).text; if (chosen === x.id) redraw(); } catch (err) { toast(err.message); } finally { el.disabled = false; } };
+    form.prepend(h('div', { className: 'chips1' }, over(x) ? phone.chip(t('st_reopen'), setStatus(x, 'open')) : phone.chip(t('ph_resolve'), () => finishDialog(x), 'check'), toTeam, tools.replyPicker(x, text), state().team?.ai && !over(x) && phone.chip(t('ai_suggest'), draft), x.status !== 'escalated' || state().team?.boss ? h('label', { className: 'then' }, `${t('k_after')} `, next) : null));
+    return h('section', { className: 'conversation' }, top, list, form);
   }
   function escalateDialog(one) {
     const list = one ? [one] : active().filter((x) => x.status !== 'escalated');
@@ -282,7 +292,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     support(g) {
       const mine = data?.tickets.filter((x) => x.mine);
       return [heading(t('support'), button(t('s_new'), newTicket, 'main')), h('p', { className: 'soft' }, t('s_help')), h('br'), g && !g.guest ? accessCard(g.support) : null,
-        h('section', { className: 'card' }, h('h2', {}, t('s_mine')), !data ? h('p', {}, t('loading')) : mine.length ? [pick(mine, mineTab, (x) => { mineTab = x; }, true), ...only(mine, mineTab).map(row), only(mine, mineTab).length ? null : h('p', { className: 'soft' }, t('st_noneHere'))].filter(Boolean) : h('p', { className: 'soft' }, t('s_none'))),
+        h('section', { className: 'card' }, h('h2', {}, t('s_mine')), !data ? h('p', {}, t('loading')) : mine.length ? [pick(mine, mineTab, (x) => { mineTab = x; }, true), ...only(mine, mineTab).map((x) => (phone.small() ? phone.row(x, () => openTicket(x)) : row(x))), only(mine, mineTab).length ? null : h('p', { className: 'soft' }, t('st_noneHere'))].filter(Boolean) : h('p', { className: 'soft' }, t('s_none'))),
         h('section', { className: 'card answers' }, h('h2', {}, t('faq')), FAQ[document.documentElement.lang === 'fr' ? 'fr' : 'en'].map(([q, a]) => h('details', {}, h('summary', {}, q), h('p', {}, a))))];
     },
     // The portal: an overview, the tickets, the servers and the errors.
@@ -323,7 +333,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     },
     tickets() {
       if (!data?.dev) return [heading(t('s_tickets')), h('p', {}, t('loading'))];
-      const box = h('div', { className: 'queue' }); const lines = (x) => h('button', { type: 'button', className: 'ticket', 'aria-current': String(x.id === chosen), onclick: () => openTicket(x) },
+      const box = h('div', { className: 'queue' }); const lines = (x) => phone.small() ? phone.row(x, () => openTicket(x), [betaTag(x), x.mine ? h('span', { className: 'tag' }, t('s_yours')) : null]) : h('button', { type: 'button', className: 'ticket', 'aria-current': String(x.id === chosen), onclick: () => openTicket(x) },
         h('b', {}, `${x.id}. ${x.handle}`, x.fresh && h('span', { className: 'badge' }, t('s_fresh'))), placeOf(x) ? h('small', {}, placeOf(x)) : null, h('span', { className: 'soft' }, x.messages.findLast((m) => !m.auto).text), h('small', {}, betaTag(x), chip(x), tools.timer(x) ?? '', x.assignee ? h('span', { className: 'tag' }, chat.name(x.assignee)) : null, x.rating && tools.starsOf(x.rating.stars)));
       // Searches tickets, and the closing notes of tickets that are gone.
       const show = () => {
@@ -336,8 +346,12 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
       const search = h('input', { id: 't-find', type: 'search', value: query, placeholder: t('st_find'), 'aria-label': t('st_find'), autocomplete: 'off', oninput: (e) => { query = e.target.value; show(); } });
       const kind = select('t-tab', filters(data.tickets, tab), tab); kind.setAttribute('aria-label', t('st_filter')); kind.onchange = () => { tab = kind.value; query = ''; kind.blur(); redraw(); };
       show();
+      const top = phone.small()
+        ? [h('div', { className: 'pairOf' }, h('h1', {}, t('s_tickets')), h('button', { type: 'button', className: 'round', 'aria-label': t('st_find'), 'aria-expanded': String(finding), onclick: () => { finding = !finding; query = ''; redraw(); if (finding) document.getElementById('t-find')?.focus(); } }, icon(finding ? 'close' : 'search'))),
+          finding ? search : null, pick(data.tickets, tab, (s) => { tab = s; query = ''; })]
+        : [h('div', { className: 'pairOf' }, h('h1', {}, t('s_tickets')), kind), search];
       const x = data.tickets.find((y) => y.id === chosen && !y.mine); if (!x || !talking) chat.within(null);
-      return [h('div', { className: x && reading ? 'teams tickets open' : 'teams tickets' }, h('div', { className: 'mates' }, h('div', { className: 'listHead' }, h('div', { className: 'pairOf' }, h('h1', {}, t('s_tickets')), kind), search), box),
+      return [h('div', { className: x && reading ? 'teams tickets open' : 'teams tickets' }, h('div', { className: 'mates' }, h('div', { className: 'listHead' }, top), box),
         x ? reader(x) : h('section', { className: 'conversation' }, h('p', { className: 'soft none' }, t('k_pickOne'))))];
     },
     servers() {
