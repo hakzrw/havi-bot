@@ -303,5 +303,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
     if (e.key === 'Escape' && plus && !isDialogOpen()) { plus = false; redraw(); document.querySelector('.plus')?.focus(); } });
   // Who is at work now, for the overview
   const atWork = () => h('section', { className: 'card' }, h('div', { className: 'cat flat' }, h('h2', {}, t('sh_title')), myShift()), h('div', { className: 'crew' }, data().people.map((x) => h('div', {}, face(x), h('span', { className: 'who' }, h('b', {}, x.me ? `${x.name} (${t('ct_me')})` : x.name), h('small', {}, `${t(`sh_${x.status}`)} · ${t('sh_load').replace('{n}', x.tickets)}`))))));
-  return { page, within, inside: () => Boolean(inside), hear, connect: () => calls.connect(), again: () => calls.redraw(), atWork, upload, where: () => `room=${encodeURIComponent(now())}${place ? `&at=${place}` : ''}`, go: (next) => choose(next), who, name: (id) => who(id)?.name ?? t('tk_nobody') };
+  const keep = () => ({ room, open, drafts, waiting, replying, editing }); const inWork = () => Boolean(calls.room() || voice.on() || busy);
+  const restore = (x) => { room = x.room; open = x.open; Object.assign(drafts, x.drafts); Object.assign(waiting, x.waiting); Object.assign(replying, x.replying); Object.assign(editing, x.editing); };
+  return { keep, restore, busy: inWork, page, within, inside: () => Boolean(inside), hear, connect: () => calls.connect(), again: () => calls.redraw(), atWork, upload, where: () => `room=${encodeURIComponent(now())}${place ? `&at=${place}` : ''}`, go: (next) => choose(next), who, name: (id) => who(id)?.name ?? t('tk_nobody') };
 }

@@ -71,6 +71,8 @@ const EMOJIS = ['💬', '📢', '🎂', '🎉', '🙏', '📖', '🎮', '🎬', 
 Object.assign(EN, EN2); Object.assign(FR, FR2);
 let lang = localStorage.lang ?? (navigator.language.startsWith('fr') ? 'fr' : 'en');
 let view = 'home';
+// Where this tab was before a refresh. Any other way to this page starts fresh.
+const back = (() => { try { const x = sessionStorage.place; delete sessionStorage.place; return performance.getEntriesByType('navigation')[0]?.type === 'reload' ? JSON.parse(x) : null; } catch { return null; } })();
 let state = null; let shown = ''; let problem = null; let guildId = localStorage.guild;
 // French puts a space before these signs, and a line must not break there.
 const say = (k) => (lang === 'fr' ? (FR[k] ?? k).replace(/ (?=[?!:;»])|(?<=«) /g, '\u00a0') : EN[k] ?? k);
@@ -1028,7 +1030,7 @@ async function load() {
       const first = !state;
       state = await res.json(); problem = null;
       // The team starts in the portal. Their own servers come after.
-      if (first && state.team && view === 'home') view = 'dev';
+      if (first && state.team && view === 'home' && !back) view = 'dev';
       if (!state.team && PORTAL.has(view)) view = 'home';
     }
   } catch { problem = 'offline'; }
@@ -1085,21 +1087,30 @@ $('search').onkeydown = (e) => {
   else if (e.key === 'Enter') { e.preventDefault(); pick(picked); } else if (e.key === 'Escape') $('search').blur();
 };
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !$('dialog').open) { e.preventDefault(); $('search').focus(); } });
-// Asks for everything again and draws the page anew.
+// The refresh button loads the page anew, like the browser does, so a new version of Haki comes along.
+// Both bring people back to where they were, with what they were writing. Other fields can't be kept, so the button asks first.
+const KEPT = new Set(['a-text', 'a-channel', 'a-ping', 'k-text', 'k-after', 'team-text', 'c-filter', 'm-find', 'ct-find', 't-find', 't-tab', 'my-shift', 'f-saved']);
+$('main').addEventListener('input', (e) => { e.target.touched = true; });
+const losing = () => help.busy() || [...$('main').querySelectorAll('input,textarea,select')].some((x) => x.touched && !KEPT.has(x.id));
+let sure = 0; let pressed = false;
 $('again').onclick = async () => {
-  const el = $('again'); el.disabled = true; el.classList.add('turning'); shown = '';
-  if (document.activeElement === el) el.blur();
-  await Promise.all([load(), new Promise((r) => { setTimeout(r, 500); })]); if (view === 'moderation' || view === 'automod') render(); if (view === 'members') await people.read();
-  el.disabled = false; el.classList.remove('turning'); toast(t(problem ?? 'refreshed'));
+  if (losing() && Date.now() - sure > 8000) { sure = Date.now(); toast(t('refreshSure')); return; }
+  const el = $('again'); el.disabled = true; el.classList.add('turning');
+  // Without an answer the browser would only show its own error page.
+  if (await fetch('/', { cache: 'no-store' }).then((r) => r.ok, () => false)) { pressed = true; location.reload(); return; }
+  el.disabled = false; el.classList.remove('turning'); toast(t('offline'));
 };
+addEventListener('pagehide', () => { try { sessionStorage.place = JSON.stringify({ view, guildId, sift, pingChoice, videoText, pressed, y: scrollY, help: help.keep() }); } catch { /* no storage, so the page starts at the top */ } });
 $('theme').onclick = () => { localStorage.theme = localStorage.theme === 'light' ? 'dark' : 'light'; render(); };
 // Links in Haki's messages open the support page.
 const asked = new URLSearchParams(location.search); const page = asked.get('page');
 if (/^\d{5,25}$/.test(asked.get('server') ?? '')) guildId = localStorage.guild = asked.get('server');
 if (['support', 'dev', 'social'].includes(page)) { view = page; history.replaceState(null, '', '/'); }
+if (back) { ({ sift, pingChoice, videoText } = back); if (views[back.view]) view = back.view; guildId = back.guildId ?? guildId; help.restore(back.help); }
 render();
 await load();
-if (['yes', 'no'].includes(asked.get('tiktok'))) toast(t(`tk_${asked.get('tiktok')}`));
+if (back) { if (SAFETY.has(view)) { await loadSafety(); render(); } requestAnimationFrame(() => window.scrollTo(0, back.y)); if (back.pressed && !problem) toast(t('refreshed')); }
+if (!back && ['yes', 'no'].includes(asked.get('tiktok'))) toast(t(`tk_${asked.get('tiktok')}`));
 if (view === 'support' && state?.operator && state.help) go('tickets');
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 // Haki writes to this person in the language of the page.
