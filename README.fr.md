@@ -19,6 +19,8 @@ Gérer un serveur devrait ressembler à une fête, pas à une déclaration d'imp
 
 Il organise la fête : anniversaires, concours, niveaux, pièces et rôles au choix. Chacun a sa photo sur une carte. 🖼️
 
+Perdu ? `/help` ne montre que ce qui marche sur ton serveur. Un bug, ou une idée sous la douche ? `/feedback` nous l'apporte tout de suite. 🚿
+
 Pas sûr que tout marche ? Un bouton teste toute la maison, et les voisins n'entendent rien. 🧪
 
 Il tient aussi la porte d'entrée : pas de robots, chaussures enlevées, règles acceptées. 🚪

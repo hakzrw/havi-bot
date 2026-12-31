@@ -537,6 +537,10 @@ const views = {
       return h('div', { className: x.hot ? 'row item hot' : 'row item' }, icon(x.icon), h('div', { className: 'what' }, h('b', {}, x.title), h('p', { className: 'soft' }, x.text)),
         h('div', { className: 'acts' }, x.act, x.hide && h('button', { type: 'button', className: 'bare', 'aria-label': x.hide.label, title: x.hide.title, onclick: x.hide.act }, icon('close'))));
     };
+    // What a server that tests Haki can try. Haki ticks some by itself.
+    const tries = (list) => { const done = list.filter((x) => x.done).length; const start = { test: () => ready.test(), welcome: () => go('welcome'), levels: () => go('levels'), ticket: () => go('desk'), temp: () => go('temp') };
+      return h('section', { id: 'beta' }, title('bt_title', `${done}/${list.length}`), h('p', { className: 'soft' }, t(done === list.length ? 'bt_all' : 'bt_help')), list.map((x) => h('div', { className: 'row' }, h('span', { className: x.done ? 'step done' : 'step', 'aria-hidden': 'true' }, x.done ? '✓' : ''), h('div', { className: 'what' }, h('b', {}, t(`bt_${x.id}`)), x.done && h('span', { className: 'tag good' }, t('bt_done')), x.done ? null : h('p', { className: 'soft' }, t(`bt_${x.id}Text`))),
+        h('div', { className: 'acts' }, !x.done && start[x.id] && button(t('open'), start[x.id]), x.byHand && button(t(x.done ? 'bt_undo' : 'bt_tick'), (e) => run(e.currentTarget, 'betatry', { task: x.id, done: !x.done })))))); };
     const games = g.giveaways.filter((x) => !x.done); const [next] = g.scheduled;
     const running = [
       ...timers.slice(0, 4).map((c) => ({ icon: 'temp', title: c.fullName, text: about(c), act: button(t('edit'), () => editDialog(c)) })),
@@ -559,6 +563,7 @@ const views = {
       h('div', { className: 'view' }, harbour.el, h('span', { className: 'glass chip' }, h('i', { className: 'dot' }), t('h_watch').replace('{n}', count(g.channels.length, 'nChannels')))),
       h('div', { className: 'lists' },
         h('section', {}, title('h_needs', needs.length), needs.map(item), ready.progress(g)),
+        g.beta && tries(g.beta),
         h('section', {}, title('h_running', timers.length + games.length + g.scheduled.length, may('create') && h('button', { type: 'button', className: 'bare add', 'aria-label': t('newTemp'), title: t('newTemp'), onclick: () => createDialog(true) }, icon('plus'))), running.length ? running.map((x) => item(x)) : h('p', { className: 'soft none' }, t('h_runningNone'))),
         h('section', {}, title('h_done', done.length), done.length ? done.map((x) => h('div', { className: 'row did' }, icon(x.icon), h('span', { className: 'what' }, x.text), h('time', {}, clock(x.at)))) : h('p', { className: 'soft none' }, t('h_doneNone'))),
         may('create') && h('section', {}, title('quick'), h('div', { className: 'quick' }, quickActions().map(([i, label, act]) => h('button', { type: 'button', onclick: act }, icon(i), label))))),

@@ -66,14 +66,14 @@ export function portalPages({ h, charts, t, button, field, select, heading, when
   }
   const ready = () => (data().trained ?? []).length;
 
-  const NAMES = { door: 'verify', welcome: 'welcome', desk: 'desk', mail: 'pt_mail', forms: 'forms', menus: 'menus', ideas: 'ideas', polls: 'polls', stars: 'stars', rooms: 'rooms', birthdays: 'birthdays', giveaways: 'giveaways', levels: 'levels', coins: 'coins', invites: 'invites', schedule: 'schedule', social: 'social', guard: 'pt_guard', shield: 'pt_shield', logs: 'logs' };
+  const NAMES = { door: 'verify', welcome: 'welcome', desk: 'desk', mail: 'pt_mail', forms: 'forms', menus: 'menus', ideas: 'ideas', polls: 'polls', stars: 'stars', rooms: 'rooms', birthdays: 'birthdays', giveaways: 'giveaways', levels: 'levels', coins: 'coins', invites: 'invites', schedule: 'schedule', social: 'social', guard: 'pt_guard', shield: 'pt_shield', logs: 'logs', feedback: 'pt_feedback' };
   const feature = (id) => t(NAMES[id] ?? id);
   function offDialog(id) {
     const why = h('input', { id: 'f-why', maxLength: 200 });
     openForm(`${t('sw_off')}: ${feature(id)}`, [h('p', {}, t('sw_warn')), ['door', 'guard', 'shield'].includes(id) ? h('p', { className: 'notice bad' }, t(id === 'door' ? 'sw_door' : 'sw_guard')) : null, field(t('sw_why'), why)].filter(Boolean), t('sw_off'), () => send('switch', { feature: id, on: false, why: why.value }), true);
   }
   let who = ''; let what = ''; let query = '';
-  const KINDS = { tickets: ['reply', 'escalate', 'status', 'fixed', 'reopened', 'assign', 'suggest'], servers: ['ask', 'approve', 'opened', 'did', 'noted', 'unnoted'], team: ['joined', 'changed', 'removed', 'reset', 'named', 'signin', 'trained', 'channel_new', 'channel_gone'], haki: ['switch_off', 'switch_on', 'alerts', 'askwhy', 'auto', 'cleared', 'saved_reply', 'deleted_reply'] };
+  const KINDS = { tickets: ['reply', 'escalate', 'status', 'fixed', 'reopened', 'assign', 'suggest'], servers: ['ask', 'approve', 'opened', 'did', 'noted', 'unnoted', 'beta_on', 'beta_off'], team: ['joined', 'changed', 'removed', 'reset', 'named', 'signin', 'trained', 'channel_new', 'channel_gone'], haki: ['switch_off', 'switch_on', 'alerts', 'askwhy', 'auto', 'cleared', 'saved_reply', 'deleted_reply'] };
   const step = (l) => {
     const detail = ['switch_off', 'switch_on'].includes(l.what) ? feature(l.detail) : ['auto', 'askwhy'].includes(l.what) ? t(l.detail === 'on' ? 'on' : 'off') : (l.detail ?? '').replace(/: ([a-z]+)(?=,|$)/, (all, a) => (t(`did_${a}`) === `did_${a}` ? all : `: ${t(`did_${a}`)}`));
     return `${t(`devs_did_${l.what}`)}${detail ? ` ${detail}` : ''}`;

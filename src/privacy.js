@@ -1,5 +1,6 @@
 // /mydata: what Haki keeps about someone on a server, as a file, and a button to delete it.
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } from 'discord.js';
+import { VIA } from './beta.js';
 import { sorry } from './desk.js';
 import { inInteraction } from './lang.js';
 import { levelOf } from './levels.js';
@@ -17,6 +18,7 @@ export function dataOf(guild, userId, ctx) {
     giveaways: life.giveaways.filter((g) => has(g.entries, userId) || has(g.won, userId)).map((g) => ({ prize: g.prize, won: has(g.won, userId) })),
     suggestions: Object.values(life.ideas ?? {}).filter((x) => x.by === userId).map((x) => ({ text: x.text, at: when(x.at), state: x.state })),
     votes: Object.values(life.ideas ?? {}).filter((x) => has(x.up, userId) || has(x.down, userId)).map((x) => ({ suggestion: x.text, vote: has(x.up, userId) ? 'for' : 'against' })),
+    feedback: (ctx.support?.data.tickets ?? []).filter((x) => x.via === VIA && x.userId === userId && x.guildId === guild.id).map((x) => ({ ticket: x.id, text: x.messages[0].text, at: when(x.at) })),
     applications: Object.entries(life.applied ?? {}).filter(([k]) => k.endsWith(`:${userId}`)).map(([, x]) => ({ state: x.state, at: when(x.at) })),
     // Written by the Haki team about the server, so its owner may know that they exist.
     ...(userId === guild.ownerId && ctx.portal?.data.notes[guild.id]?.length ? { notesOfTheHakiTeamAboutThisServer: ctx.portal.data.notes[guild.id].length } : {}),

@@ -19,6 +19,8 @@ Running a server should feel like hosting a party, not filling in a tax form. Ha
 
 It throws the parties: birthdays, giveaways, levels, coins and pick-your-own roles. Everyone gets their picture on a card. 🖼️
 
+Lost? `/help` shows only what works on your server. Found a bug, or had an idea in the shower? `/feedback` takes it straight to us. 🚿
+
 Not sure everything works? One button tests the whole place, and the neighbors hear nothing. 🧪
 
 It also minds the front door: no robots, shoes off, rules signed. 🚪
