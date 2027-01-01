@@ -11,7 +11,7 @@ Running a server should feel like hosting a party, not filling in a tax form. Ha
 
 - 🏗️ **Builds** your server in minutes, from an empty room to a cozy place.
 - 💬 **Listens.** Say "I want a channel for my birthday" and it's there.
-- ⏳ **Cleans up** after the party, all by itself.
+- ⏳ **Cleans up** after the party, all by itself. Or sweeps a whole channel when you say so. 🧹
 - 🛡️ **Guards the door** while you sleep.
 - 💾 **Remembers** how your server looked and every setting, in case someone presses the wrong button. Even the one that removes Haki.
 - 🔔 **Taps you on the shoulder** when something happens, and announces your new TikToks.

@@ -18,6 +18,7 @@ import { readForms } from './forms.js';
 import { describeClub } from './club.js';
 import { otherBots } from './mover.js';
 import { rankCard, welcomeCard } from './cards.js';
+import { describeEmpty } from './empty.js';
 import { readRooms } from './rooms.js';
 import { readShield } from './shield.js';
 import { readLogs } from './logs.js';
@@ -150,7 +151,7 @@ function describeGuild(guild, by, ctx, invite, ownerIs) {
     desk: readDesk(settings, guild), menus: readMenus(settings, guild), ...describeLife(guild, ctx), ...describeLevels(guild, ctx), alerts: readAlerts(settings, guild), twitch: twitchReady(), tiktokAuto: tiktokReady(), tiktokLink: readLink(ctx, guild), news: readNews(settings, guild),
     tiktok: readTiktok(settings, guild), door: readDoor(settings, guild), welcome: readWelcome(settings, guild), lang: settings.data[guild.id]?.lang ?? 'auto', speaks: langOfGuild(guild),
     transcripts: readTranscripts(settings, guild), mail: readMail(settings, guild), forms: readForms(settings, guild),
-    ...describeClub(guild, ctx), bots: otherBots(guild), rooms: readRooms(settings, guild),
+    ...describeClub(guild, ctx), bots: otherBots(guild), rooms: readRooms(settings, guild), emptying: describeEmpty(guild, ctx),
     logs: readLogs(settings, guild), shield: readShield(settings, guild),
     logChannelId: settings.data[guild.id]?.logChannelId ?? null, tested: settings.data[guild.id]?.tested ?? null, beta: by.support ? null : readBeta(ctx, guild.id),
     owner: by.name, isOwner: by.id === guild.ownerId, ownerName: ownerIs, groups: readGroups(guild, settings, ownerIs),

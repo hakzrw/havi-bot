@@ -9,7 +9,7 @@ export const lower = (a, b) => (rank(a) < rank(b) ? a : b);
 export const checkReach = (level) => { if (!REACH.includes(level)) throw new UserError('Pick a level from the list.'); return level; };
 
 // Support can never do these. Only the server's own people can.
-export const NOT_SUPPORT = new Set(['restore', 'rebuild', 'backupdelete', 'allow', 'refuse', 'endsupport', 'tiktoklink', 'levelsreset', 'betatry']);
+export const NOT_SUPPORT = new Set(['restore', 'rebuild', 'backupdelete', 'allow', 'refuse', 'endsupport', 'tiktoklink', 'levelsreset', 'empty', 'emptyplan', 'betatry']);
 // Everything that is not in this list needs the highest level.
 const SENIOR = new Set(['create', 'edit', 'lock', 'unlock', 'timer', 'keep', 'category', 'catedit', 'access', 'perms', 'names', 'style', 'rolesave', 'groups', 'language', 'template', 'backup',
   'door', 'rules', 'welcome', 'desk', 'transcripts', 'mail', 'pollend', 'pollforget', 'ideas', 'stars', 'rooms', 'formsave', 'formdelete', 'menusave', 'menudelete', 'birthdays', 'giveaway', 'giveawayend', 'giveawayredraw', 'giveawaydelete', 'levels', 'coins', 'news', 'logs', 'alertsave', 'alertdelete', 'tiktoksave', 'invites', 'invitemake']);

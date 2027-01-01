@@ -1,6 +1,6 @@
 // The Privacy Policy and the Terms of Service. They describe what Haki really does: change them together with the code.
 // {who}, {mail} and {country} come from the person who runs Haki.
-export const DATE = '2026-12-30';
+export const DATE = '2027-01-01';
 export const LEGAL = {
   en: {
     privacy: { title: 'Privacy Policy', intro: 'Haki keeps as little as it can, never sells it, and shows no ads. This page says what it keeps, why, and how to delete it.', parts: [
@@ -15,7 +15,7 @@ export const LEGAL = {
         'Discord sends Haki the messages of a server so it can stop scams and bad words. Haki looks at the links, pictures and words in them for a moment. It doesn\'t store your chats. After a bad word, it remembers for 24 hours that you got a warning.',
         'Pictures are checked on Haki\'s own server and are not sent to anyone. Statuses are only checked for invites to adult servers, if an admin turned that on.',
         'Haki never listens in voice channels. For voice points it only sees who is connected.']],
-      ['What ends up in Discord', ['Server logs, copies of tickets, answers to applications, private messages to a server\'s team and the starboard are posted in channels of that server. The server\'s admins decide who sees them and how long they stay.']],
+      ['What ends up in Discord', ['Server logs, copies of tickets, answers to applications, private messages to a server\'s team and the starboard are posted in channels of that server. The server\'s admins decide who sees them and how long they stay. An admin who empties a channel can have a copy of its text sent to them first.']],
       ['Your account on the website', [
         '• Your Discord ID and username. Haki uses them to find the servers with Haki that you may manage. It never gets your Discord password or email address.',
         '• A cookie that keeps you signed in, for 60 days after your last visit, with the kind of browser and device, so you can sign out others. Your language and color theme stay in your browser. There are no advertising or tracking cookies.',
@@ -58,7 +58,7 @@ export const LEGAL = {
         'Discord envoie à Haki les messages d\'un serveur pour qu\'il arrête les arnaques et les gros mots. Haki regarde un instant les liens, les images et les mots. Il n\'enregistre pas tes discussions. Après un gros mot, il retient pendant 24 heures que tu as reçu un avertissement.',
         'Les images sont vérifiées sur le propre serveur de Haki et ne sont envoyées à personne. Les statuts sont vérifiés seulement pour les invitations vers des serveurs pour adultes, si un admin l\'a activé.',
         'Haki n\'écoute jamais les salons vocaux. Pour les points en vocal, il voit seulement qui est connecté.']],
-      ['Ce qui se retrouve dans Discord', ['Le journal du serveur, les copies des tickets, les réponses aux candidatures, les messages privés à l\'équipe et le tableau des étoiles sont publiés dans des salons de ce serveur. Ses admins décident qui les voit et combien de temps ils restent.']],
+      ['Ce qui se retrouve dans Discord', ['Le journal du serveur, les copies des tickets, les réponses aux candidatures, les messages privés à l\'équipe et le tableau des étoiles sont publiés dans des salons de ce serveur. Ses admins décident qui les voit et combien de temps ils restent. Un admin qui vide un salon peut d\'abord s\'envoyer une copie de son texte.']],
       ['Ton compte sur le site', [
         '• Ton identifiant et ton nom Discord. Haki s\'en sert pour trouver les serveurs avec Haki que tu peux gérer. Il ne reçoit jamais ton mot de passe Discord ni ton adresse e-mail.',
         '• Un cookie qui te garde connecté, pendant 60 jours après ta dernière visite, avec le type de navigateur et d\'appareil, pour que tu puisses déconnecter les autres. Ta langue et ton thème de couleurs restent dans ton navigateur. Il n\'y a aucun cookie publicitaire ni de suivi.',

@@ -638,4 +638,7 @@ export const FR = {
   'Your last message just left. Try again in a moment.': 'Ton dernier message vient de partir. Réessaie dans un instant.',
   'You already have a lot of open tickets. Wait for an answer first.': 'Tu as déjà beaucoup de tickets ouverts. Attends d\'abord une réponse.',
   'That is a lot of messages. Try again in an hour.': 'Ça fait beaucoup de messages. Réessaie dans une heure.',
+  'Haki is already emptying this channel.': 'Haki est déjà en train de vider ce salon.',
+  'Haki couldn\'t send you the copy, so nothing was deleted. Allow direct messages from this server in Discord, then try again.': 'Haki n\'a pas pu t\'envoyer la copie, donc rien n\'a été supprimé. Autorise les messages privés de ce serveur dans Discord, puis réessaie.',
+  '📄 The copy of **#{0}** in **{1}**: {2} messages.': '📄 La copie de **#{0}** sur **{1}** : {2} messages.',
 };

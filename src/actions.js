@@ -22,6 +22,7 @@ import { setMail } from './modmail.js';
 import { deleteForm, saveForm } from './forms.js';
 import { endPoll, forgetPoll, setIdeas, setStars, startPoll } from './club.js';
 import { casesFromChannel, levelsFromList, levelsFromRoles } from './mover.js';
+import { emptyChannel, emptyPlan, stopEmpty } from './empty.js';
 import { setRooms } from './rooms.js';
 import { setCensor } from './censor.js';
 import { setShield } from './shield.js';
@@ -173,6 +174,9 @@ export const actions = {
   moveroles: (guild, body, ctx) => levelsFromRoles(guild, body, ctx),
   movelist: (guild, body, ctx) => levelsFromList(guild, body, ctx),
   movecases: (guild, body, ctx) => casesFromChannel(guild, body, ctx),
+  emptyplan: (guild, body, ctx) => emptyPlan(guild, body, ctx),
+  empty: (guild, body, ctx) => emptyChannel(guild, body, ctx),
+  emptystop: (guild, body, ctx) => stopEmpty(guild, body, ctx),
   poll: (guild, body, ctx) => startPoll(guild, body, ctx),
   pollend: (guild, body, ctx) => endPoll(guild, body, ctx),
   pollforget: (guild, body, ctx) => forgetPoll(guild, body, ctx),

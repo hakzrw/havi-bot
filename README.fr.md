@@ -11,7 +11,7 @@ Gérer un serveur devrait ressembler à une fête, pas à une déclaration d'imp
 
 - 🏗️ **Il construit** ton serveur en quelques minutes, d'une pièce vide à un endroit chaleureux.
 - 💬 **Il écoute.** Dis « je veux un salon pour mon anniversaire », et il est là.
-- ⏳ **Il range** après la fête, tout seul.
+- ⏳ **Il range** après la fête, tout seul. Ou il vide tout un salon quand tu le demandes. 🧹
 - 🛡️ **Il garde la porte** pendant que tu dors.
 - 💾 **Il se souvient** de ton serveur et de tous tes réglages, au cas où quelqu'un appuie sur le mauvais bouton. Même celui qui renvoie Haki.
 - 🔔 **Il te fait signe** quand il se passe quelque chose, et annonce tes nouveaux TikTok.

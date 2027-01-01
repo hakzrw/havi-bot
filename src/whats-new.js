@@ -6,14 +6,14 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, Message
 
 // Each item is a row of the card: an emoji and a short bold name, then one line under it.
 export const NEWS = {
-  version: '3.48.0',
+  version: '3.49.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.48.0',
-  title: 'Haki dims the lights 🌙',
-  intro: 'The website now wears the same theme as your device.',
-  items: ['🌗 **Day and night**\nYour phone goes dark at bedtime? So does Haki.', '🎨 **Still your choice**\nLike one theme better? One button, and it stays that way.'],
+  since: '3.49.0',
+  title: 'A fresh start for a channel 🧹',
+  intro: 'Haki found the big broom.',
+  items: ['🧹 **Empty a channel**\nEvery message goes, and the channel stays. Under All channels.', '📄 **A copy first?**\nHaki can send you the text before sweeping. After that, nothing brings it back.'],
   // The same in French.
-  fr: { title: 'Haki tamise la lumière 🌙', intro: 'Le site porte maintenant le même thème que ton appareil.', items: ['🌗 **Jour et nuit**\nTon téléphone passe en sombre le soir ? Haki aussi.', '🎨 **Toujours ton choix**\nTu préfères un thème ? Un bouton, et il reste comme ça.'], owner: [] },
+  fr: { title: 'Un salon tout propre 🧹', intro: 'Haki a trouvé le grand balai.', items: ['🧹 **Vider un salon**\nTous les messages partent, et le salon reste. Sous Tous les salons.', '📄 **Une copie avant ?**\nHaki peut t\'envoyer le texte avant de balayer. Après, rien ne le ramène.'], owner: [] },
   // Only for the person who runs Haki. Never shown by /new.
   owner: [],
 };

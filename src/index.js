@@ -34,6 +34,7 @@ import { handleMyData } from './privacy.js';
 import { Growth } from './growth.js';
 import { featureOf, isOff, stopIfOff, useSwitches } from './switches.js';
 import { tellAlert, Watch } from './watch.js';
+import { resumeEmpty } from './empty.js';
 import { onLink } from './links.js';
 import { handleShield, lookNow, onPicture, onStatus } from './shield.js';
 import { sortRemoved } from './removed.js';
@@ -161,6 +162,7 @@ client.once(Events.ClientReady, async () => {
   await tick();
   setInterval(tick, 30_000);
   setInterval(() => tickVoice(client, ctx).catch((e) => console.error('Could not count voice time:', e.message)), 60_000);
+  for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) resumeEmpty(guild, ctx);
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) tidyRooms(guild, ctx).catch((e) => console.error('Could not tidy the voice rooms:', e.message));
   const lookAround = () => { if (isOff('social')) return; checkAlerts(client, ctx).catch((e) => console.error('Could not check the social alerts:', e.message)); checkTiktok(client, ctx).catch((e) => console.error('Could not look at TikTok:', e.message)); };
   setTimeout(lookAround, 10_000); setInterval(lookAround, 4 * 60_000);

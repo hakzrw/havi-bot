@@ -24,7 +24,7 @@ const MAX_REVIEWS = 50; // decided requests that stay in the list
 const KEEP_CLOSED = 90 * DAY;
 const MAX_LESSONS = 500; // closing notes, kept after their ticket is gone
 const BOSS_TITLE = 'Founder, Owner & Dev';
-export const READS = new Set(['members', 'backupplan', 'memberlist', 'rolesortplan', 'adoptplan']);
+export const READS = new Set(['emptyplan', 'members', 'backupplan', 'memberlist', 'rolesortplan', 'adoptplan']);
 
 const words = {
   en: {

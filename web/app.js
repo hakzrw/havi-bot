@@ -177,7 +177,7 @@ async function post(url, body) {
     throw new Error(data.code === 'rejected' && lang === 'en' ? `${base} ${data.message}` : base);
   }
   if (SAFETY.has(view)) await loadSafety();
-  if (!/\/(members|memberlist|rolesortplan|adoptplan|backupplan|invitelist)$/.test(url)) await load();
+  if (!/\/(members|memberlist|rolesortplan|adoptplan|backupplan|emptyplan|invitelist)$/.test(url)) await load();
   return data;
 }
 
@@ -435,6 +435,18 @@ function deleteDialog(channel) {
   openForm(t('deleteTitle'), [h('p', { className: 'result' }, h('b', {}, channel.fullName)), h('p', {}, t('deleteText')), near.el], t('del'), () => call('delete', { channelId: channel.id, renames: near.value() }), true);
 }
 
+// Deletes all messages, and the channel stays.
+async function emptyDialog(channel) {
+  let plan; try { plan = await call('emptyplan', { channelId: channel.id }); } catch (e) { toast(e.message); return; }
+  if (!plan.count && !plan.more) { toast(t(plan.kept ? 'em_onlyKept' : 'em_empty')); return; }
+  const copy = h('input', { id: 'f-copy', type: 'checkbox', disabled: !state.reads }); let result;
+  openForm(t('em_title'), [h('p', { className: 'result' }, h('b', {}, channel.fullName), h('br'), t(plan.more ? 'em_many' : 'em_count').replace('{n}', plan.count)),
+    h('p', { className: 'notice bad' }, `⚠️ ${t('em_warn')}`), plan.kept ? h('p', { className: 'soft' }, t('em_kept')) : null, plan.old ? h('p', { className: 'soft' }, t('em_old')) : null,
+    h('label', { className: 'check' }, copy, t('em_copy')), h('p', { className: 'soft' }, t(state.reads ? 'em_copyHow' : 'em_noCopy'))].filter(Boolean), t('em_go'),
+  async () => { result = await call('empty', { channelId: channel.id, copy: copy.checked }); }, true, () => (result.going ? t('em_going') : t('em_done').replace('{n}', result.deleted)));
+}
+const emptyNotice = (g) => g.emptying.map((x) => h('div', { className: 'notice', role: 'status' }, h('p', {}, t('em_busy').replace('{c}', g.channels.find((c) => c.id === x.channelId)?.fullName ?? '').replace('{n}', x.deleted)), may('emptystop') && button(t('em_stop'), (e) => run(e.currentTarget, 'emptystop', { channelId: x.channelId }))));
+
 // Lists the new names of existing channels. Only ticked ones are renamed.
 function namesDialog(all) {
   const plan = planNames(layout(), guild().style, all ? (name, c) => suggestEmojis(name, c.kind)[0] : null);
@@ -469,6 +481,7 @@ function channelRow(c) {
       button(t('access'), () => accessDialog(c)),
       !isVoice(c.type) && button(t(c.locked ? 'unlock' : 'lock'), (e) => run(e.currentTarget, c.locked ? 'unlock' : 'lock', { channelId: c.id })),
       button(t(c.expiresAt ? 'changeTimer' : 'makeTemp'), () => timerDialog(c)),
+      may('empty') && !isVoice(c.type) && c.type !== 'forum' && button(t('em_do'), () => emptyDialog(c), 'danger'),
       may('delete') && button(t('del'), () => deleteDialog(c), 'danger')));
 }
 
@@ -873,7 +886,7 @@ Object.assign(views, {
     } });
     const list = allBackups ? g.backups : g.backups.slice(0, 12);
     return [heading(t('backups'), file, may('backupadd') && button(t('fromFile'), () => file.click()), button(t('backupNow'), (e) => run(e.currentTarget, 'backup', {}), 'main')),
-      h('p', { className: 'soft' }, t('backupsHelp')), h('br'), state.keepsData === false && h('div', { className: 'notice' }, t('backupsLost')),
+      h('p', { className: 'soft' }, t('backupsHelp')), h('br'), h('div', { className: 'notice' }, `⚠️ ${t('bk_noMessages')}`), state.keepsData === false && h('div', { className: 'notice' }, t('backupsLost')),
       h('section', { className: 'card' }, list.length ? list.map((b) => h('div', { className: 'row' },
         h('div', { className: 'what' }, h('b', {}, when(b.at)), h('span', { className: b.kind === 'auto' ? 'tag' : 'tag good' }, t(`k_${b.kind}`)), h('small', {}, `${count(b.channels, 'nChannels')}, ${count(b.roles, 'nRoles')}`), changeText(b) && h('small', {}, changeText(b))),
         h('div', { className: 'acts' }, g.isOwner && button(t('restore'), () => restoreDialog(b)), may('backupadd') && h('a', { className: 'btn', href: `/api/guilds/${g.id}/backups/${b.id}`, download: '' }, t('download')),
@@ -1012,7 +1025,7 @@ function render() {
   alerts.draw();
   $('main').replaceChildren(...[
     account.notice(),
-    !HELP.has(view) && help.notice(g), g && !portal && jobNotice(g.job),
+    !HELP.has(view) && help.notice(g), g && !portal && jobNotice(g.job), ...(g && !portal ? emptyNotice(g) : []),
     state.keepsData === false && state.operator && !portal && view !== 'backups' && h('div', { className: 'notice' }, t('noVolume')),
     g && !HELP.has(view) && pausedNotice(),
     g?.missing.length && !HELP.has(view) ? h('div', { className: 'notice' }, h('p', {}, t('accessText')), h('a', { className: 'btn', href: g.access, target: '_blank', rel: 'noreferrer' }, t('giveAccess'))) : null,
