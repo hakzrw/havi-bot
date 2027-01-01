@@ -6,17 +6,17 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, Message
 
 // Each item is a row of the card: an emoji and a short bold name, then one line under it.
 export const NEWS = {
-  version: '3.51.1',
+  version: '3.52.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.51.0',
-  title: 'Haki opens the paint box 🎨',
-  intro: 'The buttons next to your channels are now colorful little icons.',
-  items: ['🖍️ **A color for everything**\nPoint at an icon and it tells you its name.', '🧹 **Broom or bin?**\nThe broom sweeps the messages, the bin takes the whole channel. Haki still asks first.'],
+  since: '3.52.0',
+  title: 'Haki tidies the keys 🗝️',
+  intro: 'What a role can do now fits in a few neat drawers.',
+  items: ['🗂️ **Drawers, not a long list**\nMessages, voice, moderation: open the one you need, leave the rest shut.', '✨ **More keys on the ring**\nPolls, voice messages, the soundboard and lots more can be switched on too.'],
   // The same in French.
-  fr: { title: 'Haki sort les couleurs 🎨', intro: 'Les boutons à côté de tes salons sont maintenant de petites icônes colorées.', items: ['🖍️ **Une couleur pour tout**\nPointe une icône et elle te dit son nom.', '🧹 **Balai ou poubelle ?**\nLe balai balaie les messages, la poubelle emporte tout le salon. Haki demande toujours avant.'],
-    owner: ['🏷️ **Des noms entiers**\nLes noms des rôles ne sont plus coupés en deux quand tu ouvres un membre.'] },
+  fr: { title: 'Haki range les clés 🗝️', intro: 'Ce qu\'un rôle peut faire tient maintenant dans quelques tiroirs bien rangés.', items: ['🗂️ **Des tiroirs, pas une longue liste**\nMessages, vocal, modération : ouvre celui qu\'il te faut, laisse les autres fermés.', '✨ **Plus de clés au trousseau**\nSondages, messages vocaux, boîte à sons et bien d\'autres peuvent aussi être activés.'],
+    owner: [] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🏷️ **Names in one piece**\nRole names are no longer cut in two when you open a member.'],
+  owner: [],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

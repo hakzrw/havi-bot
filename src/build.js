@@ -6,7 +6,7 @@ import { giveTop } from './door.js';
 import { inGuild } from './lang.js';
 import { parseName, placeOf, UserError, withNew } from './names.js';
 import { topicsFor } from './niches.js';
-import { CHANNEL_PERMS, pick, PRESETS, ROLE_PERMS, TEMPLATES } from './templates.js';
+import { CHANNEL_PERMS, LATER_PERMS, pick, PRESETS, ROLE_PERMS, TEMPLATES } from './templates.js';
 
 export const VOICE = new Set([ChannelType.GuildVoice, ChannelType.GuildStageVoice]);
 const TALK_TEXT = P.SendMessages | P.SendMessagesInThreads | P.CreatePublicThreads;
@@ -116,8 +116,8 @@ export async function saveRole(guild, body, by) {
   const list = body.permissions;
   if (!Array.isArray(list) || !list.every((p) => ROLE_PERMS.includes(p))) throw new UserError('Unknown permission.');
   if (by.support && list.includes('Administrator')) throw new UserError('Support cannot create or change admin roles.', 'support_no');
-  // Permissions the dashboard doesn't show stay as they are.
-  const shown = new PermissionsBitField(ROLE_PERMS).bitfield;
+  // Permissions the dashboard didn't show stay as they are. A page from before 3.52 shows fewer of them and doesn't say so.
+  const shown = new PermissionsBitField(ROLE_PERMS.filter((p) => (Array.isArray(body.shown) ? body.shown.includes(p) : !LATER_PERMS.includes(p)))).bitfield;
   const permissions = ((role?.permissions.bitfield ?? 0n) & ~shown) | new PermissionsBitField(list).bitfield;
   const reason = inGuild(guild)`Changed by ${by.name}`;
   if (role?.id === guild.id) {

@@ -17,7 +17,7 @@ import { readyPart } from '/ready.js';
 import { sampler } from '/samples.js';
 import { shieldPages } from '/shield.js';
 import { supportPages } from '/support.js';
-import { CHANNEL_PERMS, GROUPS, pick as word, PRESETS, ROLE_PERMS, TEMPLATES } from '/templates.js';
+import { CHANNEL_PERMS, GROUPS, LEFT_ALONE, levelOf, PERM_GROUPS, pick as word, PRESETS, ROLE_PERMS, TEMPLATES } from '/templates.js';
 import { EN as EN2, FR as FR2 } from '/text.js';
 
 const EN = {
@@ -755,17 +755,23 @@ function roleDialog(role) {
   const list = ROLE_PERMS.filter((p) => !(role?.everyone && p === 'Administrator'));
   const boxes = list.map((p) => h('input', { type: 'checkbox', value: p, checked: start.includes(p) }));
   const chosen = () => boxes.filter((b) => b.checked).map((b) => b.value);
-  const matches = () => Object.keys(PRESETS).find((k) => PRESETS[k].length === chosen().length && PRESETS[k].every((p) => chosen().includes(p))) ?? 'custom';
+  const matches = () => levelOf(chosen());
   const level = select('f-level', ['member', 'moderator', 'admin', 'custom'].filter((k) => !(role?.everyone && k === 'admin')).map((k) => [k, t(`l_${k}`)]), matches());
-  const details = h('details', { open: matches() === 'custom' }, h('summary', {}, t('permList')), boxes.map((b) => h('label', { className: 'check' }, b, t(`p_${b.value}`))));
+  // One closed category for each kind of permission. It says how many are on, and opens to show them.
+  const groups = Object.entries(PERM_GROUPS).map(([key, perms]) => ({ key, mine: boxes.filter((b) => perms.includes(b.value)), count: h('small') })).filter((g) => g.mine.length);
+  const details = h('div', { className: 'permcats', role: 'group', 'aria-labelledby': 'f-perms' }, h('b', { id: 'f-perms' }, t('permList')),
+    groups.map((g) => h('details', {}, h('summary', {}, h('span', {}, t(`pg_${g.key}`)), g.count), g.mine.map((b) => h('label', { className: 'check' }, b, t(`p_${b.value}`))))));
   const warning = h('p', { className: 'notice' }, t('adminWarn'));
-  const show = () => { warning.hidden = !chosen().includes('Administrator'); };
-  level.onchange = () => { if (level.value === 'custom') details.open = true; else for (const b of boxes) b.checked = PRESETS[level.value].includes(b.value); show(); };
+  const show = () => {
+    warning.hidden = !chosen().includes('Administrator');
+    for (const g of groups) { const on = g.mine.filter((b) => b.checked).length; g.count.textContent = t('pg_count').replace('{n}', on).replace('{all}', g.mine.length); g.count.className = on ? 'on' : ''; }
+  };
+  level.onchange = () => { if (level.value !== 'custom') for (const b of boxes) if (!LEFT_ALONE[level.value].includes(b.value)) b.checked = PRESETS[level.value].includes(b.value); show(); };
   details.onchange = () => { level.value = matches(); show(); };
   show();
   openForm(t(role ? 'editRole' : 'newRole'), [role?.everyone ? h('p', { className: 'result' }, h('b', {}, '@everyone')) : [h('div', { className: 'two' }, field(t('name'), name), field(t('color'), color)),
     h('label', { className: 'check' }, hoist, t('hoist')), h('label', { className: 'check' }, mentionable, t('mentionable'))], field(t('level'), level), warning, details].flat(), t('save'),
-  () => call('rolesave', { roleId: role?.id, name: name.value, color: color.value === '#99aab5' ? '' : color.value, hoist: hoist.checked, mentionable: mentionable.checked, permissions: chosen() }));
+  () => call('rolesave', { roleId: role?.id, name: name.value, color: color.value === '#99aab5' ? '' : color.value, hoist: hoist.checked, mentionable: mentionable.checked, permissions: chosen(), shown: list }));
 }
 
 // The server's own channel name format, with a preview while typing.

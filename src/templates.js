@@ -27,8 +27,27 @@ export const pick = (text, lang) => text.split('|')[lang === 'fr' ? 1 : 0];
 
 // Permissions that can be set per channel, in the order the dashboard shows them.
 export const CHANNEL_PERMS = ['ViewChannel', 'SendMessages', 'SendMessagesInThreads', 'CreatePublicThreads', 'AttachFiles', 'EmbedLinks', 'AddReactions', 'UseExternalEmojis', 'MentionEveryone', 'ReadMessageHistory', 'UseApplicationCommands', 'Connect', 'Speak', 'Stream', 'UseVAD', 'MuteMembers', 'MoveMembers', 'ManageMessages', 'ManageThreads', 'ManageChannels', 'CreateInstantInvite'];
-export const ROLE_PERMS = [...new Set([...CHANNEL_PERMS, 'ChangeNickname', 'ManageNicknames', 'ModerateMembers', 'KickMembers', 'BanMembers', 'ManageRoles', 'ManageGuild', 'ManageWebhooks', 'ViewAuditLog', 'Administrator'])];
+// Permissions of a whole role, sorted the way the role window shows them.
+export const PERM_GROUPS = {
+  basics: ['ViewChannel', 'CreateInstantInvite', 'ChangeNickname'],
+  messages: ['SendMessages', 'ReadMessageHistory', 'AttachFiles', 'EmbedLinks', 'AddReactions', 'UseExternalEmojis', 'UseExternalStickers', 'SendVoiceMessages', 'SendPolls', 'UseApplicationCommands', 'UseExternalApps', 'SendTTSMessages', 'MentionEveryone'],
+  threads: ['CreatePublicThreads', 'CreatePrivateThreads', 'SendMessagesInThreads'],
+  voice: ['Connect', 'Speak', 'Stream', 'UseVAD', 'UseSoundboard', 'UseExternalSounds', 'UseEmbeddedActivities', 'RequestToSpeak', 'SetVoiceChannelStatus', 'PrioritySpeaker'],
+  events: ['CreateEvents', 'ManageEvents', 'CreateGuildExpressions', 'ManageGuildExpressions'],
+  moderation: ['ManageMessages', 'PinMessages', 'BypassSlowmode', 'ManageThreads', 'MuteMembers', 'DeafenMembers', 'MoveMembers', 'ManageNicknames', 'ModerateMembers', 'KickMembers', 'BanMembers'],
+  server: ['ManageChannels', 'ManageRoles', 'ManageGuild', 'ManageWebhooks', 'ViewAuditLog', 'ViewGuildInsights', 'ViewCreatorMonetizationAnalytics'],
+  full: ['Administrator'],
+};
+export const ROLE_PERMS = Object.values(PERM_GROUPS).flat();
+// The levels below say nothing about these, so picking a level leaves them as they are.
+const EXTRAS = ['UseExternalStickers', 'SendVoiceMessages', 'SendPolls', 'UseExternalApps', 'SendTTSMessages', 'CreatePrivateThreads', 'UseSoundboard', 'UseExternalSounds', 'UseEmbeddedActivities', 'RequestToSpeak', 'SetVoiceChannelStatus', 'CreateEvents', 'CreateGuildExpressions'];
+const STAFF_EXTRAS = ['PinMessages', 'BypassSlowmode', 'DeafenMembers', 'PrioritySpeaker', 'ManageEvents'];
+const TOP_EXTRAS = ['ManageGuildExpressions', 'ViewGuildInsights', 'ViewCreatorMonetizationAnalytics'];
+export const LATER_PERMS = [...EXTRAS, ...STAFF_EXTRAS, ...TOP_EXTRAS];
+export const LEFT_ALONE = { member: EXTRAS, moderator: [...EXTRAS, ...STAFF_EXTRAS], admin: LATER_PERMS };
 const MEMBER = ['ViewChannel', 'SendMessages', 'SendMessagesInThreads', 'CreatePublicThreads', 'AttachFiles', 'EmbedLinks', 'AddReactions', 'UseExternalEmojis', 'ReadMessageHistory', 'UseApplicationCommands', 'Connect', 'Speak', 'Stream', 'UseVAD', 'ChangeNickname', 'CreateInstantInvite'];
+// The level a list of permissions belongs to, or "custom".
+export const levelOf = (list) => Object.keys(PRESETS).find((k) => { const own = list.filter((p) => !LEFT_ALONE[k].includes(p)); return own.length === PRESETS[k].length && PRESETS[k].every((p) => own.includes(p)); }) ?? 'custom';
 export const PRESETS = {
   member: MEMBER,
   moderator: [...MEMBER, 'ManageMessages', 'ManageThreads', 'MuteMembers', 'MoveMembers', 'ManageNicknames', 'ModerateMembers', 'KickMembers', 'BanMembers', 'ViewAuditLog'],

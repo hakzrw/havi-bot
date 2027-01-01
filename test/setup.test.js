@@ -13,7 +13,7 @@ import { Managers } from '../src/managers.js';
 import { formatName, parseName } from '../src/names.js';
 import { onJoin, readGuard } from '../src/protect.js';
 import { TempStore } from '../src/store.js';
-import { TEMPLATES } from '../src/templates.js';
+import { levelOf, PERM_GROUPS, PRESETS, ROLE_PERMS, TEMPLATES } from '../src/templates.js';
 import * as words from '../web/text.js';
 import { ChannelType, fakeClient, fakeMember } from './fake-client.js';
 
@@ -200,4 +200,23 @@ test('sign-in with Discord and the join switch', async () => {
 
 test('both languages have the same words', () => {
   assert.deepEqual(Object.keys(words.EN), Object.keys(words.FR));
+});
+
+test('the role window sorts every permission of Discord into one category', () => {
+  const all = Object.keys(P).filter((p) => p !== 'ManageEmojisAndStickers').sort(); // the old name of ManageGuildExpressions
+  assert.deepEqual([...ROLE_PERMS].sort(), all);
+  for (const lang of ['en', 'fr']) for (const key of [...ROLE_PERMS.map((p) => `p_${p}`), ...Object.keys(PERM_GROUPS).map((g) => `pg_${g}`)]) assert.ok(words[lang.toUpperCase()][key], `${lang} ${key}`);
+});
+
+test('a level ignores what it says nothing about, but not staff permissions', () => {
+  assert.deepEqual([levelOf(PRESETS.member), levelOf([...PRESETS.member, 'SendPolls']), levelOf([...PRESETS.member, 'DeafenMembers']), levelOf([...PRESETS.moderator, 'PinMessages']), levelOf(PRESETS.admin), levelOf([])], ['member', 'member', 'custom', 'moderator', 'admin', 'custom']);
+});
+
+test('a page from before the new permissions does not take them away', async () => {
+  const { guild, run } = setup();
+  const role = guild.addRole({ name: 'DJ', permissions: ['Speak', 'UseSoundboard'] }, '78');
+  await run('rolesave', { roleId: role.id, name: 'DJ', permissions: ['Connect'] });
+  assert.deepEqual(role.permissions.toArray().sort(), ['Connect', 'UseSoundboard']);
+  await run('rolesave', { roleId: role.id, name: 'DJ', permissions: ['Connect', 'SendPolls'], shown: ROLE_PERMS });
+  assert.deepEqual(role.permissions.toArray().sort(), ['Connect', 'SendPolls']);
 });

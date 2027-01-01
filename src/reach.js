@@ -23,7 +23,7 @@ export function checkAction(level, action, body, guild) {
   if (level === 'full') return;
   if (['create', 'timer'].includes(action) && body.ending === 'delete') throw no(); // it would delete the channel later
   if (action === 'rolesave') {
-    const power = (bits) => bits & DANGER;
+    const power = (bits) => bits & (DANGER | P.ManageEvents | P.ManageGuildExpressions | P.ViewGuildInsights | P.ViewCreatorMonetizationAnalytics);
     const asked = (Array.isArray(body.permissions) ? body.permissions : []).reduce((all, p) => all | (Object.hasOwn(P, p) ? P[p] : 0n), 0n);
     if (power(asked) || power(guild.roles.cache.get(String(body.roleId))?.permissions.bitfield ?? 0n)) throw no();
   }

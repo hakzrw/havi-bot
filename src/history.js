@@ -1,6 +1,9 @@
 // Every version of Haki, newest first, for the person who runs it. Only their portal shows this.
 // Add an entry on top with every release. A test checks that it is there. Times are in UTC.
 export const HISTORY = [
+  { version: '3.52.0', at: '2027-01-01T11:40Z',
+    en: ['Role permissions in categories', 'The role window shows eight closed categories instead of one long list. Each says how many permissions are on, and opens to show them.', 'The 21 permissions of Discord that were missing are there too, such as polls, voice messages, events and pinning. Roles keep what they have until you change them.', 'Pinning is its own permission in Discord now, so the one for messages is called Delete other people\'s messages.'],
+    fr: ['Les permissions en catégories', 'La fenêtre d\'un rôle montre huit catégories fermées au lieu d\'une longue liste. Chacune dit combien de permissions sont activées, et s\'ouvre pour les montrer.', 'Les 21 permissions de Discord qui manquaient sont là aussi, comme les sondages, les messages vocaux, les événements et l\'épinglage. Les rôles gardent ce qu\'ils ont tant que tu n\'y touches pas.', 'Épingler est maintenant une permission à part dans Discord, donc celle des messages s\'appelle Supprimer les messages des autres.'] },
   { version: '3.51.1', at: '2027-01-01T11:20Z',
     en: ['Role names in one piece', 'The roles in a member\'s window line up in columns again, so a name like Moderator is no longer cut in two.', 'The same lists of boxes elsewhere, such as role groups and saved replies, are fixed too.'],
     fr: ['Des noms de rôles entiers', 'Les rôles dans la fenêtre d\'un membre sont de nouveau rangés en colonnes, donc un nom comme Moderator n\'est plus coupé en deux.', 'Les mêmes listes de cases ailleurs, comme les groupes de rôles et les réponses enregistrées, sont corrigées aussi.'] },
