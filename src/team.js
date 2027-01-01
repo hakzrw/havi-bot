@@ -6,6 +6,7 @@ import { UserError } from './names.js';
 import { TeamChat } from './team-chat.js';
 
 export const SHIFTS = ['available', 'busy', 'meeting', 'break', 'away', 'off'];
+const WORDS = 40; // letters in a status someone writes
 const QUIET = 10 * 60_000; // without the page open, someone counts as away
 const LONG = 12 * 3_600_000; // and later as off shift
 const MAX_TICKETS = 8; // that Haki gives to one person by itself
@@ -27,11 +28,14 @@ export class Team extends TeamChat {
   // Shifts
   shift(userId) {
     const own = Object.hasOwn(this.data.shifts, userId) ? this.data.shifts[userId] : null;
-    if (!own || own.status === 'off') return { status: 'off', at: own?.at ?? null };
+    const words = own?.words ? { words: own.words } : {};
+    if (!own || own.status === 'off') return { status: 'off', at: own?.at ?? null, ...words };
     const quiet = Date.now() - Math.max(own.seen ?? 0, own.at);
     if (quiet > LONG) return { status: 'off', at: own.at };
     if (this.calls.busy(userId)) return { status: 'meeting', at: own.at };
-    return { status: quiet > QUIET && own.status !== 'meeting' ? 'away' : own.status, at: own.at };
+    const status = quiet > QUIET && own.status !== 'meeting' ? 'away' : own.status;
+    // "Lunch" still says it all when the page is closed. "Ask me anything" doesn't.
+    return { status, at: own.at, ...(status === own.status || own.status !== 'available' ? words : {}) };
   }
   // Called whenever someone's page asks for news.
   here(userId) {
@@ -42,10 +46,12 @@ export class Team extends TeamChat {
     own.seen = Date.now(); this.file.soon();
     if (before === 'away' && own.status === 'available') this.share();
   }
-  setShift(user, { status }) {
+  // `words` is a status someone wrote. `status` still decides what Haki does with tickets and calls.
+  setShift(user, { status, words }) {
     this.check(user.id);
     if (!SHIFTS.includes(status)) throw new UserError('Pick a status from the list.');
-    this.data.shifts[user.id] = { status, at: Date.now(), seen: Date.now() };
+    const own = typeof words === 'string' ? [...words.replace(/[\p{Cc}\u2028-\u202e\u2066-\u2069]/gu, ' ').replace(/\s+/g, ' ').trim()].slice(0, WORDS).join('') : '';
+    this.data.shifts[user.id] = { status, at: Date.now(), seen: Date.now(), ...(own ? { words: own } : {}) };
     this.file.save();
     if (status === 'off') this.giveBack(user.id);
     this.share();

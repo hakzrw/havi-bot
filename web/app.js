@@ -148,8 +148,8 @@ const button = (label, onclick, cls = '') => h('button', { type: 'button', class
 const tile = (pic, label, onclick, color = pic) => h('button', { type: 'button', className: `tile1 t-${color}`, onclick }, icon(pic), h('span', {}, label));
 const field = (label, input) => h('label', {}, label, input);
 // What a list says about a choice, next to its name. Choices without a line of their own only show the name.
-const LINES = new Set(['ping_none', 'ping_everyone', 'ping_here', 'type_text', 'type_voice', 'type_announcement', 'type_forum', 'type_stage', 'after_waiting', 'after_progress', 'shift_available', 'shift_busy', 'shift_meeting', 'shift_break', 'shift_away', 'shift_off', 'level_member', 'level_moderator', 'level_admin', 'level_custom', 'perm_default', 'perm_allow', 'perm_deny']);
-const LISTS = { 'a-ping': 'ping', 'f-ping': 'ping', 'f-type': 'type', 'k-after': 'after', 'my-shift': 'shift', 'f-level': 'level', ...Object.fromEntries(CHANNEL_PERMS.map((p) => [`f-${p}`, 'perm'])) };
+const LINES = new Set(['ping_none', 'ping_everyone', 'ping_here', 'type_text', 'type_voice', 'type_announcement', 'type_forum', 'type_stage', 'after_waiting', 'after_progress', 'shift_available', 'shift_busy', 'shift_meeting', 'shift_break', 'shift_away', 'shift_off', 'shift_own', 'own_available', 'own_busy', 'own_away', 'own_off', 'level_member', 'level_moderator', 'level_admin', 'level_custom', 'perm_default', 'perm_allow', 'perm_deny']);
+const LISTS = { 'a-ping': 'ping', 'f-ping': 'ping', 'f-type': 'type', 'k-after': 'after', 'my-shift': 'shift', 'f-own': 'own', 'f-level': 'level', ...Object.fromEntries(CHANNEL_PERMS.map((p) => [`f-${p}`, 'perm'])) };
 function aboutChoice(el, { value, textContent, dataset }) {
   if (el.id === 'guild') { const g = state.guilds.find((x) => x.id === value); return { ...(g.icon ? { pic: g.icon } : { letter: g.name[0] }), sub: g.members === undefined ? '' : `${g.members} ${t('members')}` }; }
   if (el.id === 'f-saved' && !value) return { skip: true };
