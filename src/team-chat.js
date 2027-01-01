@@ -207,9 +207,13 @@ export class TeamChat {
   }
   // The chat of a ticket only counts for whoever has the ticket, wrote there or was mentioned.
   takesPart(userId, room) { return this.ticketOf(room)?.assignee === userId || this.list(room).some((x) => x.userId === userId || Object.hasOwn(x.to ?? {}, userId)); }
-  channels(userId) { return this.data.channels.filter((c) => this.inRoom(userId, c.room)).map((c) => ({ room: c.room, key: c.key ?? null, name: c.name ?? null, leads: c.leads === true, fresh: this.fresh(userId, c.room) })); }
+  channels(userId) { return this.data.channels.filter((c) => this.inRoom(userId, c.room)).map((c) => ({ room: c.room, key: c.key ?? null, name: c.name ?? null, leads: c.leads === true, fresh: this.fresh(userId, c.room), last: this.lastIn(userId, c.room) })); }
+  lastIn(userId, room) { const x = this.list(room).at(-1); return x ? { mine: x.userId === userId, by: this.nameNow(x.userId).split(' ')[0], kind: x.kind ?? null, text: (x.head ?? this.read(x)).slice(0, 80), at: x.at, seen: this.seenBy(room, x) } : null; }
+// Who has read a message, and whether that is everyone else in the conversation
+  readers(room, x) { return this.members(room).filter((id) => id !== x.userId && (this.data.seen[id]?.[room] ?? 0) >= x.id); }
+  seenBy(room, x) { const n = this.readers(room, x).length; return n > 0 && n === this.members(room).filter((id) => id !== x.userId).length; }
   ticketRooms(userId) {
-    return [...this.stores].filter(([room, own]) => room.startsWith('ticket:') && own.data.length && this.inRoom(userId, room)).map(([room, own]) => { const part = this.takesPart(userId, room); return { room, ticket: Number(room.slice(7)), n: own.data.length, part, fresh: part ? this.fresh(userId, room) : 0, at: own.data.at(-1).at }; }).sort((a, b) => b.at - a.at);
+    return [...this.stores].filter(([room, own]) => room.startsWith('ticket:') && own.data.length && this.inRoom(userId, room)).map(([room, own]) => { const part = this.takesPart(userId, room); return { room, ticket: Number(room.slice(7)), n: own.data.length, part, last: this.lastIn(userId, room), fresh: part ? this.fresh(userId, room) : 0, at: own.data.at(-1).at }; }).sort((a, b) => b.at - a.at);
   }
   unread(userId) {
     if (!this.support.isDev(userId)) return 0;
@@ -219,7 +223,7 @@ export class TeamChat {
     const old = reply ? this.list(room).find((y) => y.id === reply) : null; const named = Object.keys(to ?? {});
     const answers = Object.entries(reactions ?? {}).map(([emoji, ids]) => ({ emoji, mine: ids.includes(userId), names: ids.filter((id) => this.support.onTeam(id)).map((id) => this.nameNow(id)) })).filter((r) => r.names.length);
     return {
-      ...x, text: this.read({ text: x.text, to }), by: this.support.staffName(by) ?? x.by, who: by, mine: by === userId, files: this.about(files), pinned: Boolean(pin),
+      ...x, text: this.read({ text: x.text, to }), by: this.support.staffName(by) ?? x.by, who: by, mine: by === userId, files: this.about(files), pinned: Boolean(pin), ...(by === userId && x.kind !== 'call' ? { seen: this.seenBy(room, { ...x, userId: by }), read: this.readers(room, { ...x, userId: by }).map((id) => this.nameNow(id)) } : {}),
       ...(files?.some((id) => !Object.hasOwn(this.data.files, id)) ? { cleared: files.filter((id) => !Object.hasOwn(this.data.files, id)).length } : {}),
       ...(named.length ? { names: named.map((id) => this.support.staffName(id) ?? to[id]), you: named.includes(userId) } : {}), ...(answers.length ? { reactions: answers } : {}),
       ...(reply ? { reply: old ? { id: old.id, by: this.support.staffName(old.userId) ?? old.by, mine: old.userId === userId, kind: old.kind ?? null, text: (old.head ?? this.read(old)).slice(0, 90) } : { id: null } } : {}),
@@ -264,8 +268,7 @@ export class TeamChat {
   people(userId) {
     return this.support.team().map((id) => {
       const user = this.support.client.users?.cache?.get(id); const { title } = this.support.staff({ id }); const room = TeamChat.between(userId, id);
-      const last = id === userId ? null : this.list(room).at(-1);
-      return { id, name: this.nameNow(id), title, me: id === userId, boss: this.support.ctx.managers.isOperator(id), avatar: user?.displayAvatarURL?.({ size: 64, extension: 'png' }) ?? null, ...this.shift(id), tickets: this.load(id), ...(id === userId ? {} : { room, fresh: this.fresh(userId, room), last: last ? { mine: last.userId === userId, kind: last.kind ?? null, text: (last.head ?? this.read(last)).slice(0, 60), at: last.at } : null }) };
+      return { id, name: this.nameNow(id), title, me: id === userId, boss: this.support.ctx.managers.isOperator(id), avatar: user?.displayAvatarURL?.({ size: 64, extension: 'png' }) ?? null, ...this.shift(id), tickets: this.load(id), ...(id === userId ? {} : { room, fresh: this.fresh(userId, room), last: this.lastIn(userId, room) }) };
     });
   }
 }

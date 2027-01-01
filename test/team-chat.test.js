@@ -117,3 +117,18 @@ test('the space for files follows the disk and leaves some free', async () => {
   await assert.rejects(team.upload(as(BEN), 'a.txt', [Buffer.from('hello')]), code('files_full')); assert.deepEqual(fs.readdirSync(team.dir), []);
   team.disk = () => { throw new Error('no'); }; assert.equal(limit(), 300); disk(50_000, 49_000); ctx.keepsData = false; assert.equal(limit(), 300);
 });
+
+test('the list shows the last message, and the ticks tell who has read it', async () => {
+  const { team, say, see } = await setup(); const room = (id, r = 'team') => team.channels(id).find((c) => c.room === r);
+  assert.equal(room(BEN).last, null);
+  const id = say(ANA, 'The birthday card works again.');
+  assert.deepEqual([room(ANA).last.mine, room(ANA).last.text, room(ANA).last.seen], [true, 'The birthday card works again.', false]); assert.equal(room(BEN).last.mine, false); assert.ok(room(BEN).last.by);
+  const own = () => see(ANA).chat.find((x) => x.id === id); assert.deepEqual([own().seen, own().read], [false, []]);
+  team.heard(as(BEN), { room: 'team' }); assert.equal(own().seen, false); assert.equal(own().read.length, 1);
+  for (const x of team.members('team')) if (x !== ANA) team.heard(as(x), { room: 'team' });
+  assert.equal(own().seen, true); assert.equal(room(ANA).last.seen, true);
+  const theirs = see(BEN).chat.find((x) => x.id === id); assert.ok(!('read' in theirs) && !('seen' in theirs)); // only the writer sees who read it
+  const leads = team.channels(BOSS).find((c) => c.leads); say(BOSS, 'Only for leads.', { room: leads.room });
+  assert.equal(room(BOSS, leads.room).last.text, 'Only for leads.'); assert.ok(!JSON.stringify([team.channels(ANA), team.people(ANA), team.ticketRooms(ANA)]).includes('Only for leads'));
+  const dm = team.constructor.between(BEN, LEA); say(BEN, 'Just for you.', { room: dm }); assert.equal(team.people(LEA).find((x) => x.id === BEN).last.text, 'Just for you.'); assert.ok(!JSON.stringify(team.people(ANA)).includes('Just for you'));
+});
