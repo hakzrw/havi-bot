@@ -1,0 +1,12 @@
+# Used by Fly.io only (see fly.toml). It is not called "Dockerfile", because Railway would then build with it too.
+FROM node:22-slim
+WORKDIR /app
+ENV NODE_ENV=production
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-fund --no-audit
+COPY launcher.js update-source.json ./
+COPY src ./src
+COPY web ./web
+COPY docs ./docs
+# Until the bot token is set, this only waits. That leaves time to copy the saved data into the empty storage first.
+CMD ["sh", "-c", "if [ -z \"$DISCORD_TOKEN\" ]; then echo 'Waiting for DISCORD_TOKEN. Haki is not running yet.'; exec sleep infinity; fi; exec node launcher.js"]
