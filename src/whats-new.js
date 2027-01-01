@@ -6,7 +6,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, Message
 
 // Each item is a row of the card: an emoji and a short bold name, then one line under it.
 export const NEWS = {
-  version: '3.46.0',
+  version: '3.47.0',
   // The version these public lines came with. News channels that had them don't get them twice.
   since: '3.44.0',
   title: 'Haki learned to text 📱',
@@ -14,9 +14,9 @@ export const NEWS = {
   items: ['💬 **Bubbles!**\nYou on one side, the team on the other. Nobody gets lost.', '⌨️ **Room to write**\nThe keyboard and your message finally get along.'],
   // The same in French.
   fr: { title: 'Haki a appris à envoyer des textos 📱', intro: 'Sur ton téléphone, un ticket ressemble maintenant à une discussion entre amis.', items: ['💬 **Des bulles !**\nToi d\'un côté, l\'équipe de l\'autre. Personne ne se perd.', '⌨️ **De la place pour écrire**\nLe clavier et ton message s\'entendent enfin.'],
-    owner: ['📝 **Une réponse pour chaque type de ticket**\nQuestions, problèmes et demandes ont les leurs. Mauvais choix ? La suivante prend sa place, et Annuler la remet.'] },
+    owner: ['💬 **La discussion d\'équipe a des bulles**\nDes coches pour savoir qui a lu, des réactions rapides et un fond plein de phares. Sur téléphone, garde ton doigt sur un message.'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['📝 **A reply for every kind of ticket**\nQuestions, problems and requests have their own. Wrong pick? The next one takes its place, and Undo brings it back.'],
+  owner: ['💬 **The team chat has bubbles**\nTicks that show who has read it, quick reactions and a wall full of lighthouses. On a phone, hold a message.'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

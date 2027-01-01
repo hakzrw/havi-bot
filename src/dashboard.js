@@ -46,6 +46,7 @@ const FILES = {
   '/': ['../web/index.html', 'text/html'],
   '/app.js': ['../web/app.js', 'text/javascript'],
   '/style.css': ['../web/style.css', 'text/css'],
+  '/wall.svg': ['../web/wall.svg', 'image/svg+xml'],
   '/app.css': ['../web/app.css', 'text/css'],
   '/fonts.css': ['../web/fonts.css', 'text/css'],
   '/scene.js': ['../web/scene.js', 'text/javascript'],
