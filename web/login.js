@@ -1,4 +1,5 @@
 // The key sits after the # in the link, so it is never part of a web address the server or a preview sees.
+import '/theme.js';
 const fr = (localStorage.lang ?? navigator.language).startsWith('fr');
 const say = (en, french) => (fr ? french.replace(/ (?=[?!:;»])|(?<=«) /g, '\u00a0') : en);
 const $ = (id) => document.getElementById(id);
@@ -7,7 +8,6 @@ const token = location.hash.slice(1);
 const asked = new URLSearchParams(location.search);
 history.replaceState(null, '', location.pathname);
 document.documentElement.lang = fr ? 'fr' : 'en';
-document.documentElement.dataset.theme = localStorage.theme === 'light' ? 'light' : 'dark';
 // The team signs in on /dev, and keeps seeing its own page until they are in.
 const team = location.pathname === '/dev' || (sessionStorage.dev === '1' && (asked.has('second') || asked.has('failed')));
 if (team) { sessionStorage.dev = '1'; document.querySelector('h1').textContent = 'Haki Dev'; document.title = 'Haki Dev'; } else { delete sessionStorage.dev; document.title = say('Sign in to Haki', 'Se connecter à Haki'); }

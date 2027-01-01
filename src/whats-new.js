@@ -6,17 +6,16 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, Message
 
 // Each item is a row of the card: an emoji and a short bold name, then one line under it.
 export const NEWS = {
-  version: '3.47.0',
+  version: '3.48.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.44.0',
-  title: 'Haki learned to text 📱',
-  intro: 'Tickets on your phone now feel like chatting with a friend.',
-  items: ['💬 **Bubbles!**\nYou on one side, the team on the other. Nobody gets lost.', '⌨️ **Room to write**\nThe keyboard and your message finally get along.'],
+  since: '3.48.0',
+  title: 'Haki dims the lights 🌙',
+  intro: 'The website now wears the same theme as your device.',
+  items: ['🌗 **Day and night**\nYour phone goes dark at bedtime? So does Haki.', '🎨 **Still your choice**\nLike one theme better? One button, and it stays that way.'],
   // The same in French.
-  fr: { title: 'Haki a appris à envoyer des textos 📱', intro: 'Sur ton téléphone, un ticket ressemble maintenant à une discussion entre amis.', items: ['💬 **Des bulles !**\nToi d\'un côté, l\'équipe de l\'autre. Personne ne se perd.', '⌨️ **De la place pour écrire**\nLe clavier et ton message s\'entendent enfin.'],
-    owner: ['💬 **La discussion d\'équipe a des bulles**\nDes coches pour savoir qui a lu, des réactions rapides et un fond plein de phares. Sur téléphone, garde ton doigt sur un message.'] },
+  fr: { title: 'Haki tamise la lumière 🌙', intro: 'Le site porte maintenant le même thème que ton appareil.', items: ['🌗 **Jour et nuit**\nTon téléphone passe en sombre le soir ? Haki aussi.', '🎨 **Toujours ton choix**\nTu préfères un thème ? Un bouton, et il reste comme ça.'], owner: [] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['💬 **The team chat has bubbles**\nTicks that show who has read it, quick reactions and a wall full of lighthouses. On a phone, hold a message.'],
+  owner: [],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

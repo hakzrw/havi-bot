@@ -1,5 +1,6 @@
 // The public front page, for people who aren't signed in. Anyone can read it, so it never says how Haki works inside.
 import { scene } from '/scene.js';
+import { nextTheme, theme } from '/theme.js';
 import { FAQ } from '/faq-text.js';
 import { PICKED, SETUPS, WORDS } from '/welcome-text.js';
 
@@ -14,8 +15,6 @@ let lang = (localStorage.lang ?? navigator.language).startsWith('fr') ? 'fr' : '
 let discord = false; let open = null; let legal = false; // not known yet
 let setup = 'community'; let feature = 'listen';
 const pick = (text) => text.split('|')[lang === 'fr' ? 1 : 0];
-const setTheme = (name) => { document.documentElement.dataset.theme = name; };
-setTheme(localStorage.theme === 'light' ? 'light' : 'dark');
 const storm = scene({ h, label: (paused) => (paused ? WORDS[lang].play : WORDS[lang].pause) });
 $('window').append(storm.el);
 
@@ -103,9 +102,8 @@ function draw() {
   const at = PICKED.map((q) => FAQ.en.findIndex(([x]) => x === q)).filter((n) => n >= 0);
   $('faq').replaceChildren(title(w.faq), h('div', { className: 'asked' }, at.map((n) => h('details', { className: 'card' }, h('summary', {}, FAQ[lang][n][0]), p(FAQ[lang][n][1]))), h('a', { className: 'btn', href: '/faq' }, w.faq.all)));
   $('end').replaceChildren(...[h('h2', {}, w.end.title), p(open === false ? w.end.textClosed : w.end.text), h('div', { className: 'cta' }, ...[addButton(w), h('a', { className: 'btn big', href: '/tickets' }, w.end.ticket)].filter(Boolean))]);
-  const light = document.documentElement.dataset.theme === 'light';
   $('foot').replaceChildren(p(w.foot), h('div', {}, ...[h('a', { href: '/faq' }, w.nav.faq), legal && h('a', { href: '/privacy' }, w.privacy), legal && h('a', { href: '/terms' }, w.terms)].filter(Boolean),
-    h('button', { type: 'button', id: 'shadeBtn', onclick: () => { localStorage.theme = light ? 'dark' : 'light'; setTheme(localStorage.theme); draw(); $('shadeBtn').focus(); } }, light ? w.dark : w.light)));
+    h('button', { type: 'button', id: 'shadeBtn', onclick: () => { nextTheme(); draw(); $('shadeBtn').focus(); } }, w[theme()])));
   known(); storm.show();
 }
 // What depends on the answer of the server.

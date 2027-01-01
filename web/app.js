@@ -1,3 +1,4 @@
+import { nextTheme, theme } from '/theme.js';
 import { accountPages } from '/account.js';
 import { charts as makeCharts } from '/charts.js';
 import { peoplePages } from '/people.js';
@@ -28,7 +29,7 @@ const EN = {
   logTitle: 'Log channel', logHelp: 'The bot writes each punishment and AutoMod alert there. Pick a private channel.', logNone: 'No log channel', dmTitle: 'Control the server by DM', dmText: 'Right-click the bot in your server and choose Message, then write help. It obeys the owner and admins, each for their own servers.', aiTitle: 'AI helper in DMs', aiText: 'With an Anthropic API key, you can write to the bot normally. It makes changes for you and helps you solve problems. Anthropic charges your account for use, and receives what you write plus the server details needed to answer, such as channel names and moderation cases.', aiKey: 'API key', aiSpend: 'Create a key and set a spending limit', aiOn: 'The AI helper is on.', aiRemove: 'Turn off and remove the key',
   e_owner: 'Nobody can do that to the server owner.', e_self: 'That isn\'t possible for you or the bot.', e_not_member: 'That person isn\'t in the server.', e_bot_outranked: 'The bot can\'t do that to this person. They may be an admin, or their role is above the bot\'s. In Server Settings, Roles, drag the bot\'s role higher.', e_bad_minutes: 'A timeout lasts from 1 minute to 28 days.', e_no_words: 'Add at least one word first.', e_automod_taken: 'Another rule already does this, and Discord allows only one.', e_bad_key: 'Anthropic didn\'t accept that key.', e_key_check: 'Couldn\'t reach Anthropic to check the key. Try again.',
   home: 'Home', hello: 'Hello', g_channels: 'Channels', g_talk: 'Messages', allChannels: 'All channels', online: 'is online', ping: 'Ping', status: 'Server status', allGood: 'Haki has its permissions', allGoodText: 'The bot has every permission it needs.', notGood: 'Some permissions are missing', open: 'Open',
-  statMembers: 'Members', statChannels: 'Channels', statTimers: 'Timers running', statLocked: 'Locked channels', quick: 'Quick actions', writeNews: 'Write an announcement', next: 'Closing soon', search: 'Page, action or channel', nothing: 'Nothing found.', dark: 'Dark theme', light: 'Light theme',
+  statMembers: 'Members', statChannels: 'Channels', statTimers: 'Timers running', statLocked: 'Locked channels', quick: 'Quick actions', writeNews: 'Write an announcement', next: 'Closing soon', search: 'Page, action or channel', nothing: 'Nothing found.', auto: 'Theme: like your device', dark: 'Theme: dark', light: 'Theme: light',
   channels: 'Channels', temp: 'Temporary', announce: 'Announcements', members: 'members', newChannel: 'New channel', newCategory: 'New category',
   noCategory: 'Without a category', emptyCategory: 'No channels here yet.', edit: 'Edit', lock: 'Lock', unlock: 'Unlock', del: 'Delete', cancel: 'Cancel', save: 'Save', create: 'Create',
   locked: 'Locked', private: 'Private', voice: 'Voice', announcement: 'Announcement', text: 'Text', name: 'Name', emoji: 'Emoji', type: 'Type', category: 'Category', topic: 'Topic (optional)',
@@ -52,7 +53,7 @@ const FR = {
   logTitle: 'Salon du journal', logHelp: 'Le bot y écrit chaque sanction et alerte AutoMod. Choisis un salon privé.', logNone: 'Pas de journal', dmTitle: 'Contrôler le serveur par message privé', dmText: 'Fais un clic droit sur le bot dans ton serveur, choisis Message, puis écris aide. Il obéit au propriétaire et aux admins, chacun pour ses serveurs.', aiTitle: 'Assistant IA en message privé', aiText: 'Avec une clé API Anthropic, tu peux écrire au bot normalement. Il fait les changements pour toi et t\'aide à résoudre des problèmes. Anthropic facture l\'utilisation sur ton compte et reçoit ce que tu écris, avec les infos du serveur utiles à la réponse, comme les noms des salons et les sanctions.', aiKey: 'Clé API', aiSpend: 'Créer une clé et fixer une limite de dépenses', aiOn: 'L\'assistant IA est activé.', aiRemove: 'Désactiver et retirer la clé',
   e_owner: 'Personne ne peut faire ça au propriétaire du serveur.', e_self: 'Ce n\'est pas possible pour toi ni pour le bot.', e_not_member: 'Cette personne n\'est pas sur le serveur.', e_bot_outranked: 'Le bot ne peut pas faire ça à cette personne. Elle est peut-être admin, ou son rôle est au-dessus de celui du bot. Dans Paramètres du serveur, Rôles, monte le rôle du bot.', e_bad_minutes: 'Une exclusion dure de 1 minute à 28 jours.', e_no_words: 'Ajoute d\'abord au moins un mot.', e_automod_taken: 'Une autre règle le fait déjà, et Discord n\'en permet qu\'une.', e_bad_key: 'Anthropic n\'a pas accepté cette clé.', e_key_check: 'Impossible de joindre Anthropic pour vérifier la clé. Réessaie.',
   home: 'Accueil', hello: 'Bonjour', g_channels: 'Salons', g_talk: 'Messages', allChannels: 'Tous les salons', online: 'est en ligne', ping: 'Latence', status: 'État du serveur', allGood: 'Haki a ses permissions', allGoodText: 'Le bot a toutes les permissions nécessaires.', notGood: 'Il manque des permissions', open: 'Ouvrir',
-  statMembers: 'Membres', statChannels: 'Salons', statTimers: 'Minuteurs actifs', statLocked: 'Salons verrouillés', quick: 'Actions rapides', writeNews: 'Écrire une annonce', next: 'Bientôt fermés', search: 'Page, action ou salon', nothing: 'Aucun résultat.', dark: 'Thème sombre', light: 'Thème clair',
+  statMembers: 'Membres', statChannels: 'Salons', statTimers: 'Minuteurs actifs', statLocked: 'Salons verrouillés', quick: 'Actions rapides', writeNews: 'Écrire une annonce', next: 'Bientôt fermés', search: 'Page, action ou salon', nothing: 'Aucun résultat.', auto: 'Thème : comme ton appareil', dark: 'Thème : sombre', light: 'Thème : clair',
   channels: 'Salons', temp: 'Temporaires', announce: 'Annonces', members: 'membres', newChannel: 'Nouveau salon', newCategory: 'Nouvelle catégorie',
   noCategory: 'Sans catégorie', emptyCategory: 'Aucun salon ici pour le moment.', edit: 'Modifier', lock: 'Verrouiller', unlock: 'Déverrouiller', del: 'Supprimer', cancel: 'Annuler', save: 'Enregistrer', create: 'Créer',
   locked: 'Verrouillé', private: 'Privé', voice: 'Vocal', announcement: 'Annonces', text: 'Texte', name: 'Nom', emoji: 'Emoji', type: 'Type', category: 'Catégorie', topic: 'Sujet (facultatif)',
@@ -121,7 +122,7 @@ const ICONS = {
   desk: 'M4 7h16v3.500a1.500 1.500 0 000 3V17H4v-3.500a1.500 1.500 0 000-3zM14 7v10', menus: 'M4 6h9M4 12h9M4 18h9M17 5l1.500 1.500L21 4M17 11l1.500 1.500L21 10M17 17l1.500 1.500L21 16', birthdays: 'M4 20h16v-7H4zM7 13v-3h10v3M12 10V7M12 4v.010M4 16.500c2 1.500 3.500-1.500 5.500 0s3 1.500 5 0 3.500 1.500 5.500 0', giveaways: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-4 0-5-4-2.500-4S12 7 12 7s0-4 2.500-4S16 7 12 7', invites: 'M4 6h16v12H4zM4 7l8 6 8-6', schedule: 'M12 7v5l3 2M12 20a8 8 0 100-16 8 8 0 000 16z',
   levels: 'M4 20v-5h4v5M10 20V10h4v10M16 20V5h4v15', coins: 'M12 20a8 8 0 100-16 8 8 0 000 16zM14.500 9.500c-.5-1-1.500-1.500-2.500-1.500-3 0-3 3.800 0 4s3 4 0 4c-1 0-2-.5-2.500-1.500M12 6.500V8M12 16v1.500',
   verify: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5', rules: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4', welcome: 'M4 20V6l8-3v18zM12 6h7v14h-7M9 12v.010',
-  search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5', plus: 'M12 5v14M5 12h14', setups: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', roles: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.500a3 3 0 010 5M18 14a6 6 0 013 5', guard: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4', moderation: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z', backups: 'M4 12a8 8 0 108-8 8 8 0 00-6 2.700M4 4v4h4M12 8v4l3 2', automod: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9l3 3-3 3-3-3z', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', dark: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z', light: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',
+  search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5', plus: 'M12 5v14M5 12h14', setups: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', roles: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.500a3 3 0 010 5M18 14a6 6 0 013 5', guard: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4', moderation: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z', backups: 'M4 12a8 8 0 108-8 8 8 0 00-6 2.700M4 4v4h4M12 8v4l3 2', automod: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9l3 3-3 3-3-3z', settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', auto: 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 4v16M12 8h3.500M12 12h7.500M12 16h3.500', dark: 'M20 14A8 8 0 0110 4a8 8 0 1010 10z', light: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',
 };
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -964,10 +965,7 @@ function pausedNotice() {
 }
 function render() {
   document.documentElement.lang = lang; document.title = `Haki · ${t('title')}`;
-  const dark = localStorage.theme !== 'light';
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  $('theme').replaceChildren(icon(dark ? 'light' : 'dark'));
-  $('theme').title = t(dark ? 'light' : 'dark'); $('theme').setAttribute('aria-label', $('theme').title);
+  $('theme').replaceChildren(icon(theme())); $('theme').title = t(theme()); $('theme').setAttribute('aria-label', $('theme').title);
   $('again').replaceChildren(icon('again')); $('again').title = t('refresh'); $('again').setAttribute('aria-label', t('refresh'));
   $('search').placeholder = t('b_find'); $('search').setAttribute('aria-label', t('search'));
   // A stopped bot must not look online.
@@ -1102,7 +1100,7 @@ $('again').onclick = async () => {
   el.disabled = false; el.classList.remove('turning'); toast(t('offline'));
 };
 addEventListener('pagehide', () => { try { sessionStorage.place = JSON.stringify({ view, guildId, sift, pingChoice, videoText, pressed, y: scrollY, help: help.keep() }); } catch { /* no storage, so the page starts at the top */ } });
-$('theme').onclick = () => { localStorage.theme = localStorage.theme === 'light' ? 'dark' : 'light'; render(); };
+$('theme').onclick = () => { toast(t(nextTheme())); render(); };
 // Links in Haki's messages open the support page.
 const asked = new URLSearchParams(location.search); const page = asked.get('page');
 if (/^\d{5,25}$/.test(asked.get('server') ?? '')) guildId = localStorage.guild = asked.get('server');

@@ -164,6 +164,8 @@ test('the team has its own sign-in page and link', async () => {
   assert.equal(readLegal({ LEGAL_NAME: 'Sam', LEGAL_EMAIL: 'nope', LEGAL_COUNTRY: 'X' }), null); ctx.legal = readLegal({ LEGAL_NAME: 'Sam', LEGAL_EMAIL: 'a@example.com', LEGAL_COUNTRY: 'X' });
   for (const url of ['/privacy', '/terms', '/legal.js', '/legal-text.js', '/api/legal']) assert.equal((await ask('nobody', 'GET', url)).status, 200, url);
   for (const page of ['privacy', 'terms']) assert.deepEqual(LEGAL.en[page].parts.map(([, x]) => x.length), LEGAL.fr[page].parts.map(([, x]) => x.length));
+  // What the public pages load is public too, or they would stay empty for whoever isn't signed in.
+  for (const name of ['welcome', 'login', 'faq', 'legal', 'lost']) for (const [, url] of fs.readFileSync(new URL(`../web/${name}.js`, import.meta.url), 'utf8').matchAll(/^import .*'(\/[^']+)';/gm)) assert.equal((await ask('nobody', 'GET', url)).status, 200, `${name}: ${url}`);
   for (const url of ['/faq', '/faq.js', '/faq-text.js', '/tickets']) assert.equal((await ask('nobody', 'GET', url)).status, 200, url);
   assert.equal((await ask(OWNER, 'GET', '/tickets')).headers.location, '/?page=support');
   assert.match(await link(BOSS), /\/dev#/); assert.match(await link(OWNER), /\/login#/);
