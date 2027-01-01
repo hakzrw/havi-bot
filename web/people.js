@@ -74,7 +74,7 @@ export function peoplePages({ h, t, button, field, select, heading, call, toast,
   const adoptCard = (g) => (may('adopt') ? h('section', { className: 'card stack' }, h('div', { className: 'cat flat' }, h('h2', {}, t('ad_card')), g.adopted ? h('span', { className: 'tag good' }, t('ad_on')) : null), h('p', { className: 'soft' }, t('ad_cardText')), h('div', { className: 'acts' }, button(t(g.adopted ? 'ad_again' : 'ad_start'), takeOver, g.adopted ? '' : 'main'))) : null);
 
   return {
-    rename, sort, takeOver, adoptCard, read, isNew: (g) => !g.adopted && g.channels.length > 3,
+    rename, sort, takeOver, adoptCard, read, keep: () => ({ want, got }), restore: (x) => { if (x) ({ want, got } = x); }, isNew: (g) => !g.adopted && g.channels.length > 3,
     members(g) {
       box = h('div', {}); let timer;
       const input = h('input', { id: 'm-find', type: 'search', value: want.query, placeholder: t('pp_find'), 'aria-label': t('pp_find'), autocomplete: 'off', oninput: (e) => { clearTimeout(timer); const query = e.target.value; timer = setTimeout(() => read({ query, page: 0 }), 300); } });

@@ -6,6 +6,10 @@ body{display:grid;grid-template-columns:262px minmax(0,1fr)}
 button,.btn{min-height:38px;border-radius:19px;font-size:15px;font-weight:500}button.main,.btn.main{font-weight:600;box-shadow:none}
 h1{font-weight:600;letter-spacing:-.025em}h2{font:600 16px/1.4 var(--title);letter-spacing:-.006em}
 
+/* A new version fades in over the old page instead of a white moment. */
+@view-transition{navigation:auto}@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+#again.new{position:relative}#again.new::after{content:'';position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:var(--gold)}
+
 /* The menu */
 aside{position:sticky;top:14px;display:flex;flex-direction:column;height:calc(100dvh - 28px);margin:14px 0 14px 14px;padding:14px 12px 10px;border-radius:22px}
 #server{display:flex;gap:10px;align-items:center;padding:0 8px 12px;flex:none}#server .pic{width:34px;height:34px;font-size:16px}
