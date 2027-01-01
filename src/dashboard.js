@@ -47,6 +47,7 @@ const FILES = {
   '/app.js': ['../web/app.js', 'text/javascript'],
   '/style.css': ['../web/style.css', 'text/css'],
   '/wall.svg': ['../web/wall.svg', 'image/svg+xml'],
+  '/theme.js': ['../web/theme.js', 'text/javascript'],
   '/app.css': ['../web/app.css', 'text/css'],
   '/fonts.css': ['../web/fonts.css', 'text/css'],
   '/scene.js': ['../web/scene.js', 'text/javascript'],
@@ -135,7 +136,7 @@ function describe(channel, store, style) {
 }
 
 const cards = new Map(); // the last cards drawn for the dashboard
-const PUBLIC_FILES = new Set(['/welcome', '/welcome.js', '/welcome-text.js', '/welcome.css', '/lighthouse.svg', '/scene.js', '/login', '/dev', '/tickets', '/faq', '/faq.js', '/faq-text.js', '/privacy', '/terms', '/legal.js', '/legal-text.js', '/login.js', '/lost.js', '/share.png', '/style.css', '/fonts.css', '/icon.svg']);
+const PUBLIC_FILES = new Set(['/welcome', '/welcome.js', '/welcome-text.js', '/welcome.css', '/lighthouse.svg', '/scene.js', '/login', '/dev', '/tickets', '/faq', '/faq.js', '/faq-text.js', '/privacy', '/terms', '/legal.js', '/legal-text.js', '/login.js', '/lost.js', '/theme.js', '/share.png', '/style.css', '/fonts.css', '/icon.svg']);
 
 // Full details of one server only; the others are just names to switch to.
 function describeGuild(guild, by, ctx, invite, ownerIs) {

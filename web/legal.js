@@ -1,9 +1,9 @@
+import '/theme.js';
 import { DATE, LEGAL } from '/legal-text.js';
 
 const page = location.pathname === '/terms' ? 'terms' : 'privacy'; const other = page === 'terms' ? 'privacy' : 'terms';
 const $ = (id) => document.getElementById(id); const el = (tag, text) => Object.assign(document.createElement(tag), text ? { textContent: text } : {});
 let lang = (localStorage.lang ?? navigator.language).startsWith('fr') ? 'fr' : 'en';
-document.documentElement.dataset.theme = localStorage.theme === 'light' ? 'light' : 'dark';
 const who = await fetch('/api/legal').then((r) => r.json());
 const fill = (text) => text.replace(/\{(who|mail|country)\}/g, (_, k) => who[k]);
 function draw() {

@@ -1,3 +1,4 @@
+import '/theme.js';
 import { FAQ } from '/faq-text.js';
 
 const WORDS = {
@@ -6,7 +7,6 @@ const WORDS = {
 };
 const $ = (id) => document.getElementById(id);
 let lang = (localStorage.lang ?? navigator.language).startsWith('fr') ? 'fr' : 'en';
-document.documentElement.dataset.theme = localStorage.theme === 'light' ? 'light' : 'dark';
 function draw() {
   document.documentElement.lang = lang;
   document.title = `Haki · ${WORDS[lang].title}`;
