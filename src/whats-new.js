@@ -6,17 +6,17 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, Message
 
 // Each item is a row of the card: an emoji and a short bold name, then one line under it.
 export const NEWS = {
-  version: '3.54.0',
+  version: '3.55.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.53.0',
-  title: 'Your roles climb a ladder 🪜',
-  intro: 'The Roles page got a fresh look.',
-  items: ['🪜 **Strongest on top**\nEvery role has its rung and its own color, so you see at a glance who is above whom.', '🎒 **Groups right beside it**\nColored tags show which roles are in each group. Tap a group to change it.'],
+  since: '3.55.0',
+  title: 'Haki got dressed up ✨',
+  intro: 'Every page now wears the look you liked on Roles.',
+  items: ['🎨 **Cards and colors everywhere**\nA little color tells you right away what is on, off or locked.', '👀 **Your server at a glance**\nChannels and Members have a card that counts for you. Tap a line to see only those.'],
   // The same in French.
-  fr: { title: 'Tes rôles montent à l\'échelle 🪜', intro: 'La page Rôles a un nouveau look.', items: ['🪜 **Le plus fort en haut**\nChaque rôle a son barreau et sa couleur. Tu vois d\'un coup d\'œil qui est au-dessus de qui.', '🎒 **Les groupes juste à côté**\nDes étiquettes colorées montrent les rôles de chaque groupe. Touche un groupe pour le changer.'], 
-    owner: ['☕ **Ton statut, avec tes mots**\nChoisis « Écrire le tien », ajoute un emoji, et l\'équipe sait où tu es.'] },
+  fr: { title: 'Haki s\'est mis sur son 31 ✨', intro: 'Chaque page porte maintenant le look de la page Rôles.', items: ['🎨 **Des cartes et des couleurs partout**\nUne touche de couleur te dit tout de suite ce qui est activé, désactivé ou verrouillé.', '👀 **Ton serveur d\'un coup d\'œil**\nSalons et Membres ont une carte qui compte pour toi. Touche une ligne pour ne voir que ça.'],
+    owner: ['🧰 **Le portail aussi**\nTon équipe, les serveurs et les réglages ont le même look.'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['☕ **Your status, your words**\nPick "Write your own", add an emoji, and the team knows where you are.'],
+  owner: ['🧰 **The portal too**\nYour team, servers and settings share the same look.'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };
