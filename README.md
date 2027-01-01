@@ -35,7 +35,7 @@ It remembers you, so you don't have to knock every time. Press refresh, and you'
 
 Learned a new trick? Haki sends a tidy little card, not a novel. 📬
 
-It speaks English or French, one at a time, and it fits in your pocket: the phone version is made for thumbs, even on tiny screens. 👍 When your device goes dark for the night, so does Haki. 🌙
+It speaks English or French, one at a time, and it fits in your pocket: the phone version is made for thumbs, even on tiny screens. 👍 When your device goes dark for the night, so does Haki. 🌙 Every menu is a hand of cards: read, pick, done. 🃏
 
 ## Want Haki in your server?
 

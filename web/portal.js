@@ -35,7 +35,7 @@ export function portalPages({ h, charts, t, button, field, select, heading, when
   const swaps = {};
   function replyPicker(ticket, text) {
     const list = data().replies ?? []; if (!list.length) return null;
-    const fits = (r) => !r.kinds || r.kinds.includes(ticket.kind); const option = (r) => h('option', { value: String(r.id) }, nameOf(r)); const part = (label, some) => (some.length ? h('optgroup', { label }, some.map(option)) : null);
+    const fits = (r) => !r.kinds || r.kinds.includes(ticket.kind); const option = (r) => h('option', { value: String(r.id), 'data-about': inLang(r, ticket.lang).replaceAll('{name}', () => ticket.userName).replace(/\s+/g, ' ').slice(0, 90) }, nameOf(r)); const part = (label, some) => (some.length ? h('optgroup', { label }, some.map(option)) : null);
     const pick = h('select', { id: 'f-saved', 'aria-label': t('sr_title') }, h('option', { value: '' }, t('sr_pick')), part(t(`s_${ticket.kind}`), list.filter(fits)), part(t('sr_others'), list.filter((r) => !fits(r))));
     // The page is drawn again while someone writes. Another text than the last one means a new answer.
     if (swaps[ticket.id]?.text !== text.value) swaps[ticket.id] = replySwap(text.value);
