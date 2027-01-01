@@ -45,3 +45,9 @@ test('the cards can be turned off', async () => {
   assert.deepEqual([readLevels(ctx.settings, guild).card, readWelcome(ctx.settings, guild).card], [false, false]);
   await run('checkup'); assert.ok(client.dms.slice(1).every(([, m]) => !m.files));
 });
+
+test('the lists of boxes keep their columns', () => {
+  // The marks of the team chat once had the same class name, and cut role names in two.
+  const css = (f) => fs.readFileSync(new URL(`../web/${f}`, import.meta.url), 'utf8');
+  assert.match(css('style.css'), /\.ticks\{display:grid/); assert.doesNotMatch(css('app.css'), /\.ticks\b/); assert.match(css('chat.js'), /'receipt seen'/);
+});
