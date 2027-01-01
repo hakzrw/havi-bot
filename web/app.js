@@ -113,6 +113,7 @@ const ICONS = {
   members: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0M18 4.500a3 3 0 010 5.500', again: 'M20 11a8 8 0 00-14.500-3.500L3 10M3 4v6h6M4 13a8 8 0 0014.500 3.500L21 14M21 20v-6h-6', phone: 'M6 3h3l2 5-2.500 1.500a11 11 0 006 6L16 13l5 2v3a3 3 0 01-3 3A15 15 0 013 6a3 3 0 013-3z', video: 'M3 7h12v10H3zM15 11l6-3v8l-6-3z', novideo: 'M3 7h12v10H3zM15 11l6-3v8l-6-3zM3 3l18 18', hang: 'M3 14c5-5 13-5 18 0l-2.500 3-4-1.500v-3a12 12 0 00-5 0v3l-4 1.500z', mic: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4', muted: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM6 11a6 6 0 0012 0M12 17v4M4 4l16 16', screen: 'M3 5h18v11H3zM8 20h8M12 13V8M9.500 10.500L12 8l2.500 2.500', shrink: 'M6 17h12', grow: 'M5 5h14v14H5z', bin: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5',
   escalate: 'M12 20V5M6 11l6-6 6 6', image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9v.010', sound: 'M9 18V6l10-2v12M9 18a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0zM19 16a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0z', file: 'M7 3h7l4 4v14H7zM14 3v4h4', note: 'M5 4h14v11l-5 5H5zM14 20v-5h5M9 9h6', send: 'M4 12l16-8-5 16-3-7z',
   ticks: 'M1.500 12.500l4.500 4.500L15.500 7.500M11 16l1 1L22 7.500',
+  unlock: 'M6 11h12v9H6zM8.500 11V7.500a3.500 3.500 0 016.700-1.400M12 14.500v2', broom: 'M20.500 3.500l-7 7M10.500 8.500l5 5M10.500 8.500C8.500 10.800 6 12 3 12.300L11.700 21c.3-3 1.500-5.500 3.800-7.500M7.300 16.600l2.200-2.200',
   lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3', pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7', reply: 'M9 7L4 12l5 5M4 12h10a6 6 0 016 6v1', pencil: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
   menu: 'M4 7h16M4 12h16M4 17h16', dots: 'M5 12h.01M12 12h.01M19 12h.01',
   support: 'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5', dev: 'M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14',
@@ -143,6 +144,8 @@ const openRows = new Set();
 const more = (id, name) => h('button', { type: 'button', className: 'more', 'aria-expanded': String(openRows.has(id)), 'aria-label': `${t('more')}: ${name}`, onclick: (e) => { const on = !openRows.has(id); if (on) openRows.add(id); else openRows.delete(id); e.currentTarget.setAttribute('aria-expanded', String(on)); } }, icon('dots'));
 const go = (v) => { view = v; showMenu(false); showFind(false); sift = ''; render(); window.scrollTo(0, 0); if (SAFETY.has(v)) loadSafety().then(render); if (HELP.has(v)) help.refresh().then(render); };
 const button = (label, onclick, cls = '') => h('button', { type: 'button', className: cls, onclick }, label);
+// A colored tile with an icon. Its name shows when you point at it, and stays next to it on a touch screen.
+const tile = (pic, label, onclick, color = pic) => h('button', { type: 'button', className: `tile1 t-${color}`, onclick }, icon(pic), h('span', {}, label));
 const field = (label, input) => h('label', {}, label, input);
 // What a list says about a choice, next to its name. Choices without a line of their own only show the name.
 const LINES = new Set(['ping_none', 'ping_everyone', 'ping_here', 'type_text', 'type_voice', 'type_announcement', 'type_forum', 'type_stage', 'after_waiting', 'after_progress', 'shift_available', 'shift_busy', 'shift_meeting', 'shift_break', 'shift_away', 'shift_off', 'level_member', 'level_moderator', 'level_admin', 'level_custom', 'perm_default', 'perm_allow', 'perm_deny']);
@@ -493,12 +496,12 @@ function channelRow(c) {
       c.expiresAt && h('span', { className: 'tag time' }, when(c.expiresAt)),
       c.topic && h('small', {}, c.topic)),
     more(c.id, c.name),
-    h('div', { className: 'acts' }, button(t('edit'), () => editDialog(c)),
-      button(t('access'), () => accessDialog(c)),
-      !isVoice(c.type) && button(t(c.locked ? 'unlock' : 'lock'), (e) => run(e.currentTarget, c.locked ? 'unlock' : 'lock', { channelId: c.id })),
-      button(t(c.expiresAt ? 'changeTimer' : 'makeTemp'), () => timerDialog(c)),
-      may('empty') && !isVoice(c.type) && c.type !== 'forum' && button(t('em_do'), () => emptyDialog(c), 'danger'),
-      may('delete') && button(t('del'), () => deleteDialog(c), 'danger')));
+    h('div', { className: 'acts' }, tile('pencil', t('edit'), () => editDialog(c)),
+      tile('roles', t('access'), () => accessDialog(c)),
+      !isVoice(c.type) && tile(c.locked ? 'unlock' : 'lock', t(c.locked ? 'unlock' : 'lock'), (e) => run(e.currentTarget, c.locked ? 'unlock' : 'lock', { channelId: c.id }), 'lock'),
+      tile('temp', t(c.expiresAt ? 'changeTimer' : 'makeTemp'), () => timerDialog(c)),
+      may('empty') && !isVoice(c.type) && c.type !== 'forum' && tile('broom', t('em_do'), () => emptyDialog(c)),
+      may('delete') && tile('bin', t('del'), () => deleteDialog(c))));
 }
 
 const heading = (title, ...actions) => h('div', { className: 'head' }, h('h1', {}, title), h('div', {}, actions));
@@ -612,7 +615,7 @@ const views = {
       const list = q && !plain(title).includes(q) ? all.filter((c) => plain(c.fullName).includes(q)) : all;
       if ((!id || q) && !list.length) return null;
       const cat = g.categories.find((c) => c.id === id);
-      return h('section', { className: 'card group' }, h('div', { className: 'cat' }, h('h2', {}, title, h('small', {}, count(list.length, 'nChannels'))), cat && more(cat.id, cat.name), cat && h('div', { className: 'acts' }, button(t('rename'), () => renameCategory(cat)), button(t('access'), () => accessDialog(cat, true)), may('catdelete') && button(t('del'), () => openForm(t('deleteCat'), [h('p', { className: 'result' }, h('b', {}, cat.name)), h('p', {}, t('deleteCatText'))], t('del'), () => call('catdelete', { channelId: cat.id }), true), 'danger'))), list.length ? list.map(channelRow) : h('p', { className: 'soft' }, t('emptyCategory')));
+      return h('section', { className: 'card group' }, h('div', { className: 'cat' }, h('h2', {}, title, h('small', {}, count(list.length, 'nChannels'))), cat && more(cat.id, cat.name), cat && h('div', { className: 'acts' }, tile('pencil', t('rename'), () => renameCategory(cat)), tile('roles', t('access'), () => accessDialog(cat, true)), may('catdelete') && tile('bin', t('del'), () => openForm(t('deleteCat'), [h('p', { className: 'result' }, h('b', {}, cat.name)), h('p', {}, t('deleteCatText'))], t('del'), () => call('catdelete', { channelId: cat.id }), true)))), list.length ? list.map(channelRow) : h('p', { className: 'soft' }, t('emptyCategory')));
     };
     const box = h('div');
     const filter = h('input', { id: 'c-filter', type: 'search', className: 'sift', autocomplete: 'off', value: sift, placeholder: t('sift'), 'aria-label': t('sift') });

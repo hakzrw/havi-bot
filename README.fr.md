@@ -35,7 +35,7 @@ Il se souvient de toi : pas besoin de frapper à chaque fois. Actualise, et tu e
 
 Un nouveau tour dans son sac ? Haki envoie une petite carte bien rangée, pas un roman. 📬
 
-Il parle français ou anglais, une langue à la fois, et il tient dans ta poche : la version téléphone est faite pour les pouces, même sur les tout petits écrans. 👍 Quand ton appareil passe en sombre pour la nuit, Haki aussi. 🌙 Chaque menu est un jeu de cartes : lis, pioche, c'est fait. 🃏
+Il parle français ou anglais, une langue à la fois, et il tient dans ta poche : la version téléphone est faite pour les pouces, même sur les tout petits écrans. 👍 Quand ton appareil passe en sombre pour la nuit, Haki aussi. 🌙 Chaque menu est un jeu de cartes : lis, pioche, c'est fait. 🃏 Et chaque salon a sa petite rangée d'icônes colorées. 🎨
 
 ## Tu veux Haki sur ton serveur ?
 

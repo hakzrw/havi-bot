@@ -1,6 +1,9 @@
 // Every version of Haki, newest first, for the person who runs it. Only their portal shows this.
 // Add an entry on top with every release. A test checks that it is there. Times are in UTC.
 export const HISTORY = [
+  { version: '3.51.0', at: '2027-01-01T10:39Z',
+    en: ['Icons for the channel buttons', 'Under All channels, the text buttons of each channel and category are colored icon tiles. The name shows when you point at one or reach it with the keyboard.', 'Empty is an orange broom and Delete a red bin, a little apart from the others. Both still ask first.', 'On a phone or tablet, the words stay next to the icons.'],
+    fr: ['Des icônes pour les boutons des salons', 'Sous Tous les salons, les boutons de chaque salon et catégorie sont des icônes de couleur. Le nom apparaît quand tu pointes une icône ou que tu y arrives avec le clavier.', 'Vider est un balai orange et Supprimer une poubelle rouge, un peu à l\'écart des autres. Les deux demandent toujours avant.', 'Sur téléphone ou tablette, les mots restent à côté des icônes.'] },
   { version: '3.50.0', at: '2027-01-01T10:10Z',
     en: ['Dropdowns as cards', 'Every dropdown on the dashboard and in the Dev portal opens as cards, in light and dark. Many choices have a line about what they do.', 'Channels are grouped by category, servers show their picture and members, and saved replies show how they begin.', 'Lists with more than seven choices have a search box. On a phone, the list comes up from the bottom.'],
     fr: ['Les listes en cartes', 'Chaque liste du tableau de bord et du portail s\'ouvre en cartes, en clair et en sombre. Beaucoup de choix ont une ligne qui dit ce qu\'ils font.', 'Les salons sont rangés par catégorie, les serveurs montrent leur image et leurs membres, et les réponses enregistrées montrent leur début.', 'Les listes de plus de sept choix ont une recherche. Sur téléphone, la liste monte du bas de l\'écran.'] },
