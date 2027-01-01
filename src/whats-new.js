@@ -6,7 +6,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, Message
 
 // Each item is a row of the card: an emoji and a short bold name, then one line under it.
 export const NEWS = {
-  version: '3.53.1',
+  version: '3.54.0',
   // The version these public lines came with. News channels that had them don't get them twice.
   since: '3.53.0',
   title: 'Your roles climb a ladder 🪜',
@@ -14,9 +14,9 @@ export const NEWS = {
   items: ['🪜 **Strongest on top**\nEvery role has its rung and its own color, so you see at a glance who is above whom.', '🎒 **Groups right beside it**\nColored tags show which roles are in each group. Tap a group to change it.'],
   // The same in French.
   fr: { title: 'Tes rôles montent à l\'échelle 🪜', intro: 'La page Rôles a un nouveau look.', items: ['🪜 **Le plus fort en haut**\nChaque rôle a son barreau et sa couleur. Tu vois d\'un coup d\'œil qui est au-dessus de qui.', '🎒 **Les groupes juste à côté**\nDes étiquettes colorées montrent les rôles de chaque groupe. Touche un groupe pour le changer.'], 
-    owner: ['🔄 **Actualiser sans cligner**\nUn point doré sur le bouton ? Une nouvelle version de Haki t\'attend.'] },
+    owner: ['☕ **Ton statut, avec tes mots**\nChoisis « Écrire le tien », ajoute un emoji, et l\'équipe sait où tu es.'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🔄 **Refresh without the blink**\nA gold dot on the button? A new Haki is waiting for you.'],
+  owner: ['☕ **Your status, your words**\nPick "Write your own", add an emoji, and the team knows where you are.'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

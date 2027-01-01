@@ -34,7 +34,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     const list = data.tickets.filter((y) => !over(y) && (state().team?.lead || !y.assignee || y.assignee === data.people.find((p) => p.me)?.id) && !(y.mine && !state().team?.lead));
     if (!x && !list.length) { toast(t('tk_none')); return; }
     const which = x ? null : pickTicket(list);
-    const to = select('f-to', [...data.people.filter((p) => p.me || !p.boss).map((p) => [p.id, `${p.me ? t('tk_me') : p.name} · ${t(`sh_${p.status}`)} · ${t('sh_load').replace('{n}', p.tickets)}`]), ['', t('tk_nobody')]], x?.assignee ?? data.people.find((p) => p.status === 'available' && !p.boss)?.id ?? data.people.find((p) => p.me)?.id);
+    const to = select('f-to', [...data.people.filter((p) => p.me || !p.boss).map((p) => [p.id, `${p.me ? t('tk_me') : p.name} · ${t(`sh_${p.status}`)}${p.words ? ` (${p.words})` : ''} · ${t('sh_load').replace('{n}', p.tickets)}`]), ['', t('tk_nobody')]], x?.assignee ?? data.people.find((p) => p.status === 'available' && !p.boss)?.id ?? data.people.find((p) => p.me)?.id);
     openForm(x ? `${t('tk_assign')}: ${t('s_ticket')} ${x.id}` : t('tk_assign'), [which && field(t('s_ticket'), which), field(t('tk_to'), to), h('p', { className: 'soft' }, t('tk_told'))].filter(Boolean), t('tk_assign'), () => send('assign', { id: x?.id ?? Number(which.value), to: to.value || null }));
   }
 

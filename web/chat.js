@@ -21,7 +21,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
   const calls = callArea({ h, t, icon, toast, state, lang, people: () => data()?.people, title: (r) => titleOf(r), onTyping: (x) => heardTyping(x), onChange: () => refresh().then(redraw) });
   let spoken = 'team'; // the conversation in which a voice message began
   const voice = recorder({ h, t, icon, toast, change: () => redraw(), done: async (file) => { const to = spoken; busy += 1; redraw(); try { const f = await upload(file); stick = true; await send('say', { room: to, text: '', kind: 'voice', files: [f.id] }); } catch (e) { toast(e.message); } finally { busy -= 1; redraw(); } } });
-  const dot = (status) => h('i', { className: `presence ${status}`, 'aria-hidden': 'true' });
+  const dot = (status) => h('i', { className: `presence ${status}`, title: t(`sh_${status}`), 'aria-hidden': 'true' });
   const face = (x) => h('span', { className: 'face' }, x?.avatar ? h('img', { src: x.avatar, alt: '' }) : h('span', { className: 'pic' }, (x?.name ?? '?')[0].toUpperCase()), x?.status ? dot(x.status) : null);
   const badge = (n) => (n ? h('span', { className: 'badge' }, n > 99 ? '99+' : String(n)) : null);
   const channel = (r) => data()?.channels?.find((c) => c.room === r);
@@ -52,15 +52,31 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
   const typingText = () => { const all = [...(typers.get(now())?.values() ?? [])].map((x) => x.name); return all.length ? t(all.length > 1 ? 'ct_typings' : 'ct_typing').replace('{n}', names(all)) : ''; };
   function showTyping() { for (const el of document.querySelectorAll('.typing1')) el.textContent = typingText(); }
   function tellTyping() { if (Date.now() - toldTyping < 2500) return; toldTyping = Date.now(); post('/api/support/typing', { room: now() }).catch(() => {}); }
+  const told = (status, own) => t(status === 'available' && data().auto && !own.boss ? 'sh_nowOn' : 'done');
+  // What someone is doing: their own words, or one of the ready ones
+  const doing = (x) => x.words ?? t(`sh_${x.status}`);
+  // A status in someone's own words. They also say what it means for new tickets.
+  function ownStatus(own) {
+    const words = h('input', { id: 'f-words', maxLength: 40, required: true, autocomplete: 'off', value: own.words ?? '', placeholder: t('sh_ownHint') });
+    const add = (emoji) => { const rest = words.value.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''); words.value = `${emoji} ${rest}`.slice(0, 40); words.focus(); };
+    const kind = select('f-own', ['available', 'busy', 'away', 'off'].map((s) => [s, t(`sh_own_${s}`)]), own.words && ['available', 'busy', 'away', 'off'].includes(own.status) ? own.status : 'busy');
+    openForm(t('sh_ownTitle'), [field(t('sh_ownWords'), words), h('div', { className: 'emojis' }, ['☕', '🍽️', '🎧', '📚', '🏫', '🛠️', '🚗', '🤒', '🌴', '😴'].map((e) => h('button', { type: 'button', 'aria-label': e, onclick: () => add(e) }, e))), field(t('sh_ownKind'), kind), h('p', { className: 'soft' }, t('sh_ownSeen'))],
+      t('save'), () => send('shift', { status: kind.value, words: words.value }), false, () => told(kind.value, own));
+    words.focus();
+  }
   const myShift = () => {
     const own = me(); if (!own) return null;
-    const list = select('my-shift', SHIFTS.map((s) => [s, t(`sh_${s}`)]), own.status);
+    const list = select('my-shift', [...(own.words ? [['now', own.words]] : []), ['own', t(own.words ? 'sh_ownEdit' : 'sh_ownNew')], ...SHIFTS.map((s) => [s, t(`sh_${s}`)])], own.words ? 'now' : own.status);
     list.setAttribute('aria-label', t('sh_mine'));
-    list.onchange = async () => { list.blur(); try { await send('shift', { status: list.value }); toast(t(list.value === 'available' && data().auto && !own.boss ? 'sh_nowOn' : 'done')); } catch (e) { toast(e.message); redraw(); } };
+    list.onchange = async () => {
+      list.blur(); const status = list.value; if (status === 'now') return;
+      if (status === 'own') { list.value = own.words ? 'now' : own.status; ownStatus(own); return; }
+      try { await send('shift', { status }); toast(told(status, own)); } catch (e) { toast(e.message); redraw(); }
+    };
     return h('div', { className: 'mine' }, dot(own.status), list);
   };
   const person = (x) => h('button', { type: 'button', className: 'mate', 'aria-current': String(x.room === room), onclick: () => choose(x.room) }, face(x),
-    h('span', { className: 'who' }, h('b', {}, x.name), h('small', {}, x.last ? `${x.last.mine ? `${t('ct_you')} ` : ''}${x.last.text || t(x.last.kind === 'voice' ? 'vm_title' : x.last.kind === 'call' ? 'ca_call' : 'ct_file')}` : `${t(`sh_${x.status}`)} · ${position(x.title)}`)), badge(x.fresh));
+    h('span', { className: 'who' }, h('b', {}, x.name), h('small', {}, x.last ? `${x.last.mine ? `${t('ct_you')} ` : ''}${x.last.text || t(x.last.kind === 'voice' ? 'vm_title' : x.last.kind === 'call' ? 'ca_call' : 'ct_file')}` : `${doing(x)} · ${position(x.title)}`)), badge(x.fresh));
 
   // Files
   // Pictures get smaller before they are sent. That also takes out where a photo was made. A "Document" goes as it is.
@@ -282,7 +298,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
     const x = data(); const others = x.people.filter((y) => !y.me); const about = x.ticketRooms.filter((y) => y.part || y.room === room).slice(0, 8);
     return [h('h2', { className: 'hid1' }, t('channels')), ...x.channels.map((c) => item1(c.room, sign(c.leads ? 'lock' : 'channels'), channelName(c), c.last, c.fresh)),
       ...(about.length ? [h('h2', { className: 'hid1' }, t('ct_about')), ...about.map((y) => item1(y.room, sign('tickets'), `${y.ticket}. ${ticketIn(y.room)?.handle ?? ''}`, y.last, y.fresh))] : []),
-      h('h2', { className: 'hid1' }, t('ct_people')), ...(others.length ? others.map((y) => { const pic = disc(y); pic.append(dot(y.status)); return item1(y.room, pic, y.name, y.last, y.fresh, `${t(`sh_${y.status}`)} · ${position(y.title)}`, true); }) : [h('p', { className: 'soft' }, t('ct_alone'))])];
+      h('h2', { className: 'hid1' }, t('ct_people')), ...(others.length ? others.map((y) => { const pic = disc(y); pic.append(dot(y.status)); return item1(y.room, pic, y.name, y.last, y.fresh, `${doing(y)} · ${position(y.title)}`, true); }) : [h('p', { className: 'soft' }, t('ct_alone'))])];
   }
   function results() {
     if (!found) return [h('p', { className: 'soft' }, t('loading'))];
@@ -312,7 +328,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
     const lead = own && state().team?.lead;
     const box = h('section', { className: 'conversation', ...catches },
       h('div', { className: 'talkHead' }, h('button', { type: 'button', className: 'back', 'aria-label': t('ct_back'), onclick: () => { open = false; redraw(); } }, '‹'), other ? disc(other) : own ? sign(own.leads ? 'lock' : 'channels') : ticket ? sign('tickets') : null,
-        h('div', { className: 'who' }, h('b', {}, titleOf(room)), h('small', {}, h('span', { className: 'count1' }, other ? `${t(`sh_${other.status}`)} · ${position(other.title)}` : ticket ? t('ct_hidden').replace('{n}', ticket.handle) : `${own?.leads ? `${t('ct_leadsOnly')} · ` : ''}${t(people === 1 ? 'ct_member' : 'ct_members').replace('{n}', people)}`), h('span', { className: 'typing1' }, typingText()))),
+        h('div', { className: 'who' }, h('b', {}, titleOf(room)), h('small', {}, h('span', { className: 'count1' }, other ? `${doing(other)} · ${position(other.title)}` : ticket ? t('ct_hidden').replace('{n}', ticket.handle) : `${own?.leads ? `${t('ct_leadsOnly')} · ` : ''}${t(people === 1 ? 'ct_member' : 'ct_members').replace('{n}', people)}`), h('span', { className: 'typing1' }, typingText()))),
         ticket ? button(t('ct_openTicket'), () => openTicket(ticket)) : null, lead && !small() ? round('pencil', 'ct_chanEdit', () => channelDialog(own)) : null,
         talk ? round('pin', 'ct_info', () => { panel = !beside; redraw(); }, { 'aria-pressed': String(Boolean(beside)) }) : null,
         ticket ? null : live ? h('button', { type: 'button', className: 'main join', disabled: calls.room() === room, onclick: () => calls.start(room, live.video) }, icon(live.video ? 'video' : 'phone'), calls.room() === room ? t('ca_inCall') : t('ca_join').replace('{n}', live.people.length)) : [round('phone', 'ca_phone', () => calls.start(room, false), { disabled: people < 2 }), round('video', 'ca_video', () => calls.start(room, true), { disabled: people < 2 })]),
@@ -330,7 +346,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu && !isDialogOpen()) { const id = menu; menu = null; redraw(); document.querySelector(`[data-id="${id}"] .tools [aria-haspopup]`)?.focus({ preventScroll: true }); }
     if (e.key === 'Escape' && plus && !isDialogOpen()) { plus = false; redraw(); document.querySelector('.plus')?.focus(); } });
   // Who is at work now, for the overview
-  const atWork = () => h('section', { className: 'card' }, h('div', { className: 'cat flat' }, h('h2', {}, t('sh_title')), myShift()), h('div', { className: 'crew' }, data().people.map((x) => h('div', {}, face(x), h('span', { className: 'who' }, h('b', {}, x.me ? `${x.name} (${t('ct_me')})` : x.name), h('small', {}, `${t(`sh_${x.status}`)} · ${t('sh_load').replace('{n}', x.tickets)}`))))));
+  const atWork = () => h('section', { className: 'card' }, h('div', { className: 'cat flat' }, h('h2', {}, t('sh_title')), myShift()), h('div', { className: 'crew' }, data().people.map((x) => h('div', {}, face(x), h('span', { className: 'who' }, h('b', {}, x.me ? `${x.name} (${t('ct_me')})` : x.name), h('small', {}, `${doing(x)} · ${t('sh_load').replace('{n}', x.tickets)}`))))));
   const keep = () => ({ room, open, drafts, waiting, replying, editing }); const inWork = () => Boolean(calls.room() || voice.on() || busy);
   const restore = (x) => { room = x.room; open = x.open; Object.assign(drafts, x.drafts); Object.assign(waiting, x.waiting); Object.assign(replying, x.replying); Object.assign(editing, x.editing); };
   return { keep, restore, busy: inWork, page, within, inside: () => Boolean(inside), hear, connect: () => calls.connect(), again: () => calls.redraw(), atWork, upload, where: () => `room=${encodeURIComponent(now())}${place ? `&at=${place}` : ''}`, go: (next) => choose(next), who, name: (id) => who(id)?.name ?? t('tk_nobody') };

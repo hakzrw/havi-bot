@@ -94,6 +94,14 @@ test('tickets go to whoever is available, and back when nobody started', async (
   const third = await open('three'); assert.equal(who(third), null);
   await ask(ANA, 'GET', '/api/state'); assert.equal(ctx.team.shift(ANA).status, 'available'); assert.equal(who(third), ANA); // back at the page
   shift.at = shift.seen = Date.now() - 13 * 3_600_000; assert.equal(ctx.team.shift(ANA).status, 'off');
+  // A status in someone's own words. What it means for tickets is still one of the ready ones.
+  await post(ANA, 'shift', { status: 'busy', words: `  ☕ Coffee\n with\u202e Ben ${'x'.repeat(60)}` }); const own = ctx.team.data.shifts[ANA];
+  assert.equal(ctx.team.shift(ANA).status, 'busy'); assert.ok(ctx.team.shift(ANA).words.startsWith('☕ Coffee with Ben x')); assert.equal([...ctx.team.shift(ANA).words].length, 40); assert.equal(ctx.team.people(BEN).find((x) => x.id === ANA).words, own.words);
+  own.at = own.seen = Date.now() - 11 * 60_000; assert.deepEqual([ctx.team.shift(ANA).status, ctx.team.shift(ANA).words], ['away', own.words]);
+  own.at = own.seen = Date.now() - 13 * 3_600_000; assert.deepEqual([ctx.team.shift(ANA).status, ctx.team.shift(ANA).words], ['off', undefined]);
+  await post(ANA, 'shift', { status: 'available', words: 'Ask me' }); ctx.team.data.shifts[ANA].at = ctx.team.data.shifts[ANA].seen = Date.now() - 11 * 60_000; assert.deepEqual([ctx.team.shift(ANA).status, ctx.team.shift(ANA).words], ['away', undefined]);
+  assert.equal((await post(ANA, 'shift', { status: 'lunch', words: 'x' })).status, 400); await post(ANA, 'shift', { status: 'off', words: '🌴 Back on Monday' }); assert.equal(ctx.team.shift(ANA).words, '🌴 Back on Monday');
+  await post(ANA, 'shift', { status: 'off' }); assert.equal(ctx.team.shift(ANA).words, undefined);
   await post(BOSS, 'auto', { on: false }); await post(BEN, 'shift', { status: 'available' });
   assert.equal(who(await open('four')), null);
   assert.equal((await post(LEA, 'auto', { on: true })).status, 403);
