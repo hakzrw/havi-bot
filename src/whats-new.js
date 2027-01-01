@@ -6,15 +6,14 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, Message
 
 // Each item is a row of the card: an emoji and a short bold name, then one line under it.
 export const NEWS = {
-  version: '3.52.0',
+  version: '3.53.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.52.0',
-  title: 'Haki tidies the keys 🗝️',
-  intro: 'What a role can do now fits in a few neat drawers.',
-  items: ['🗂️ **Drawers, not a long list**\nMessages, voice, moderation: open the one you need, leave the rest shut.', '✨ **More keys on the ring**\nPolls, voice messages, the soundboard and lots more can be switched on too.'],
+  since: '3.53.0',
+  title: 'Your roles climb a ladder 🪜',
+  intro: 'The Roles page got a fresh look.',
+  items: ['🪜 **Strongest on top**\nEvery role has its rung and its own color, so you see at a glance who is above whom.', '🎒 **Groups right beside it**\nColored tags show which roles are in each group. Tap a group to change it.'],
   // The same in French.
-  fr: { title: 'Haki range les clés 🗝️', intro: 'Ce qu\'un rôle peut faire tient maintenant dans quelques tiroirs bien rangés.', items: ['🗂️ **Des tiroirs, pas une longue liste**\nMessages, vocal, modération : ouvre celui qu\'il te faut, laisse les autres fermés.', '✨ **Plus de clés au trousseau**\nSondages, messages vocaux, boîte à sons et bien d\'autres peuvent aussi être activés.'],
-    owner: [] },
+  fr: { title: 'Tes rôles montent à l\'échelle 🪜', intro: 'La page Rôles a un nouveau look.', items: ['🪜 **Le plus fort en haut**\nChaque rôle a son barreau et sa couleur. Tu vois d\'un coup d\'œil qui est au-dessus de qui.', '🎒 **Les groupes juste à côté**\nDes étiquettes colorées montrent les rôles de chaque groupe. Touche un groupe pour le changer.'], owner: [] },
   // Only for the person who runs Haki. Never shown by /new.
   owner: [],
 };

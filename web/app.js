@@ -504,6 +504,14 @@ function channelRow(c) {
       may('delete') && tile('bin', t('del'), () => deleteDialog(c))));
 }
 
+// Gives an element a role's color, and a shade of it that stays readable as text on a light and on a dark page.
+function inColor(el, hex) {
+  const rgb = [1, 3, 5].map((i) => parseInt((hex || '#99aab5').slice(i, i + 2), 16));
+  const light = (c) => c.reduce((sum, v, i) => sum + [0.2126, 0.7152, 0.0722][i] * ((v / 255) <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4), 0);
+  const shade = (to, page) => { for (let n = 0; ; n += 0.05) { const c = rgb.map((v) => Math.round(v + (to - v) * n)); const [a, b] = [light(c), page].sort((x, y) => y - x); if (n >= 1 || (a + 0.05) / (b + 0.05) >= 4.6) return `rgb(${c.join(' ')})`; } };
+  el.style.setProperty('--r', `rgb(${rgb.join(' ')})`); el.style.setProperty('--rl', shade(0, 0.86)); el.style.setProperty('--rd', shade(255, 0.03));
+  return el;
+}
 const heading = (title, ...actions) => h('div', { className: 'head' }, h('h1', {}, title), h('div', {}, actions));
 
 function moderateDialog(action, person, after) {
@@ -834,14 +842,22 @@ Object.assign(views, {
       h('div', { className: 'tiles' }, Object.entries(TEMPLATES).map(([key, plan]) => h('section', { className: 'card' }, h('h2', {}, `${plan.emoji} ${word(plan.name, lang)}`), h('p', { className: 'soft' }, plan.categories.map(([c]) => word(c, lang)).join(', ')), button(t('open'), () => show(key)))))];
   },
   roles(g) {
-    return [heading(t('roles'), h('div', { className: 'acts' }, may('rolesort') && button(t('ro_sort'), people.sort), button(t('newRole'), () => roleDialog(), 'main'))), h('p', { className: 'soft' }, t('rolesHelp')), h('br'),
-      h('section', { className: 'card' }, h('div', { className: 'cat flat' }, h('h2', {}, t('groups')), emptyGroups().length ? button(t('addDefaults'), defaultsDialog, 'main') : null), h('p', { className: 'soft' }, t('groupsHelp')),
-        Object.keys(GROUPS).map((key) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, groupName(key)), h('small', {}, g.roles.filter((r) => g.groups[key].includes(r.id)).map((r) => r.name).join(', ') || t('groupEmpty'))), h('div', { className: 'acts' }, button(t('edit'), () => groupDialog(key)))))),
-      h('section', { className: 'card' }, g.roles.map((r) => {
-        const dot = h('span', { className: 'swatch' }); dot.style.background = r.color || 'var(--soft)';
-        return h('div', { className: 'row' }, dot, h('div', { className: 'what' }, h('b', {}, r.name), r.permissions.includes('Administrator') && h('span', { className: 'tag time' }, t('l_admin'))),
-          r.can ? h('div', { className: 'acts' }, !r.everyone && may('rolerename') && button(t('rename'), () => people.rename(r)), button(t('edit'), () => roleDialog(r)), !r.everyone && may('roledelete') && button(t('del'), () => openForm(t('deleteRole'), [h('p', { className: 'result' }, h('b', {}, r.name)), h('p', {}, t('deleteRoleText'))], t('del'), () => call('roledelete', { roleId: r.id }), true), 'danger')) : h('small', { className: 'soft' }, t('cantRole')));
-      }))];
+    const stuck = g.roles.some((r) => !r.can && !r.managed && !r.everyone);
+    const does = (r) => { const all = r.permissions.includes('Administrator'); return [t(`rl_${all ? 'admin' : levelOf(r.permissions)}`), all ? ROLE_PERMS.length : r.permissions.length]; };
+    const step = (r) => {
+      const [x, n] = does(r); const fill = (key) => t(key).replace('{x}', x).replace('{n}', n).replace('{all}', ROLE_PERMS.length);
+      return inColor(h('li', {}, h('span', { className: 'knot', 'aria-hidden': 'true' }), h('div', { className: 'rung' }, h('div', { className: 'what' }, h('b', {}, r.name), h('small', { title: fill('rl_lineLong') }, fill('rl_line'))),
+        r.can ? h('div', { className: 'acts', role: 'group', 'aria-label': r.name }, guild().may && !r.everyone && may('rolerename') && tile('note', t('rename'), () => people.rename(r), 'temp'), tile('pencil', t('edit'), () => roleDialog(r), 'roles'),
+          !r.everyone && may('roledelete') && tile('bin', t('del'), () => openForm(t('deleteRole'), [h('p', { className: 'result' }, h('b', {}, r.name)), h('p', {}, t('deleteRoleText'))], t('del'), () => call('roledelete', { roleId: r.id }), true))) : h('small', { className: 'soft fixed' }, t('cantRole')))), r.color);
+    };
+    const set = (key) => {
+      const own = g.roles.filter((r) => g.groups[key].includes(r.id)); const extra = own.length - 8;
+      return h('button', { type: 'button', className: 'set', onclick: () => groupDialog(key) }, h('b', {}, groupName(key)),
+        h('span', { className: 'inset' }, own.length ? own.slice(0, extra > 1 ? 7 : 8).map((r) => inColor(h('span', { className: 'chip1' }, r.name), r.color)) : h('small', {}, t('groupEmpty')), extra > 1 && h('small', {}, `+${extra + 1}`)), icon('pencil'));
+    };
+    return [heading(t('roles'), h('div', { className: 'acts' }, may('rolesort') && button(t('ro_sort'), people.sort), button(t('newRole'), () => roleDialog(), 'main'))), stuck && h('p', { className: 'notice' }, t('rolesHelp')),
+      h('div', { className: 'ladder' }, h('section', {}, h('div', { className: 'cat flat' }, h('h2', {}, t('roles'), ' ', h('small', {}, t('rl_order')))), h('ol', { className: 'rungs' }, g.roles.map(step))),
+        h('section', {}, h('div', { className: 'cat flat' }, h('h2', {}, t('groups'), ' ', h('small', {}, t('rl_many')))), h('div', { className: 'sets' }, Object.keys(GROUPS).map(set)), emptyGroups().length ? button(t('addDefaults'), defaultsDialog) : null))];
   },
   guard(g) {
     const { raid, age, bots } = g.guard;
