@@ -162,7 +162,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
   }
   const TONES = [['#7a3fb0', '#d3b0ff'], ['#0f6f63', '#7fe0cf'], ['#a3460f', '#ffb98a'], ['#a32a5e', '#ff9fc4'], ['#2a5fa8', '#9cc8ff'], ['#5d6b12', '#d4e07a']];
   const tone = (id) => TONES[[...String(id)].reduce((n, c) => n + Number(c), 0) % TONES.length];
-  const ticks = (seen) => h('span', { className: seen ? 'ticks seen' : 'ticks', role: 'img', title: t(seen ? 'ct_seen' : 'ct_unseen'), 'aria-label': t(seen ? 'ct_seen' : 'ct_unseen') }, icon('ticks'));
+  const ticks = (seen) => h('span', { className: seen ? 'receipt seen' : 'receipt', role: 'img', title: t(seen ? 'ct_seen' : 'ct_unseen'), 'aria-label': t(seen ? 'ct_seen' : 'ct_unseen') }, icon('ticks'));
   const disc = (x) => { const el = face({ ...x, status: null }); const pic = el.querySelector('.pic'); if (pic) pic.style.background = tone(x.id)[0]; return el; };
   const fits = (box) => { box.style.height = 'auto'; box.style.height = `${Math.min(box.scrollHeight + 2, 160)}px`; };
 
