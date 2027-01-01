@@ -6,14 +6,14 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, Message
 
 // Each item is a row of the card: an emoji and a short bold name, then one line under it.
 export const NEWS = {
-  version: '3.50.0',
+  version: '3.51.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.50.0',
-  title: 'Haki shuffles the cards 🃏',
-  intro: 'Every dropdown on the website got a fresh look.',
-  items: ['🃏 **Pick a card**\nEach choice is a card, and many tell you what they do.', '🔎 **Long list? Just type**\nA few letters, and your channel jumps out of the pile.'],
+  since: '3.51.0',
+  title: 'Haki opens the paint box 🎨',
+  intro: 'The buttons next to your channels are now colorful little icons.',
+  items: ['🖍️ **A color for everything**\nPoint at an icon and it tells you its name.', '🧹 **Broom or bin?**\nThe broom sweeps the messages, the bin takes the whole channel. Haki still asks first.'],
   // The same in French.
-  fr: { title: 'Haki bat les cartes 🃏', intro: 'Toutes les listes du site ont un nouveau look.', items: ['🃏 **Pioche une carte**\nChaque choix est une carte, et beaucoup te disent ce qu\'elles font.', '🔎 **Longue liste ? Écris**\nQuelques lettres, et ton salon sort du paquet.'], owner: [] },
+  fr: { title: 'Haki sort les couleurs 🎨', intro: 'Les boutons à côté de tes salons sont maintenant de petites icônes colorées.', items: ['🖍️ **Une couleur pour tout**\nPointe une icône et elle te dit son nom.', '🧹 **Balai ou poubelle ?**\nLe balai balaie les messages, la poubelle emporte tout le salon. Haki demande toujours avant.'], owner: [] },
   // Only for the person who runs Haki. Never shown by /new.
   owner: [],
 };
