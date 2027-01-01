@@ -97,7 +97,23 @@ function h(tag, props = {}, ...children) {
     else el.setAttribute(k, v);
   }
   el.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
+  if (/^row( |$)/.test(props.className ?? '')) dress(el);
   return el;
+}
+// A row is a card. It starts with a colored square: the page's sign, in green for on and grey for off. Edit, rename and delete are icons.
+const TONES = { g: ['verify', 'rules', 'welcome', 'members', 'support', 'devs', 'training', 'growth'], y: ['announce', 'schedule', 'polls', 'social', 'stars', 'coins', 'giveaways', 'updates', 'levels'], p: ['ideas', 'birthdays', 'menus', 'invites', 'alertset'], b: ['guard', 'moderation', 'automod', 'logs', 'backups', 'servers', 'temp', 'me', 'errors'] };
+const toneOf = (v) => Object.keys(TONES).find((k) => TONES[k].includes(v)) ?? 'v';
+const square = (sign, tone) => h('span', { className: `sq q-${tone}`, 'aria-hidden': 'true' }, sign);
+function dress(el) {
+  const first = el.firstElementChild; const acts = el.querySelector(':scope>.acts');
+  if (first?.classList.contains('what') && ICONS[view]) {
+    const tag = first.querySelector(':scope>.tag'); const has = (c) => tag?.classList.contains(c);
+    el.prepend(square(icon(view), has('good') ? 'g' : has('shut') ? 'o' : tag?.textContent === t('off') ? 'n' : toneOf(view)));
+  }
+  for (const b of acts?.querySelectorAll('button') ?? []) {
+    const sign = b.childElementCount || b.classList.contains('main') ? null : { [t('edit')]: ['pencil', 'roles'], [t('rename')]: ['pencil', 'roles'], [t('del')]: ['bin', 'bin'] }[b.textContent];
+    if (sign) { b.replaceChildren(icon(sign[0]), h('span', {}, b.textContent)); b.className = `tile1 t-${sign[1]}`; }
+  }
 }
 const ICONS = {
   fold: 'M9 6l6 6-6 6',
@@ -142,7 +158,7 @@ function showFind(on) { document.body.classList.toggle('search', on); $('look').
 // Shows the buttons of a row on a phone. Wider screens always show them.
 const openRows = new Set();
 const more = (id, name) => h('button', { type: 'button', className: 'more', 'aria-expanded': String(openRows.has(id)), 'aria-label': `${t('more')}: ${name}`, onclick: (e) => { const on = !openRows.has(id); if (on) openRows.add(id); else openRows.delete(id); e.currentTarget.setAttribute('aria-expanded', String(on)); } }, icon('dots'));
-const go = (v) => { view = v; showMenu(false); showFind(false); sift = ''; render(); window.scrollTo(0, 0); if (SAFETY.has(v)) loadSafety().then(render); if (HELP.has(v)) help.refresh().then(render); };
+const go = (v) => { view = v; showMenu(false); showFind(false); sift = ''; only = ''; render(); window.scrollTo(0, 0); if (SAFETY.has(v)) loadSafety().then(render); if (HELP.has(v)) help.refresh().then(render); };
 const button = (label, onclick, cls = '') => h('button', { type: 'button', className: cls, onclick }, label);
 // A colored tile with an icon. Its name shows when you point at it, and stays next to it on a touch screen.
 const tile = (pic, label, onclick, color = pic) => h('button', { type: 'button', className: `tile1 t-${color}`, onclick }, icon(pic), h('span', {}, label));
@@ -172,6 +188,7 @@ const about = (c) => (c.expiresAt ? `${t(c.ending === 'delete' ? 'willDelete' : 
 let pingChoice = 'none'; // survives a redraw
 let ping = null;
 const pingText = () => (ping === null ? '–' : `${ping} ms`);
+let only = ''; // the line picked beside the channels
 let sift = ''; // the filter on the channels page
 let toastTimer;
 function toast(message) {
@@ -489,13 +506,12 @@ function renameCategory(cat) {
 }
 
 function channelRow(c) {
-  return h('div', { className: 'row' },
-    h('span', { className: c.locked ? 'lamp shut' : 'lamp', 'aria-hidden': 'true' }),
+  return h('div', { className: 'row six' },
+    square(icon(isVoice(c.type) ? 'rooms' : c.type === 'announcement' ? 'announce' : c.type === 'forum' ? 'chat' : 'channels'), c.private ? 'v' : c.type === 'announcement' ? 'y' : isVoice(c.type) ? 'g' : 'b'),
     h('div', { className: 'what' }, h('b', {}, c.fullName),
       c.type !== 'text' && h('span', { className: 'tag' }, t(c.type)), c.private && h('span', { className: 'tag' }, t('private')), c.locked && h('span', { className: 'tag shut' }, t('locked')), c.hidden && h('span', { className: 'tag' }, t('hidden')),
       c.expiresAt && h('span', { className: 'tag time' }, when(c.expiresAt)),
       c.topic && h('small', {}, c.topic)),
-    more(c.id, c.name),
     h('div', { className: 'acts' }, tile('pencil', t('edit'), () => editDialog(c)),
       tile('roles', t('access'), () => accessDialog(c)),
       !isVoice(c.type) && tile(c.locked ? 'unlock' : 'lock', t(c.locked ? 'unlock' : 'lock'), (e) => run(e.currentTarget, c.locked ? 'unlock' : 'lock', { channelId: c.id }), 'lock'),
@@ -504,6 +520,10 @@ function channelRow(c) {
       may('delete') && tile('bin', t('del'), () => deleteDialog(c))));
 }
 
+// The card beside a list. Each line shows how many there are, and picking it shows only those.
+function beside(title, lines) {
+  return h('section', { className: 'side1' }, h('div', { className: 'cat flat' }, h('h2', {}, title, ' ', h('small', {}, t('sd_tap')))), h('div', { className: 'sets', role: 'group', 'aria-label': title }, lines.map((x) => h('button', { type: 'button', className: 'set pick', disabled: !x.n && !x.on, 'aria-pressed': String(x.on), onclick: x.pick }, h('b', {}, x.title), x.text && h('small', {}, x.text), h('em', {}, String(x.n))))));
+}
 // Gives an element a role's color, and a shade of it that stays readable as text on a light and on a dark page.
 function inColor(el, hex) {
   const rgb = [1, 3, 5].map((i) => parseInt((hex || '#99aab5').slice(i, i + 2), 16));
@@ -618,10 +638,12 @@ const views = {
     )];
   },
   channels(g) {
+    const kinds = { open: (c) => !c.locked && !c.private, locked: (c) => c.locked, private: (c) => c.private, timed: (c) => c.expiresAt };
+    if (only && !g.channels.some(kinds[only])) only = '';
     const group = (title, id, q) => {
-      const all = g.channels.filter((c) => c.parentId === id);
+      const all = g.channels.filter((c) => c.parentId === id && (!only || kinds[only](c)));
       const list = q && !plain(title).includes(q) ? all.filter((c) => plain(c.fullName).includes(q)) : all;
-      if ((!id || q) && !list.length) return null;
+      if ((!id || q || only) && !list.length) return null;
       const cat = g.categories.find((c) => c.id === id);
       return h('section', { className: 'card group' }, h('div', { className: 'cat' }, h('h2', {}, title, h('small', {}, count(list.length, 'nChannels'))), cat && more(cat.id, cat.name), cat && h('div', { className: 'acts' }, tile('pencil', t('rename'), () => renameCategory(cat)), tile('roles', t('access'), () => accessDialog(cat, true)), may('catdelete') && tile('bin', t('del'), () => openForm(t('deleteCat'), [h('p', { className: 'result' }, h('b', {}, cat.name)), h('p', {}, t('deleteCatText'))], t('del'), () => call('catdelete', { channelId: cat.id }), true)))), list.length ? list.map(channelRow) : h('p', { className: 'soft' }, t('emptyCategory')));
     };
@@ -633,15 +655,15 @@ const views = {
       box.replaceChildren(...(found.length || !q ? found : [h('div', { className: 'empty' }, t('siftNone'))]));
     };
     filter.oninput = draw; draw();
-    const locked = g.channels.filter((c) => c.locked).length; const timed = g.channels.filter((c) => c.expiresAt).length;
+    const signs = { '': '#️⃣', open: '🟢', locked: '🔒', private: '🙈', timed: '⏳' };
+    const side = beside(t('sd_glance'), Object.keys(signs).map((k) => ({ id: k, on: only === k, title: `${signs[k]} ${t(`sd_${k || 'all'}`)}`, text: t(`sd_${k || 'all'}Text`), n: k ? g.channels.filter(kinds[k]).length : g.channels.length, pick: () => { only = k; render(); } })));
     return [h('div', { className: 'head' }, h('h1', {}, t('channels')), filter, h('div', {}, button(t('newCategory'), categoryDialog), button(t('newChannel'), () => createDialog(false), 'main'))),
-      h('p', { className: 'soft' }, t('summary').replace('{n}', count(g.channels.length, 'nChannels')).replace('{c}', count(g.categories.length, 'nCategories')).replace('{l}', count(locked, 'nLocked')).replace('{t}', count(timed, 'nTimed'))), h('br'),
-      planNames(layout(), g.style).length ? h('div', { className: 'notice' }, h('p', {}, t('namesWrong')), button(t('namesReview'), () => namesDialog(false), 'btn')) : null, box];
+      planNames(layout(), g.style).length ? h('div', { className: 'notice' }, h('p', {}, t('namesWrong')), button(t('namesReview'), () => namesDialog(false), 'btn')) : null, h('div', { className: 'ladder wide' }, box, side)];
   },
   temp(g) {
     const list = g.channels.filter((c) => c.expiresAt).sort((a, b) => a.expiresAt - b.expiresAt);
     return [heading(t('temp'), button(t('useExisting'), () => timerDialog()), button(t('newTemp'), () => createDialog(true), 'main')), h('p', { className: 'soft' }, t('tempHelp')), h('br'),
-      list.length ? h('section', { className: 'card' }, list.map((c) => h('div', { className: 'row' }, h('span', { className: c.locked ? 'lamp shut' : 'lamp', 'aria-hidden': 'true' }),
+      list.length ? h('section', { className: 'card' }, list.map((c) => h('div', { className: 'row' }, square(icon('temp'), c.locked ? 'o' : 'g'),
         h('div', { className: 'what' }, h('b', {}, c.fullName), h('small', {}, about(c))),
         h('div', { className: 'acts' }, button(t('changeTimer'), () => timerDialog(c)), button(t('keep'), (e) => run(e.currentTarget, 'keep', { channelId: c.id })), may('delete') && button(t('del'), () => deleteDialog(c), 'danger')))))
         : h('div', { className: 'empty' }, t('tempEmpty'))];
@@ -970,7 +992,7 @@ const shield = shieldPages({ h, t, button, field, select, heading, state: () => 
 views.logs = shield.logs;
 Object.assign(views, movePages({ h, t, button, field, select, heading, call, openForm, guild, state: () => state, toast, go, when }));
 Object.assign(views, clubPages({ h, t, button, field, select, heading, call, run, openForm, guild, state: () => state, when }));
-const people = peoplePages({ h, t, button, field, select, heading, call, toast, openForm, guild, state: () => state, lang: () => lang, when, may, moderate: moderateDialog, redraw: () => { if (view === 'members' && !$('dialog').open) render(); }, groupName, styleSample, count });
+const people = peoplePages({ h, t, button, field, select, heading, call, toast, openForm, guild, state: () => state, lang: () => lang, when, may, moderate: moderateDialog, redraw: () => { if (view === 'members' && !$('dialog').open) render(); }, groupName, styleSample, count, inColor, beside });
 views.members = (g) => people.members(g);
 Object.assign(views, doorPages({ h, t, button, field, select, heading, call, run, toast, openForm, guild, state: () => state, lang: () => lang, niche, markdown }));
 const charts = makeCharts({ h, lang: () => lang });

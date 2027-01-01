@@ -31,6 +31,8 @@ export async function listMembers(guild, { query, roleId, page = 0 }, { by, sees
     all = [...guild.members.cache.values()].filter((m) => !q || m.id === q || [m.displayName, m.user.username, m.user.globalName].some((x) => x?.toLowerCase().includes(q)));
   } else if (!q) return { all: false, list: [], total: 0, pages: 0, page: 0 };
   else all = /^\d{15,22}$/.test(q) ? [await guild.members.fetch(q).catch(() => null)].filter(Boolean) : [...(await guild.members.search({ query: q, limit: 100 })).values()];
+  // How many there are of each kind, for the card beside the list.
+  const counts = seesJoins && !q ? { all: all.length, bots: all.filter((m) => m.user.bot).length, timeout: all.filter((m) => m.communicationDisabledUntilTimestamp > Date.now()).length, ...Object.fromEntries([...guild.roles.cache.values()].filter((r) => r.id !== guild.id).map((r) => [r.id, all.filter((m) => m.roles.cache.has(r.id)).length])) } : null;
   if (roleId === 'bots') all = all.filter((m) => m.user.bot);
   else if (roleId === 'timeout') all = all.filter((m) => m.communicationDisabledUntilTimestamp > Date.now());
   else if (roleId) all = all.filter((m) => m.roles.cache.has(String(roleId)));
@@ -38,7 +40,7 @@ export async function listMembers(guild, { query, roleId, page = 0 }, { by, sees
   all.sort((a, b) => (b.id === guild.ownerId) - (a.id === guild.ownerId) || b.roles.highest.position - a.roles.highest.position || a.displayName.localeCompare(b.displayName));
   const pages = Math.ceil(all.length / PAGE); const at = Math.max(0, Math.min(pages - 1, Number.isInteger(page) ? page : 0));
   const count = new Map(); for (const c of cases.data) if (c.guildId === guild.id) count.set(c.userId, (count.get(c.userId) ?? 0) + 1);
-  return { all: seesJoins === true, list: all.slice(at * PAGE, (at + 1) * PAGE).map((m) => describe(guild, m, by, count)), total: all.length, pages, page: at };
+  return { all: seesJoins === true, counts, list: all.slice(at * PAGE, (at + 1) * PAGE).map((m) => describe(guild, m, by, count)), total: all.length, pages, page: at };
 }
 
 // Gives and takes several roles at once. Only what differs is changed, and every role is checked.

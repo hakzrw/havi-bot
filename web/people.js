@@ -2,7 +2,7 @@ import { GROUPS } from '/templates.js';
 import { NICHES } from '/niches.js';
 
 // The member panel, the order of the roles, and taking over a server that already exists.
-export function peoplePages({ h, t, button, field, select, heading, call, toast, openForm, guild, state, lang, when, may, moderate, redraw, groupName, styleSample, count }) {
+export function peoplePages({ h, t, button, field, select, heading, call, toast, openForm, guild, state, lang, when, may, moderate, redraw, groupName, styleSample, count, inColor, beside }) {
   let want = { query: '', roleId: '', page: 0 }; let got = null; let at = 0; let turn = 0; let failed = null;
   const color = (r) => { const dot = h('span', { className: 'swatch', 'aria-hidden': 'true' }); dot.style.background = r.color || 'var(--soft)'; return dot; };
   const face = (m) => h('span', { className: 'face' }, m.avatar ? h('img', { src: m.avatar, alt: '', loading: 'lazy' }) : h('span', { className: 'pic' }, (m.name[0] ?? '?').toUpperCase()));
@@ -12,13 +12,19 @@ export function peoplePages({ h, t, button, field, select, heading, call, toast,
     try { const r = await call('memberlist', want); if (mine !== turn || guild()?.id !== g.id) return; got = { ...r, guildId: g.id }; failed = null; } catch (e) { if (mine !== turn) return; got = null; failed = { guildId: g.id, text: e.message }; }
     if (document.activeElement?.id === 'm-find') draw(); else redraw();
   }
-  let box = null;
+  let box = null; let side = null; let roleBox = null; let tally = null;
   const names = (m) => m.roles.map((id) => guild().roles.find((r) => r.id === id)).filter(Boolean);
   const row = (m) => { const roles = names(m); return h('div', { className: 'row person' }, face(m), h('div', { className: 'what' }, h('b', {}, m.name), m.owner && h('span', { className: 'tag time' }, t('pp_owner')), m.bot && h('span', { className: 'tag' }, t('pp_bot')), m.timeoutUntil && h('span', { className: 'tag shut' }, t('pp_timeout')),
-    h('small', {}, m.username), roles.length ? h('div', { className: 'roles' }, roles.slice(0, 4).map((r) => h('span', { className: 'role' }, color(r), r.name)), roles.length > 4 ? h('span', { className: 'role' }, `+${roles.length - 4}`) : null) : null),
+    h('small', {}, [m.username, m.joined && t('pp_joined').replace('{d}', new Intl.DateTimeFormat(lang(), { dateStyle: 'medium' }).format(m.joined))].filter(Boolean).join(' · ')), roles.length ? h('div', { className: 'roles' }, roles.slice(0, 4).map((r) => inColor(h('span', { className: 'chip1' }, r.name), r.color)), roles.length > 4 ? h('small', {}, `+${roles.length - 4}`) : null) : null),
   h('div', { className: 'acts' }, button(t('pp_manage'), () => person(m)))); };
   function draw() {
     if (!box) return; const g = guild();
+    if (got?.guildId === g.id && got.counts) tally = { guildId: g.id, n: got.counts };
+    const n = tally?.guildId === g.id ? tally.n : null; side.hidden = !n; side.parentElement?.classList.toggle('alone', !n); const shown = n ? g.roles.filter((r) => !r.everyone && n[r.id]) : []; roleBox.hidden = Boolean(n) && shown.length <= 10;
+    if (n) {
+      const pick = (roleId) => ({ id: roleId, on: want.roleId === roleId, pick: () => read({ roleId, page: 0 }) });
+      side.replaceChildren(beside(t('sd_byRole'), [{ ...pick(''), title: t('pp_all'), n: n.all }, ...shown.slice(0, 10).map((r) => ({ ...pick(r.id), title: inColor(h('span', { className: 'chip1' }, r.name), r.color), n: n[r.id] })), { ...pick('timeout'), title: `⏱️ ${t('pp_timeout')}`, n: n.timeout }, { ...pick('bots'), title: `🤖 ${t('pp_bots')}`, n: n.bots }]));
+    }
     if (failed?.guildId === g.id) { box.replaceChildren(h('p', { className: 'notice bad' }, failed.text)); return; }
     if (got?.guildId !== g.id) { box.replaceChildren(h('p', {}, t('loading'))); return; }
     const pages = got.pages > 1 ? h('div', { className: 'pages' }, Object.assign(button('‹', () => read({ page: got.page - 1 })), { disabled: got.page === 0, ariaLabel: t('pp_before') }), h('span', {}, `${got.page + 1} / ${got.pages}`), Object.assign(button('›', () => read({ page: got.page + 1 })), { disabled: got.page >= got.pages - 1, ariaLabel: t('pp_after') })) : null;
@@ -76,15 +82,16 @@ export function peoplePages({ h, t, button, field, select, heading, call, toast,
   return {
     rename, sort, takeOver, adoptCard, read, keep: () => ({ want, got }), restore: (x) => { if (x) ({ want, got } = x); }, isNew: (g) => !g.adopted && g.channels.length > 3,
     members(g) {
-      box = h('div', {}); let timer;
+      box = h('div', {}); side = h('div', { hidden: true }); let timer;
       const input = h('input', { id: 'm-find', type: 'search', value: want.query, placeholder: t('pp_find'), 'aria-label': t('pp_find'), autocomplete: 'off', oninput: (e) => { clearTimeout(timer); const query = e.target.value; timer = setTimeout(() => read({ query, page: 0 }), 300); } });
       const role = select('m-role', [['', t('pp_all')], ...g.roles.filter((r) => !r.everyone).map((r) => [r.id, r.name]), ['timeout', t('pp_timeout')], ['bots', t('pp_bots')]], want.roleId);
-      role.setAttribute('aria-label', t('pp_filter')); role.onchange = () => read({ roleId: role.value, page: 0 });
+      role.setAttribute('aria-label', t('pp_filter')); roleBox = role; role.onchange = () => read({ roleId: role.value, page: 0 });
+      const page = h('div', { className: 'ladder wide alone' }, h('section', {}, h('div', { className: 'finder' }, input, role), box), side);
       draw(); if (got?.guildId !== g.id && failed?.guildId !== g.id) { want = { query: '', roleId: '', page: 0 }; failed = { guildId: null }; read(); }
       else if (Date.now() - at > 20000) read();
-      return [heading(t('members_t'), may('moderate') && button(t('banId'), () => moderate('ban', null, () => read()))), h('p', { className: 'soft' }, t('pp_help')), h('br'),
+      return [heading(t('members_t'), may('moderate') && button(t('banId'), () => moderate('ban', null, () => read()))), h('p', { className: 'soft lead1' }, t('pp_help')),
         !state().joins && h('div', { className: 'notice' }, h('p', {}, t(state().operator ? 'pp_needOwner' : 'pp_need')), state().operator && h('a', { className: 'btn', href: 'https://discord.com/developers/applications', target: '_blank', rel: 'noreferrer' }, t('portal'))),
-        h('section', { className: 'card' }, h('div', { className: 'finder' }, input, role), h('br'), box)].filter(Boolean);
+        page].filter(Boolean);
     },
   };
 }
