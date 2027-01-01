@@ -4,6 +4,7 @@ import { charts as makeCharts } from '/charts.js';
 import { peoplePages } from '/people.js';
 import { clubPages } from '/club.js';
 import { movePages } from '/move.js';
+import { dropdowns } from '/menus.js';
 import { doorPages } from '/door.js';
 import { suggestEmojis } from '/emojis.js';
 import { formatName, isJoined, placeOf, planNames, STYLES, UserError, usesEmoji, withNew } from '/names.js';
@@ -143,6 +144,21 @@ const more = (id, name) => h('button', { type: 'button', className: 'more', 'ari
 const go = (v) => { view = v; showMenu(false); showFind(false); sift = ''; render(); window.scrollTo(0, 0); if (SAFETY.has(v)) loadSafety().then(render); if (HELP.has(v)) help.refresh().then(render); };
 const button = (label, onclick, cls = '') => h('button', { type: 'button', className: cls, onclick }, label);
 const field = (label, input) => h('label', {}, label, input);
+// What a list says about a choice, next to its name. Choices without a line of their own only show the name.
+const LINES = new Set(['ping_none', 'ping_everyone', 'ping_here', 'type_text', 'type_voice', 'type_announcement', 'type_forum', 'type_stage', 'after_waiting', 'after_progress', 'shift_available', 'shift_busy', 'shift_meeting', 'shift_break', 'shift_away', 'shift_off', 'level_member', 'level_moderator', 'level_admin', 'level_custom', 'perm_default', 'perm_allow', 'perm_deny']);
+const LISTS = { 'a-ping': 'ping', 'f-ping': 'ping', 'f-type': 'type', 'k-after': 'after', 'my-shift': 'shift', 'f-level': 'level', ...Object.fromEntries(CHANNEL_PERMS.map((p) => [`f-${p}`, 'perm'])) };
+function aboutChoice(el, { value, textContent, dataset }) {
+  if (el.id === 'guild') { const g = state.guilds.find((x) => x.id === value); return { ...(g.icon ? { pic: g.icon } : { letter: g.name[0] }), sub: g.members === undefined ? '' : `${g.members} ${t('members')}` }; }
+  if (el.id === 'f-saved' && !value) return { skip: true };
+  if (dataset.about) return { sub: dataset.about };
+  const g = guild(); const c = value && g?.channels?.find((x) => x.id === value);
+  if (c) return { label: c.name || c.fullName, emoji: c.emoji || '', group: g.categories.find((x) => x.id === c.parentId)?.name ?? '', sub: c.topic || t((isVoice(c.type) ? null : { open: 'dd_open', readonly: 'dd_read', private: 'dd_private' }[c.access?.mode]) ?? c.type) };
+  const role = value && g?.roles?.find((x) => x.id === value); if (role) return { color: role.color || 'var(--edge)' };
+  const key = `${LISTS[el.id]}_${value}`; if (LINES.has(key)) return { sub: t(`dd_${key}`) };
+  // "Nadia · Available · Tickets: 2" is a name with a line about it.
+  const [label, ...rest] = textContent.split(' · '); return rest.length && el.id === 'f-to' ? { label, sub: rest.join(' · ') } : {};
+}
+const lists = dropdowns({ h, t: (k) => t(k), icon, about: aboutChoice });
 const select = (id, options, value) => h('select', { id }, options.map(([v, label]) => h('option', { value: v, selected: v === value }, label)));
 
 // A number with its word, such as "1 channel". French also uses the singular for 0.
@@ -1056,6 +1072,8 @@ async function load() {
   if (now === shown) return;
   // Redrawing would stop a sound or a film.
   if ([...$('main').querySelectorAll('audio,video')].some((x) => !x.paused && !x.ended)) return;
+  // An open list stays open. The page is drawn again on the next change.
+  if (lists.isOpen()) return;
   // Redrawing would interrupt typing, so the composer keeps its cursor.
   if (['s-key', 'm-find', 'c-filter', 't-find', 't-tab', 'my-shift', 'k-after', 'f-saved'].includes(document.activeElement?.id)) return; // drawn again on the next change
   if (guild()?.job?.finished === false) setTimeout(() => { if (!$('dialog').open) load(); }, 1500);

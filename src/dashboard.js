@@ -81,6 +81,7 @@ const FILES = {
   '/ready.js': ['../web/ready.js', 'text/javascript'],
   '/shield.js': ['../web/shield.js', 'text/javascript'],
   '/move.js': ['../web/move.js', 'text/javascript'],
+  '/menus.js': ['../web/menus.js', 'text/javascript'],
   '/club.js': ['../web/club.js', 'text/javascript'],
   '/people.js': ['../web/people.js', 'text/javascript'],
   '/door.js': ['../web/door.js', 'text/javascript'],
@@ -373,7 +374,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
           notices: ctx.feed && online ? ctx.feed.list(userId, ctx.support?.isDev(userId) ?? false) : null, news: online ? { version: NEWS.version, en: { title: NEWS.title, intro: NEWS.intro, items: NEWS.items }, fr: { title: NEWS.fr.title, intro: NEWS.fr.intro, items: NEWS.fr.items } } : null,
           help: ctx.support ? { unread: ctx.support.unread(userId) } : null,
           invite: invite(), ping: client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
-          guilds: list.map((g) => ({ id: g.id, name: g.name, icon: g.iconURL({ size: 64, extension: 'png' }), mine: !own || own.includes(g), ...(by && g === chosen ? describeGuild(g, by, ctx, invite, ownerIs) : {}) })),
+          guilds: list.map((g) => ({ id: g.id, name: g.name, icon: g.iconURL({ size: 64, extension: 'png' }), mine: !own || own.includes(g), ...(!own || own.includes(g) ? { members: g.memberCount } : {}), ...(by && g === chosen ? describeGuild(g, by, ctx, invite, ownerIs) : {}) })),
           selected: by ? chosen.id : null, version: updates.version, updates: updates.on, online, keepsData, zone: settings.data._zones?.[userId ?? 'local'] ?? null, lang: settings.data._langs?.[userId ?? 'local'] ?? null,
         });
       }

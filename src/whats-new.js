@@ -6,14 +6,14 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, Message
 
 // Each item is a row of the card: an emoji and a short bold name, then one line under it.
 export const NEWS = {
-  version: '3.49.0',
+  version: '3.50.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.49.0',
-  title: 'A fresh start for a channel 🧹',
-  intro: 'Haki found the big broom.',
-  items: ['🧹 **Empty a channel**\nEvery message goes, and the channel stays. Under All channels.', '📄 **A copy first?**\nHaki can send you the text before sweeping. After that, nothing brings it back.'],
+  since: '3.50.0',
+  title: 'Haki shuffles the cards 🃏',
+  intro: 'Every dropdown on the website got a fresh look.',
+  items: ['🃏 **Pick a card**\nEach choice is a card, and many tell you what they do.', '🔎 **Long list? Just type**\nA few letters, and your channel jumps out of the pile.'],
   // The same in French.
-  fr: { title: 'Un salon tout propre 🧹', intro: 'Haki a trouvé le grand balai.', items: ['🧹 **Vider un salon**\nTous les messages partent, et le salon reste. Sous Tous les salons.', '📄 **Une copie avant ?**\nHaki peut t\'envoyer le texte avant de balayer. Après, rien ne le ramène.'], owner: [] },
+  fr: { title: 'Haki bat les cartes 🃏', intro: 'Toutes les listes du site ont un nouveau look.', items: ['🃏 **Pioche une carte**\nChaque choix est une carte, et beaucoup te disent ce qu\'elles font.', '🔎 **Longue liste ? Écris**\nQuelques lettres, et ton salon sort du paquet.'], owner: [] },
   // Only for the person who runs Haki. Never shown by /new.
   owner: [],
 };
