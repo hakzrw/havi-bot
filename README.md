@@ -31,7 +31,7 @@ Everyone gets a say: polls, ideas, a wall of fame, and a voice room of their own
 
 Already have a server? Haki moves in without touching the furniture. 🪑 Leaving another bot? It carries the boxes, and nobody loses their level. 📦
 
-It remembers you, so you don't have to knock every time. Press refresh, and you're still on the same page, mid-sentence. 👋
+It remembers you, so you don't have to knock every time. Press refresh, and the news slides in while you finish your sentence. No blinking. 👋
 
 Learned a new trick? Haki sends a tidy little card, not a novel. 📬
 

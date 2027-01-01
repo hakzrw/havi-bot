@@ -74,8 +74,8 @@ Object.assign(EN, EN2); Object.assign(FR, FR2);
 let lang = localStorage.lang ?? (navigator.language.startsWith('fr') ? 'fr' : 'en');
 let view = 'home';
 // Where this tab was before a refresh. Any other way to this page starts fresh.
-const back = (() => { try { const x = sessionStorage.place; delete sessionStorage.place; return performance.getEntriesByType('navigation')[0]?.type === 'reload' ? JSON.parse(x) : null; } catch { return null; } })();
-let state = null; let shown = ''; let problem = null; let guildId = localStorage.guild;
+const back = (() => { try { const x = sessionStorage.place; delete sessionStorage.place; const was = JSON.parse(x); return was?.pressed || performance.getEntriesByType('navigation')[0]?.type === 'reload' ? was : null; } catch { return null; } })();
+let state = null; let started = null; let shown = ''; let problem = null; let guildId = localStorage.guild;
 // French puts a space before these signs, and a line must not break there.
 const say = (k) => (lang === 'fr' ? (FR[k] ?? k).replace(/ (?=[?!:;»])|(?<=«) /g, '\u00a0') : EN[k] ?? k);
 // Online there is no bot window to look at.
@@ -196,7 +196,7 @@ async function post(url, body) {
     throw new Error(data.code === 'rejected' && lang === 'en' ? `${base} ${data.message}` : base);
   }
   if (SAFETY.has(view)) await loadSafety();
-  if (!/\/(members|memberlist|rolesortplan|adoptplan|backupplan|emptyplan|invitelist)$/.test(url)) await load();
+  if (!/\/(members|memberlist|rolesortplan|adoptplan|backupplan|emptyplan|invitelist)$/.test(url)) { for (const x of fields()) x.touched = false; await load(); }
   return data;
 }
 
@@ -1020,7 +1020,7 @@ function pausedNotice() {
 function render() {
   document.documentElement.lang = lang; document.title = `Haki · ${t('title')}`;
   $('theme').replaceChildren(icon(theme())); $('theme').title = t(theme()); $('theme').setAttribute('aria-label', $('theme').title);
-  $('again').replaceChildren(icon('again')); $('again').title = t('refresh'); $('again').setAttribute('aria-label', t('refresh'));
+  $('again').replaceChildren(icon('again')); $('again').title = t(renewed() ? 'refreshNew' : 'refresh'); $('again').setAttribute('aria-label', $('again').title);
   $('search').placeholder = t('b_find'); $('search').setAttribute('aria-label', t('search'));
   // A stopped bot must not look online.
   for (const id of ['nav', 'foot', 'find', 'bar']) $(id).inert = Boolean(problem);
@@ -1075,13 +1075,15 @@ function render() {
   if (g?.guest && !g.may.length && !HELP.has(view)) onlyLook();
 }
 
-async function load() {
+// `hold` leaves the page as it is, because someone is filling in fields that a new drawing would empty.
+async function load(hold = false) {
   try {
     const res = await fetch(`/api/state?guild=${encodeURIComponent(guildId ?? '')}`);
     if (res.status === 401) { if (state?.online || (await res.json().catch(() => ({}))).code === 'session') { location.replace(state?.team || view === 'dev' ? '/dev' : '/login'); return; } problem = 'session'; }
     else {
       const first = !state;
-      state = await res.json(); problem = null;
+      state = await res.json(); problem = null; started ??= state.version;
+      $('again').classList.toggle('new', renewed()); $('again').title = t(renewed() ? 'refreshNew' : 'refresh');
       // The team starts in the portal. Their own servers come after.
       if (first && state.team && view === 'home' && !back) view = 'dev';
       if (!state.team && PORTAL.has(view)) view = 'home';
@@ -1094,7 +1096,7 @@ async function load() {
   const now = JSON.stringify([state, problem, HELP.has(view) && help.data()]);
   if (help.chatting(view) && !problem) help.hear();
   if (state?.team && !problem) help.listen();
-  if (now === shown) return;
+  if (now === shown || (hold && !problem)) return;
   // Redrawing would stop a sound or a film.
   if ([...$('main').querySelectorAll('audio,video')].some((x) => !x.paused && !x.ended)) return;
   // An open list stays open. The page is drawn again on the next change.
@@ -1142,27 +1144,37 @@ $('search').onkeydown = (e) => {
   else if (e.key === 'Enter') { e.preventDefault(); pick(picked); } else if (e.key === 'Escape') $('search').blur();
 };
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !$('dialog').open) { e.preventDefault(); $('search').focus(); } });
-// The refresh button loads the page anew, like the browser does, so a new version of Haki comes along.
-// Both bring people back to where they were, with what they were writing. Other fields can't be kept, so the button asks first.
-const KEPT = new Set(['a-text', 'a-channel', 'a-ping', 'k-text', 'k-after', 'team-text', 'c-filter', 'm-find', 'ct-find', 't-find', 't-tab', 'my-shift', 'f-saved']);
+// The refresh button brings in the newest information where it stands. Only a new version of Haki needs the page to load anew.
+// That load starts from what was on screen, so nothing blinks. Fields that can't be kept stay untouched, and the button asks first.
+const KEPT = new Set(['k-text', 'k-after', 'c-filter', 'm-find', 'm-role', 'ct-find', 't-find', 't-tab', 'my-shift', 'f-saved', 'ac-who', 'ac-what', 'ac-find', 'guild']);
+const kept = (x) => KEPT.has(x.id) || (view === 'announce' && ['a-text', 'a-channel', 'a-ping'].includes(x.id)) || (HELP.has(view) && x.id === 'team-text');
+const fields = () => $('main').querySelectorAll('input,textarea,select');
 $('main').addEventListener('input', (e) => { e.target.touched = true; });
-const losing = () => help.busy() || [...$('main').querySelectorAll('input,textarea,select')].some((x) => x.touched && !KEPT.has(x.id));
+const writing = () => [...fields()].some((x) => x.touched && !kept(x));
+const renewed = () => Boolean(started && state?.version !== started);
 let sure = 0; let pressed = false;
 $('again').onclick = async () => {
-  if (losing() && Date.now() - sure > 8000) { sure = Date.now(); toast(t('refreshSure')); return; }
-  const el = $('again'); el.disabled = true; el.classList.add('turning');
-  // Without an answer the browser would only show its own error page.
-  if (await fetch('/', { cache: 'no-store' }).then((r) => r.ok, () => false)) { pressed = true; location.reload(); return; }
-  el.disabled = false; el.classList.remove('turning'); toast(t('offline'));
+  const el = $('again'); el.disabled = true; el.classList.add('turning'); if (document.activeElement === el) el.blur(); if (phone.matches) showMenu(false);
+  const hold = writing(); await Promise.all([load(hold), new Promise((r) => { setTimeout(r, 500); })]);
+  if (!problem && renewed() && !((hold || help.busy()) && Date.now() - sure > 8000)) { pressed = true; location.replace(location.pathname + location.search); return; }
+  if (!problem && !hold) { if (SAFETY.has(view)) { await loadSafety(); render(); } if (view === 'members') await people.read(); }
+  el.disabled = false; el.classList.remove('turning');
+  if (!problem && renewed()) { sure = Date.now(); toast(t('refreshSure')); } else toast(t(problem ?? 'refreshed'));
 };
-addEventListener('pagehide', () => { try { sessionStorage.place = JSON.stringify({ view, guildId, sift, pingChoice, videoText, pressed, y: scrollY, help: help.keep() }); } catch { /* no storage, so the page starts at the top */ } });
+addEventListener('pagehide', () => {
+  const place = { view, guildId, sift, pingChoice, videoText, pressed, y: scrollY, help: help.keep(), people: people.keep() };
+  const save = (x) => { try { sessionStorage.place = JSON.stringify(x); return true; } catch { return false; } };
+  // What was on screen only goes along when the button loads the page, and is gone once it is read.
+  if (!(pressed && save({ ...place, seen: { state, safety, help: help.data() } }))) save(place);
+});
 $('theme').onclick = () => { toast(t(nextTheme())); render(); };
 // Links in Haki's messages open the support page.
 const asked = new URLSearchParams(location.search); const page = asked.get('page');
 if (/^\d{5,25}$/.test(asked.get('server') ?? '')) guildId = localStorage.guild = asked.get('server');
 if (['support', 'dev', 'social'].includes(page)) { view = page; history.replaceState(null, '', '/'); }
-if (back) { ({ sift, pingChoice, videoText } = back); if (views[back.view]) view = back.view; guildId = back.guildId ?? guildId; help.restore(back.help); }
-render();
+if (back) { ({ sift, pingChoice, videoText } = back); if (views[back.view]) view = back.view; guildId = back.guildId ?? guildId; help.restore(back.help, back.seen?.help); people.restore(back.people); }
+// Draws what was on screen before the first paint. When the new version can't read it, the page loads like any other.
+if (back?.seen) { try { ({ state, safety } = back.seen); render(); const down = () => window.scrollTo(0, back.y); down(); document.fonts.ready.then(down); } catch { state = null; safety = null; help.restore(back.help, null); render(); } } else render();
 await load();
 if (back) { if (SAFETY.has(view)) { await loadSafety(); render(); } requestAnimationFrame(() => window.scrollTo(0, back.y)); if (back.pressed && !problem) toast(t('refreshed')); }
 if (!back && ['yes', 'no'].includes(asked.get('tiktok'))) toast(t(`tk_${asked.get('tiktok')}`));
@@ -1171,5 +1183,5 @@ const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 // Haki writes to this person in the language of the page.
 function tellLang() { if (state && !problem && zone) post('/api/zone', { zone, lang }).catch(() => {}); }
 if (state && (state.zone !== zone || state.lang !== lang)) tellLang();
-setInterval(() => { if (!document.hidden && !$('dialog').open) load(); }, 5000);
+setInterval(() => { if (!document.hidden && !$('dialog').open) load(writing()); }, 5000);
 setInterval(() => { if (help.chatting(view) && !document.hidden && !$('dialog').open) load(); }, 1700);
