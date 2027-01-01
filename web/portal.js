@@ -1,3 +1,4 @@
+import { replySwap } from '/reply-swap.js';
 import { TRAINING } from '/training-text.js';
 
 // The tools of the dev portal: saved replies, training, growth, history, feature switches and alerts.
@@ -21,19 +22,35 @@ export function portalPages({ h, charts, t, button, field, select, heading, when
   // Saved replies
   const inLang = (r, l) => (l === 'fr' ? r.fr || r.en : r.en || r.fr);
   const nameOf = (r) => (lang() === 'fr' ? r.titleFr || r.title : r.title || r.titleFr);
+  const TICKETS = ['question', 'problem', 'request']; let only = ''; // the kind shown on the page
   function replyDialog(r) {
     const box = (id, k, area) => h(area ? 'textarea' : 'input', { id, maxLength: area ? 2000 : 60, value: r?.[k] ?? '', ...(area ? { rows: 5 } : {}) });
     const all = { title: box('f-title', 'title'), en: box('f-en', 'en', true), titleFr: box('f-titleFr', 'titleFr'), fr: box('f-fr', 'fr', true) };
-    openForm(t(r ? 'sr_edit' : 'sr_new'), [h('p', { className: 'soft' }, t('sr_name')), field(t('sr_titleEn'), all.title), field(t('sr_textEn'), all.en), field(t('sr_titleFr'), all.titleFr), field(t('sr_textFr'), all.fr),
-      r && button(t('del'), (e) => { document.getElementById('dialog').close(); act(e.currentTarget, 'deleteReply', { id: r.id }); }, 'danger')].filter(Boolean), t('save'), () => send('saveReply', { id: r?.id, ...Object.fromEntries(Object.entries(all).map(([k, el]) => [k, el.value])) }));
+    const ticks = TICKETS.map((k) => h('input', { id: `f-kind-${k}`, type: 'checkbox', value: k, checked: r?.kinds ? r.kinds.includes(k) : !only || only === k }));
+    openForm(t(r ? 'sr_edit' : 'sr_new'), [h('div', { role: 'group', 'aria-label': t('sr_for') }, h('p', { className: 'label' }, t('sr_for')), h('div', { className: 'ticks' }, ticks.map((el) => h('label', { className: 'check' }, el, t(`s_${el.value}`))))), h('p', { className: 'soft' }, t('sr_name')), field(t('sr_titleEn'), all.title), field(t('sr_textEn'), all.en), field(t('sr_titleFr'), all.titleFr), field(t('sr_textFr'), all.fr),
+      r && button(t('del'), (e) => { document.getElementById('dialog').close(); act(e.currentTarget, 'deleteReply', { id: r.id }); }, 'danger')].filter(Boolean), t('save'), () => send('saveReply', { id: r?.id, kinds: ticks.filter((el) => el.checked).map((el) => el.value), ...Object.fromEntries(Object.entries(all).map(([k, el]) => [k, el.value])) }));
   }
-  // In a ticket: puts a saved reply in the answer, in the language of the ticket.
+  // In a ticket: puts a saved reply in the answer, in the language of the ticket. Replies for this kind of ticket come first.
+  // Another choice takes the place of the last one, and "Undo" brings it back.
+  const swaps = {};
   function replyPicker(ticket, text) {
     const list = data().replies ?? []; if (!list.length) return null;
-    const pick = select('f-saved', [['', t('sr_pick')], ...list.map((r) => [String(r.id), nameOf(r)])], '');
-    pick.setAttribute('aria-label', t('sr_title'));
-    pick.onchange = () => { const r = list.find((x) => String(x.id) === pick.value); if (!r) return; const own = inLang(r, ticket.lang).replaceAll('{name}', ticket.userName); text.value = (text.value.trim() ? `${text.value.trimEnd()}\n\n${own}` : own).slice(0, 2000); pick.value = ''; text.dispatchEvent(new Event('input')); text.focus(); };
-    return pick;
+    const fits = (r) => !r.kinds || r.kinds.includes(ticket.kind); const option = (r) => h('option', { value: String(r.id) }, nameOf(r)); const part = (label, some) => (some.length ? h('optgroup', { label }, some.map(option)) : null);
+    const pick = h('select', { id: 'f-saved', 'aria-label': t('sr_title') }, h('option', { value: '' }, t('sr_pick')), part(t(`s_${ticket.kind}`), list.filter(fits)), part(t('sr_others'), list.filter((r) => !fits(r))));
+    // The page is drawn again while someone writes. Another text than the last one means a new answer.
+    if (swaps[ticket.id]?.text !== text.value) swaps[ticket.id] = replySwap(text.value);
+    const swap = swaps[ticket.id];
+    const back = h('button', { type: 'button', className: 'undo', onclick: () => { swap.undo(); put(); } }, t('bt_undo'));
+    const show = () => { back.hidden = !swap.on; const label = swap.past ? t('sr_undoTo').replace('{r}', swap.past.title) : t('sr_undoOff').replace('{r}', swap.title ?? ''); back.title = label; back.setAttribute('aria-label', `${t('bt_undo')}: ${label}`); };
+    const put = () => {
+      text.value = swap.text; text.dispatchEvent(new Event('input'));
+      // On a phone the keyboard would hide the choices, so it waits.
+      if (matchMedia('(pointer:coarse)').matches) { pick.blur(); back.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } else { text.focus(); text.setSelectionRange(text.value.length, text.value.length); }
+    };
+    pick.onchange = () => { const r = list.find((x) => String(x.id) === pick.value); pick.value = ''; if (!r) return; if (!swap.use(inLang(r, ticket.lang).replaceAll('{name}', () => ticket.userName), nameOf(r))) { toast(t('sr_long')); return; } put(); };
+    text.addEventListener('input', () => { swap.typed(text.value); show(); });
+    show();
+    return [pick, back];
   }
 
   // Ratings
@@ -85,7 +102,8 @@ export function portalPages({ h, charts, t, button, field, select, heading, when
       if (!data()?.replies) return [heading(t('sr_title')), h('p', {}, t('loading'))];
       const lead = state().team?.lead;
       return [heading(t('sr_title'), lead && button(t('sr_new'), () => replyDialog(), 'main')), h('p', { className: 'soft' }, t(lead ? 'sr_help' : 'sr_helpStaff')), h('br'),
-        data().replies.length ? data().replies.map((r) => h('section', { className: 'card' }, h('div', { className: 'cat flat' }, h('h2', {}, nameOf(r)), h('div', { className: 'acts' }, h('span', { className: 'tag' }, [r.en && 'EN', r.fr && 'FR'].filter(Boolean).join(' · ')), lead && button(t('edit'), () => replyDialog(r)))), h('p', { className: 'kept soft' }, inLang(r, lang())))) : h('div', { className: 'empty' }, t('sr_none'))];
+        h('div', { className: 'tabs', role: 'group', 'aria-label': t('sr_for') }, ['', ...TICKETS].map((k) => h('button', { type: 'button', 'aria-pressed': String(k === only), onclick: () => { only = k; redraw(); } }, `${k ? t(`s_${k}`) : t('st_all')} ${data().replies.filter((r) => !k || !r.kinds || r.kinds.includes(k)).length}`))),
+        data().replies.length ? data().replies.filter((r) => !only || !r.kinds || r.kinds.includes(only)).map((r) => h('section', { className: 'card' }, h('div', { className: 'cat flat' }, h('h2', {}, nameOf(r)), h('div', { className: 'acts' }, ...(!r.kinds || r.kinds.length === TICKETS.length ? [h('span', { className: 'tag' }, t('sr_every'))] : r.kinds.map((k) => h('span', { className: 'tag' }, t(`s_${k}`)))), h('span', { className: 'tag' }, [r.en && 'EN', r.fr && 'FR'].filter(Boolean).join(' · ')), lead && button(t('edit'), () => replyDialog(r)))), h('p', { className: 'kept soft' }, inLang(r, lang())))) : h('div', { className: 'empty' }, t('sr_none'))];
     },
     training() {
       if (!data()?.trained) return [heading(t('trn_title')), h('p', {}, t('loading'))];

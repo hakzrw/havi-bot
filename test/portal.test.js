@@ -15,7 +15,8 @@ import { Health } from '../src/health.js';
 import { JsonFile } from '../src/json-file.js';
 import { countMessage } from '../src/levels.js';
 import { Managers } from '../src/managers.js';
-import { LESSONS } from '../src/portal.js';
+import { LESSONS, Portal } from '../src/portal.js';
+import { replySwap } from '../web/reply-swap.js';
 import { dataOf } from '../src/privacy.js';
 import { sortRemoved } from '../src/removed.js';
 import { Sessions } from '../src/sessions.js';
@@ -120,6 +121,7 @@ test('saved replies are for the whole team, and only leads write them', async ()
   assert.equal((await post(LEAD, 'saveReply', { title: 'x' })).json.code, 'empty_text');
   await post(LEAD, 'saveReply', { titleFr: 'Salut', fr: 'Bonjour {name}' }); const made = (await see(HELPER)).replies.at(-1); assert.equal(made.fr, 'Bonjour {name}');
   await post(LEAD, 'saveReply', { ...made, fr: 'Coucou' }); assert.equal((await see(BOSS)).replies.at(-1).fr, 'Coucou');
+  assert.equal(made.kinds.length, 3); await post(LEAD, 'saveReply', { ...made, kinds: ['request', 'nonsense'] }); assert.deepEqual((await see(BOSS)).replies.at(-1).kinds, ['request']);
   assert.equal((await post(HELPER, 'deleteReply', { id: made.id })).json.code, 'lead_only'); await post(LEAD, 'deleteReply', { id: made.id }); assert.equal((await see(BOSS)).replies.length, first.length);
 });
 
@@ -190,4 +192,21 @@ test('alerts come after a fall and after repeated errors, not after an update', 
 test('an outside service sees when Haki is out of reach', async () => {
   assert.deepEqual([(await ask('x', 'GET', '/alive')).status, (await ask('x', 'HEAD', '/alive')).status], [200, 200]);
   client.ws.status = 5; assert.equal((await ask('x', 'GET', '/alive')).status, 503); assert.equal((await ask('x', 'GET', '/health')).status, 200); client.ws.status = 0;
+});
+
+test('another saved reply takes the place of the last one, and what someone typed stays', () => {
+  const s = replySwap('My own line'); assert.ok(s.use('Reply one', 'One')); assert.equal(s.text, 'My own line\n\nReply one');
+  s.typed(`${s.text}\nPS: bye`); s.typed(`Hey! ${s.text}`); s.use('Second', 'Two'); assert.equal(s.text, 'Hey! My own line\n\nSecond\nPS: bye'); assert.equal(s.past.title, 'One');
+  s.undo(); assert.equal(s.text, 'Hey! My own line\n\nReply one\nPS: bye'); s.undo(); assert.equal(s.text, 'Hey! My own line\n\nPS: bye'); assert.ok(!s.on);
+  // A reply that someone changed goes as a whole, and comes back as it was changed.
+  const c = replySwap(); c.use('Hi Mira!', 'One'); c.typed('Hi dear Mira!'); c.use('Bye', 'Two'); assert.equal(c.text, 'Bye'); c.undo(); assert.equal(c.text, 'Hi dear Mira!');
+  c.typed(''); assert.ok(!c.on); assert.equal(c.use('x'.repeat(2001), 'Long'), false); assert.equal(c.text, '');
+});
+
+test('saved replies from before get their kind once, and the team\'s own stay for every ticket', () => {
+  const file = { data: { next: 9, replies: [{ id: 1, title: 'Ask for details', en: 'Mine' }, { id: 2, title: 'Our own', en: 'Hello' }] }, save() {} };
+  new Portal(file, {}); const of = (title) => file.data.replies.find((r) => r.title === title);
+  assert.deepEqual([of('Ask for details').kinds, of('Ask for details').en, of('Our own').kinds.length], [['problem'], 'Mine', 3]); assert.deepEqual(of('Thanks for the idea').kinds, ['request']); assert.equal(of('Solved'), undefined); // deleted by the team
+  file.data.replies = file.data.replies.filter((r) => r.title !== 'Not for now'); const n = file.data.replies.length; new Portal(file, {}); assert.equal(file.data.replies.length, n);
+  assert.equal(new Set(file.data.replies.map((r) => r.id)).size, n);
 });
