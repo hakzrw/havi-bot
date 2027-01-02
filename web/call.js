@@ -7,7 +7,7 @@ export function callArea({ h, t, icon, toast, state, lang, people, title, onTypi
   async function ask(what, body = {}, keepalive = false) {
     let res; try { res = await fetch('/api/support/call', { method: 'POST', keepalive, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, what, conn }) }); } catch { throw new Error(t('offline')); }
     const data = await res.json().catch(() => ({ code: 'unknown' }));
-    if (!res.ok) throw new Error(t(`e_${data.code}`));
+    if (!res.ok) throw new Error(t(typeof data.code === 'string' ? `e_${data.code}` : 'offline'));
     return data;
   }
   function connect() {
