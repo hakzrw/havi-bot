@@ -20,7 +20,7 @@ aside{position:sticky;top:14px;display:flex;flex-direction:column;margin:14px 0 
 #results{position:absolute;z-index:5;top:44px;left:0;width:min(340px,calc(100vw - 32px));background:var(--solid);border:1px solid var(--edge);border-radius:18px;padding:6px;box-shadow:var(--shine),0 16px 40px #0004;max-height:min(420px,60vh);overflow:auto}
 #results button{border-radius:12px;width:100%;border:0;background:none;font-weight:400;overflow-wrap:anywhere;text-align:left}#results button[aria-selected=true]{background:var(--tint)}#results p{padding:10px;color:var(--soft)}
 nav{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:1px;margin:0 -2px;padding:2px}
-nav button{width:100%;min-height:36px;padding:0 10px;gap:11px;border-color:transparent;border-radius:12px;background:none;font-weight:400;text-align:left;flex:none}nav button>svg{color:var(--soft)}
+nav button{width:100%;min-height:36px;padding:0 10px;gap:11px;border-color:transparent;border-radius:12px;background:none;font-weight:400;text-align:left;flex:none}nav button>svg{color:var(--soft)}nav button>.pic{width:24px;height:24px;margin:0 -2px;border-radius:8px;font-size:13px}nav button>.pic+span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 nav button:hover{background:var(--thin)}nav button[aria-current=page]{background:var(--tint);border-color:var(--line);font-weight:600}nav button[aria-current=page]>svg{color:inherit}nav button:active{transform:none}
 nav h2{font:400 14px/1.5 var(--title);margin:16px 0 4px;padding:0 10px;color:var(--soft)}
 /* Its sections: big names, smaller pages under them, and the open one is a lit card. */

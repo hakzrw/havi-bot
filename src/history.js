@@ -1,6 +1,9 @@
 // Every version of Haki, newest first, for the person who runs it. Only their portal shows this.
 // Add an entry on top with every release. A test checks that it is there. Times are in UTC.
 export const HISTORY = [
+  { version: '3.62.2', at: '2027-01-02T14:10Z',
+    en: ['Server icons in the menu of the portal', 'Under "Your servers", each server shows its own Discord icon instead of a house. A server without an icon shows its first letter.'],
+    fr: ['Les icônes des serveurs dans le menu du portail', 'Sous « Tes serveurs », chaque serveur montre sa propre icône Discord au lieu d\'une maison. Un serveur sans icône montre sa première lettre.'] },
   { version: '3.62.1', at: '2027-01-02T14:00Z',
     en: ['Quick buttons for "Back at"', 'Under the time there are buttons for 15 minutes, 30 minutes and 1 hour. They are in the window behind the clock button and in the one for your own status.', 'The countdown starts when you save. Press the same button again to take the time away.'],
     fr: ['Des boutons rapides pour l\'heure de retour', 'Sous l\'heure, il y a des boutons pour 15 minutes, 30 minutes et 1 heure. Ils sont dans la fenêtre du bouton avec l\'horloge et dans celle de ton propre statut.', 'Le compte à rebours part quand tu enregistres. Appuie encore sur le même bouton pour retirer l\'heure.'] },
