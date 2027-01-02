@@ -211,6 +211,10 @@ export const FR = {
   'Type it on the sign-in page, and I send you a code here. Each code works once, for 10 minutes. There is no password. If you set up an authenticator app under Your account, its code works too.': 'Tape-le sur la page de connexion, et je t\'envoie un code ici. Chaque code marche une seule fois, pendant 10 minutes. Il n\'y a pas de mot de passe. Si tu ajoutes une application d\'authentification sous Ton compte, son code marche aussi.',
   'The login is not a real email address, so nobody can write to it.': 'L\'identifiant n\'est pas une vraie adresse e-mail : personne ne peut y écrire.',
   'Your sign-in code': 'Ton code de connexion',
+  '⏰ It\'s time': '⏰ C\'est l\'heure',
+  'You wanted to be back now. Pick a new status when you are, or a later time.': 'Tu voulais être de retour maintenant. Choisis un nouveau statut quand tu l\'es, ou une heure plus tardive.',
+  '☕ Still on a break?': '☕ Toujours en pause ?',
+  'Your break is now longer than {0} minutes. Only you get this message.': 'Ta pause dure maintenant plus de {0} minutes. Tu es la seule personne à recevoir ce message.',
   'It works once, for 10 minutes, on the page where you asked for it.': 'Il marche une seule fois, pendant 10 minutes, sur la page où tu l\'as demandé.',
   'Didn\'t ask for it? Then ignore it, and never give it to anyone.': 'Tu n\'as rien demandé ? Ignore-le, et ne le donne jamais à personne.',
   'Someone typed several wrong authenticator codes for your Haki team login, so I stopped accepting them. Sign in once with a **Discord code**, and the app works again.': 'Quelqu\'un a tapé plusieurs mauvais codes d\'authentification pour ton identifiant de l\'équipe Haki, donc je ne les accepte plus. Connecte-toi une fois avec un **code Discord**, et l\'application marchera à nouveau.',
@@ -334,6 +338,7 @@ export const FR = {
   // Only when a request doesn't come from the page itself
   'Unknown channel type.': 'Type de salon inconnu.', 'Unknown language.': 'Langue inconnue.', 'Unknown setup.': 'Configuration inconnue.', 'Unknown choice.': 'Choix inconnu.', 'Unknown permission.': 'Permission inconnue.', 'Unknown color.': 'Couleur inconnue.',
   'Unknown group.': 'Groupe inconnu.', 'Unknown action.': 'Action inconnue.', 'Unknown AutoMod option.': 'Option AutoMod inconnue.', 'Unknown style.': 'Style inconnu.', 'Unknown protection.': 'Protection inconnue.', 'Unknown time zone.': 'Fuseau horaire inconnu.', 'Bad request.': 'Demande incorrecte.',
+  'Pick a time within the next 24 hours.': 'Choisis une heure dans les prochaines 24 heures.', 'Pick a time from the list.': 'Choisis une durée dans la liste.',
   'Pick roles from the list.': 'Choisis des rôles dans la liste.', 'Pick at least one group.': 'Choisis au moins un groupe.', 'Pick a member and a role.': 'Choisis un membre et un rôle.', 'Pick what it is about.': 'Choisis de quoi il s\'agit.', 'Pick a status from the list.': 'Choisis un statut dans la liste.', 'Pick 1, 3 or 7 days.': 'Choisis 1, 3 ou 7 jours.',
   'That is not a category.': 'Ce n\'est pas une catégorie.', 'Everyone has that role, so it cannot be deleted.': 'Tout le monde a ce rôle, donc il ne peut pas être supprimé.', 'Give a list of words.': 'Donne une liste de mots.', 'Turn on two-factor sign-in first.': 'Active d\'abord la double authentification.',
   // The entrance

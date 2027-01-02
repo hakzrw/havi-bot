@@ -23,8 +23,10 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
   const voice = recorder({ h, t, icon, toast, change: () => redraw(), done: async (file) => { const to = spoken; busy += 1; redraw(); try { const f = await upload(file); stick = true; await send('say', { room: to, text: '', kind: 'voice', files: [f.id] }); } catch (e) { toast(e.message); } finally { busy -= 1; redraw(); } } });
   // How long someone has this status. It ticks in place, so nothing else on the page moves.
   const spent = (since) => { const s = Math.max(0, Math.floor((Date.now() - since) / 1000)); const two = (n) => String(n).padStart(2, '0'); return s < 3600 ? `${Math.floor(s / 60)}:${two(s % 60)}` : `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`; };
-  const timer = (x) => (x.since ? h('span', { className: `timer1 ${x.status}`, 'data-since': String(x.since), title: t('sh_since').replace('{t}', clock(x.since)) }, spent(x.since)) : null);
-  setInterval(() => { if (!document.hidden) for (const el of document.querySelectorAll('.timer1')) el.textContent = spent(Number(el.dataset.since)); }, 1000);
+  const left = (until) => t('sh_in').replace('{t}', spent(Date.now() * 2 - until));
+  const tickOf = (el) => { const until = Number(el.dataset.until ?? 0); el.textContent = until > Date.now() ? left(until) : spent(Number(el.dataset.since)); };
+  const timer = (x) => (x.until > Date.now() && x.since ? h('span', { className: `timer1 ${x.status}`, 'data-since': String(x.since), 'data-until': String(x.until), title: t('sh_until').replace('{t}', clock(x.until)) }, left(x.until)) : x.since ? h('span', { className: `timer1 ${x.status}`, 'data-since': String(x.since), title: t('sh_since').replace('{t}', clock(x.since)) }, spent(x.since)) : null);
+  setInterval(() => { if (!document.hidden) for (const el of document.querySelectorAll('.timer1')) tickOf(el); }, 1000);
   const dot = (status) => h('i', { className: `presence ${status}`, title: t(`sh_${status}`), 'aria-hidden': 'true' });
   const face = (x) => h('span', { className: 'face' }, x?.avatar ? h('img', { src: x.avatar, alt: '' }) : h('span', { className: 'pic' }, (x?.name ?? '?')[0].toUpperCase()), x?.status ? dot(x.status) : null);
   const badge = (n) => (n ? h('span', { className: 'badge' }, n > 99 ? '99+' : String(n)) : null);
@@ -58,14 +60,26 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
   function tellTyping() { if (Date.now() - toldTyping < 2500) return; toldTyping = Date.now(); post('/api/support/typing', { room: now() }).catch(() => {}); }
   const told = (status, own) => t(status === 'available' && data().auto && !own.boss ? 'sh_nowOn' : 'done');
   // What someone is doing: their own words, or one of the ready ones
-  const doing = (x) => x.words ?? t(`sh_${x.status}`);
+  const doing = (x) => `${x.words ?? t(`sh_${x.status}`)}${x.until > Date.now() ? ` · ${t('sh_until').replace('{t}', clock(x.until))}` : ''}`;
+  // The next time the clock shows this, today or tomorrow
+  const nextAt = (value) => { if (!value) return null; const d = new Date(); const [hour, min] = value.split(':').map(Number); d.setHours(hour, min, 0, 0); if (d <= new Date()) d.setDate(d.getDate() + 1); return d.getTime(); };
+  const timeIn = (ms) => (ms > Date.now() ? new Date(ms).toTimeString().slice(0, 5) : '');
+  const backField = (own) => h('input', { id: 'f-until', type: 'time', value: timeIn(own.until) });
+  const noBack = (status) => ['available', 'off'].includes(status);
+  // When someone is back, and a reminder that only they get
+  function myTimes(own) {
+    const until = backField(own); const after = select('f-after', [0, 15, 30, 45, 60].map((n) => [String(n), n ? t('sh_afterMin').replace('{n}', n) : t('sh_afterNever')]), String(own.after ?? 0)); const none = noBack(own.status);
+    openForm(t('sh_times'), [none ? h('p', { className: 'soft' }, t('sh_noBack')) : h('div', {}, field(t('sh_back'), until), h('p', { className: 'soft' }, t('sh_backHelp'))), h('div', {}, field(t('sh_after'), after), h('p', { className: 'soft' }, t('sh_afterHelp')))],
+      t('save'), () => send('times', { until: none ? null : nextAt(until.value), after: Number(after.value) }));
+  }
   // A status in someone's own words. They also say what it means for new tickets.
   function ownStatus(own) {
     const words = h('input', { id: 'f-words', maxLength: 40, required: true, autocomplete: 'off', value: own.words ?? '', placeholder: t('sh_ownHint') });
     const add = (emoji) => { const rest = words.value.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''); words.value = `${emoji} ${rest}`.slice(0, 40); words.focus(); };
     const kind = select('f-own', ['available', 'busy', 'away', 'off'].map((s) => [s, t(`sh_own_${s}`)]), own.words && ['available', 'busy', 'away', 'off'].includes(own.status) ? own.status : 'busy');
-    openForm(t('sh_ownTitle'), [field(t('sh_ownWords'), words), h('div', { className: 'emojis' }, ['☕', '🍽️', '🎧', '📚', '🏫', '🛠️', '🚗', '🤒', '🌴', '😴'].map((e) => h('button', { type: 'button', 'aria-label': e, onclick: () => add(e) }, e))), field(t('sh_ownKind'), kind), h('p', { className: 'soft' }, t('sh_ownSeen'))],
-      t('save'), () => send('shift', { status: kind.value, words: words.value }), false, () => told(kind.value, own));
+    const until = backField(own); const back = h('div', {}, field(t('sh_back'), until)); const fit = () => { back.hidden = noBack(kind.value); }; kind.onchange = fit; fit();
+    openForm(t('sh_ownTitle'), [field(t('sh_ownWords'), words), h('div', { className: 'emojis' }, ['☕', '🍽️', '🎧', '📚', '🏫', '🛠️', '🚗', '🤒', '🌴', '😴'].map((e) => h('button', { type: 'button', 'aria-label': e, onclick: () => add(e) }, e))), field(t('sh_ownKind'), kind), back, h('p', { className: 'soft' }, t('sh_ownSeen'))],
+      t('save'), () => send('shift', { status: kind.value, words: words.value, until: noBack(kind.value) ? null : nextAt(until.value) }), false, () => told(kind.value, own));
     words.focus();
   }
   const myShift = () => {
@@ -77,7 +91,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
       if (status === 'own') { list.value = own.words ? 'now' : own.status; ownStatus(own); return; }
       try { await send('shift', { status }); toast(told(status, own)); } catch (e) { toast(e.message); redraw(); }
     };
-    return h('div', { className: 'mine' }, dot(own.status), list);
+    return h('div', { className: 'mine' }, dot(own.status), list, h('button', { type: 'button', className: 'round', title: t('sh_times'), 'aria-label': t('sh_times'), onclick: () => myTimes(own) }, icon('clock')));
   };
   const person = (x) => h('button', { type: 'button', className: 'mate', 'aria-current': String(x.room === room), onclick: () => choose(x.room) }, face(x),
     h('span', { className: 'who' }, h('b', {}, x.name), h('small', {}, x.last ? `${x.last.mine ? `${t('ct_you')} ` : ''}${x.last.text || t(x.last.kind === 'voice' ? 'vm_title' : x.last.kind === 'call' ? 'ca_call' : 'ct_file')}` : `${doing(x)} · ${position(x.title)}`)), badge(x.fresh));

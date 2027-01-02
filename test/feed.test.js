@@ -25,7 +25,7 @@ test('notifications: one per person, team ones only for the team, each update on
 });
 
 test('every notification belongs to a category', () => {
-  const kinds = { tickets: ['ticket_new', 'ticket_reply', 'ticket_late'], chat: ['team_message', 'team_mention', 'team_ticket'], access: ['access_asked', 'review_new', 'code_stuck'], updates: ['update'] };
+  const kinds = { tickets: ['ticket_new', 'ticket_reply', 'ticket_late'], chat: ['team_message', 'team_mention', 'team_ticket'], access: ['access_asked', 'review_new', 'code_stuck'], status: ['shift_back', 'shift_break'], updates: ['update'] };
   for (const [group, list] of Object.entries(kinds)) for (const kind of list) assert.equal(groupOf(kind), group);
 });
 

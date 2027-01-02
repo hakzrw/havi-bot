@@ -161,6 +161,7 @@ client.once(Events.ClientReady, async () => {
   };
   await tick();
   setInterval(tick, 30_000);
+  if (ctx.team) setInterval(() => ctx.team.remind().catch((e) => console.error('Could not remind someone of their break:', e.message)), 30_000);
   setInterval(() => tickVoice(client, ctx).catch((e) => console.error('Could not count voice time:', e.message)), 60_000);
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) resumeEmpty(guild, ctx);
   for (const guild of client.guilds.cache.values()) if (ctx.serves(guild)) tidyRooms(guild, ctx).catch((e) => console.error('Could not tidy the voice rooms:', e.message));

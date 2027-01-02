@@ -184,7 +184,7 @@ function explain(error) {
 }
 
 // What the pages of the team can ask of its chat.
-const CHAT = ['say', 'unsay', 'heard', 'shift', 'edit', 'react', 'pin', 'typing', 'setChannel', 'dropChannel'];
+const CHAT = ['say', 'unsay', 'heard', 'shift', 'times', 'edit', 'react', 'pin', 'typing', 'setChannel', 'dropChannel'];
 
 // A file from the team chat. Browsers ask for parts of audio and video.
 function sendFile(req, res, file, missing) {
