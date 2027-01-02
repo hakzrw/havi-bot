@@ -39,11 +39,18 @@ export function scene({ h, label, calm = false }) {
     return layer;
   }) : DUSK.map(([name, how, shapes]) => node(`<svg xmlns="http://www.w3.org/2000/svg" class="${name}" ${how}>${shapes}</svg>`));
   const glass = h('div', { className: 'pane', 'aria-hidden': 'true' }, layers);
+  const less = matchMedia('(prefers-reduced-motion:reduce)');
+  if (!calm) {
+    // The home page has no button: the scene moves, and stays still for people who asked their device for less movement.
+    const el = h('div', { className: 'storm dusk' }, glass); const still = () => el.classList.toggle('paused', less.matches);
+    less.addEventListener('change', still); still();
+    return { el };
+  }
   const button = h('button', { type: 'button', className: 'hold' });
-  const el = h('div', { className: calm ? 'storm calm' : 'storm dusk' }, glass, button);
+  const el = h('div', { className: 'storm calm' }, glass, button);
   const show = () => {
     // People who asked their device for less movement (some battery savers ask too) start with a still scene and can play it.
-    const paused = localStorage.scenePaused ? localStorage.scenePaused === '1' : matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const paused = localStorage.scenePaused ? localStorage.scenePaused === '1' : less.matches;
     el.classList.toggle('paused', paused);
     button.replaceChildren(node(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="${paused ? PLAY : PAUSE}"/></svg>`));
     button.setAttribute('aria-label', label(paused)); button.title = label(paused);

@@ -2,7 +2,7 @@
 export const WORDS = {
   en: {
     title: 'Your Discord server, without the headache.', intro: 'Running a server should feel like hosting a party. Haki does the boring part, and you get the party. 🎉',
-    add: 'Add Haki to Discord', join: 'Create your account', sign: 'Sign in', privacy: 'Privacy', terms: 'Terms', other: 'Français', pause: 'Pause the scene', play: 'Play the scene', closed: 'Haki isn\'t open to new servers right now.', note: 'You need to be the owner or an admin of the server.',
+    add: 'Add Haki to Discord', join: 'Create your account', sign: 'Sign in', privacy: 'Privacy', terms: 'Terms', other: 'Français', closed: 'Haki isn\'t open to new servers right now.', note: 'You need to be the owner or an admin of the server.',
     auto: 'Theme: like your device', light: 'Theme: light', dark: 'Theme: dark', sections: 'On this page',
     nav: { setups: 'Setups', features: 'What it does', how: 'How it works', faq: 'FAQ' },
     setups: { title: 'Pick a server. Watch it build itself.', text: 'Seven ready-made setups, with rooms, roles, rules and a warm welcome. Rename or remove anything later.', kinds: 'Kinds of server', name: 'Your server', bot: 'Haki', app: 'APP', done: 'Your server is ready. Here\'s what I put in:', list: ['{c} channels, sorted', '{r} roles, from Founder to newest member', 'Rules that suit the place', 'A welcome for everyone who joins'], wow: 'That was quick! It looks great in here.', who: '@Sam' },
@@ -35,7 +35,7 @@ export const WORDS = {
   },
   fr: {
     title: 'Ton serveur Discord, sans prise de tête.', intro: 'Gérer un serveur devrait ressembler à une fête. Haki s\'occupe de la partie ennuyeuse, et toi, tu profites de la fête. 🎉',
-    add: 'Ajouter Haki à Discord', join: 'Créer ton compte', sign: 'Se connecter', privacy: 'Confidentialité', terms: 'Conditions', other: 'English', pause: 'Mettre la scène en pause', play: 'Relancer la scène', closed: 'Haki n\'accepte pas de nouveaux serveurs pour le moment.', note: 'Il faut être propriétaire ou admin du serveur.',
+    add: 'Ajouter Haki à Discord', join: 'Créer ton compte', sign: 'Se connecter', privacy: 'Confidentialité', terms: 'Conditions', other: 'English', closed: 'Haki n\'accepte pas de nouveaux serveurs pour le moment.', note: 'Il faut être propriétaire ou admin du serveur.',
     auto: 'Thème : comme ton appareil', light: 'Thème : clair', dark: 'Thème : sombre', sections: 'Sur cette page',
     nav: { setups: 'Modèles', features: 'Ce qu\'il fait', how: 'Comment ça marche', faq: 'FAQ' },
     setups: { title: 'Choisis un serveur. Regarde-le se construire.', text: 'Sept modèles tout prêts, avec des salons, des rôles, des règles et un accueil chaleureux. Tu peux tout renommer ou retirer ensuite.', kinds: 'Types de serveur', name: 'Ton serveur', bot: 'Haki', app: 'APP', done: 'Ton serveur est prêt. Voici ce que j\'y ai mis :', list: ['{c} salons, bien rangés', '{r} rôles, du fondateur au dernier arrivé', 'Des règles adaptées au lieu', 'Un mot de bienvenue pour chaque arrivée'], wow: 'C\'était rapide ! On est bien ici.', who: '@Sam' },
