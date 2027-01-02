@@ -101,6 +101,16 @@ test('tickets go to whoever is available, and back when nobody started', async (
   past('break', 30); near(clockOf(), Date.now() - 20 * min); ctx.team.here(ANA); near(clockOf(), Date.now() - 30 * min);
   past('busy', 30, { words: '🛠️ Dev' }); near(clockOf(), Date.now() - 30 * min); ctx.team.here(ANA); near(clockOf(), Date.now() - 30 * min);
   past('off', 30); assert.equal(clockOf(), undefined); past('available', 800); assert.equal(clockOf(), undefined);
+  // A time to be back, and a reminder only for the person on a break.
+  const kinds = (id) => ctx.feed.of(id).list.filter((x) => x.kind.startsWith('shift_') && !x.read).map((x) => x.kind); const mine = () => ctx.team.data.shifts[ANA]; sent.length = 0;
+  await post(ANA, 'shift', { status: 'break' }); assert.equal((await post(ANA, 'times', { until: Date.now() + 20 * 60_000, after: 30 })).status, 200);
+  const inChat = (who) => ctx.team.people(who).find((x) => x.id === ANA); assert.ok(inChat(BEN).until > Date.now()); assert.equal(inChat(ANA).after, 30); assert.ok(!('after' in inChat(BEN)));
+  for (const bad of [{ until: 5 }, { until: Date.now() + 9e7 }, { until: 'x' }, { after: 7 }]) assert.equal((await post(ANA, 'times', bad)).status, 400);
+  mine().at -= 40 * 60_000; mine().seen = Date.now(); await ctx.team.remind(); assert.deepEqual(kinds(ANA), []); // the time to be back counts first
+  mine().until = Date.now() - 1; await ctx.team.remind(); await ctx.team.remind(); assert.deepEqual(kinds(ANA), ['shift_back']); assert.equal(inChat(BEN).until, undefined); assert.equal(sent.length, 0);
+  await post(ANA, 'shift', { status: 'break' }); assert.deepEqual(kinds(ANA), []); mine().at -= 31 * 60_000; mine().seen = Date.now() - 5 * 60_000; await ctx.team.remind(); await ctx.team.remind();
+  assert.deepEqual(kinds(ANA), ['shift_break']); assert.deepEqual(kinds(BEN), []); assert.equal(sent.length, 1); // the page is closed, so Discord too
+  await post(ANA, 'shift', { status: 'available', until: Date.now() + 60_000 }); assert.equal(mine().until, undefined); await post(ANA, 'times', { after: 0 }); assert.equal(ctx.team.data.nudges[ANA], undefined); sent.length = 0;
   // A status in someone's own words. What it means for tickets is still one of the ready ones.
   await post(ANA, 'shift', { status: 'busy', words: `  ☕ Coffee\n with\u202e Ben ${'x'.repeat(60)}` }); const own = ctx.team.data.shifts[ANA];
   assert.equal(ctx.team.shift(ANA).status, 'busy'); assert.ok(ctx.team.shift(ANA).words.startsWith('☕ Coffee with Ben x')); assert.equal([...ctx.team.shift(ANA).words].length, 40); assert.equal(ctx.team.people(BEN).find((x) => x.id === ANA).words, own.words);

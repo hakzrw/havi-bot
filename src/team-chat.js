@@ -29,7 +29,7 @@ export class TeamChat {
   // file: a JsonFile with { next, channels, nextChannel, seen: { [userId]: { [room]: id } }, files, ... }
   constructor(file, support, ctx) {
     this.file = file; this.support = support; this.ctx = ctx; this.calls = new Calls(this); this.dir = path.join(path.dirname(file.file), 'files'); this.talks = path.join(path.dirname(file.file), 'chat');
-    file.data = { next: 1, channels: structuredClone(FIRST), nextChannel: FIRST.length, shifts: {}, seen: {}, files: {}, auto: true, ...file.data };
+    file.data = { next: 1, channels: structuredClone(FIRST), nextChannel: FIRST.length, shifts: {}, nudges: {}, seen: {}, files: {}, auto: true, ...file.data };
     this.stores = new Map();
     let names = []; try { names = fs.readdirSync(this.talks); } catch { /* nothing was written yet */ }
     for (const name of new Set(names.map((x) => x.replace(/\.copy$/, '')))) { const room = name.replace(/\.json$/, '').replaceAll('-', ':'); if (name.endsWith('.json') && ROOM.test(room)) this.store(room); }
@@ -268,7 +268,7 @@ export class TeamChat {
   people(userId) {
     return this.support.team().map((id) => {
       const user = this.support.client.users?.cache?.get(id); const { title } = this.support.staff({ id }); const room = TeamChat.between(userId, id);
-      return { id, name: this.nameNow(id), title, me: id === userId, boss: this.support.ctx.managers.isOperator(id), avatar: user?.displayAvatarURL?.({ size: 64, extension: 'png' }) ?? null, ...this.shift(id), tickets: this.load(id), ...(id === userId ? {} : { room, fresh: this.fresh(userId, room), last: this.lastIn(userId, room) }) };
+      return { id, name: this.nameNow(id), title, me: id === userId, boss: this.support.ctx.managers.isOperator(id), avatar: user?.displayAvatarURL?.({ size: 64, extension: 'png' }) ?? null, ...this.shift(id), tickets: this.load(id), ...(id === userId ? { after: this.data.nudges[id] ?? 0 } : { room, fresh: this.fresh(userId, room), last: this.lastIn(userId, room) }) };
     });
   }
 }

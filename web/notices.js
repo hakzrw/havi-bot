@@ -1,10 +1,10 @@
 // The bell, its list, and the pop-ups.
 // Every kind belongs to one category. Someone only sees the categories they have something in.
-const GROUPS = ['tickets', 'chat', 'access', 'updates'];
-export const groupOf = (kind) => (kind.startsWith('ticket_') ? 'tickets' : kind.startsWith('team_') ? 'chat' : kind === 'update' ? 'updates' : 'access');
+const GROUPS = ['tickets', 'chat', 'status', 'access', 'updates'];
+export const groupOf = (kind) => (kind.startsWith('ticket_') ? 'tickets' : kind.startsWith('team_') ? 'chat' : kind.startsWith('shift_') ? 'status' : kind === 'update' ? 'updates' : 'access');
 export function noticeArea({ quiet = () => false, h, t, $, icon, post, when, state, open }) {
   const list = () => state()?.notices ?? [];
-  const text = (x) => t(`n_${x.kind}`).replace('{n}', x.ticket ?? '').replace('{w}', x.name ?? '').replace('{s}', x.status ? t(`st_${x.status}`) : '').replace('{v}', (x.version ?? '').replace(/\.0$/, '')) + (x.count > 1 ? ` (${x.count})` : '');
+  const text = (x) => t(`n_${x.kind}`).replace('{n}', x.ticket ?? '').replace('{w}', x.name ?? '').replace('{m}', x.min ?? '').replace('{s}', x.status ? t(`st_${x.status}`) : '').replace('{v}', (x.version ?? '').replace(/\.0$/, '')) + (x.count > 1 ? ` (${x.count})` : '');
   const mark = async (which) => { for (const x of list()) if ((which.id === undefined || x.id === which.id) && (which.kind === undefined || x.kind === which.kind)) x.read = true; draw(); await post('/api/notices/read', which).catch(() => {}); };
   const close = () => { $('notices').hidden = true; $('bell').setAttribute('aria-expanded', 'false'); };
   const use = (x) => { close(); mark({ id: x.id }); open(x); };
