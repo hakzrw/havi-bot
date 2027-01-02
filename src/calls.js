@@ -45,6 +45,7 @@ export class Calls {
   tell(userIds, event) { const to = new Set(userIds); for (const [conn, page] of this.pages) if (to.has(page.userId)) this.send(conn, event); }
 
   busy(userId) { return [...this.rooms.values()].some((c) => [...c.people.values()].some((p) => p.userId === userId)); }
+  since(userId) { return Math.min(...[...this.rooms.values()].flatMap((c) => [...c.people.values()].filter((p) => p.userId === userId).map((p) => p.since))); }
   ring(call) { return { what: 'ring', room: call.room, id: call.id, video: call.video, name: call.name }; }
   // What the pages show: the calls that someone could join.
   list(userId) { return [...this.rooms.values()].filter((c) => this.team.inRoom(userId, c.room)).map((c) => ({ room: c.room, video: c.video, at: c.at, people: [...c.people.values()].map((p) => p.name) })); }
@@ -74,7 +75,8 @@ export class Calls {
     let call = this.rooms.get(room); const { name } = this.team.support.staff(user);
     if (call && call.people.size >= MAX_PEOPLE) throw new UserError('This call is full.', 'call_full');
     // The same person on another page moves here.
-    for (const [other, p] of call?.people ?? []) if (p.userId === user.id) { this.send(other, { what: 'moved' }); call.people.delete(other); this.toAll(call, { what: 'left', from: other }); }
+    let since = Date.now();
+    for (const [other, p] of call?.people ?? []) if (p.userId === user.id) { since = p.since; this.send(other, { what: 'moved' }); call.people.delete(other); this.toAll(call, { what: 'left', from: other }); }
     const fresh = !call;
     if (fresh) {
       call = { id: `${Date.now()}`, room, video: video === true, at: Date.now(), by: user, name, people: new Map(), met: null, ringing: new Set(this.team.members(room).filter((id) => id !== user.id && !this.busy(id) && (pair(room) || this.team.shift(id).status !== 'off'))) };
@@ -83,7 +85,7 @@ export class Calls {
     }
     const peers = [...call.people].map(([id, p]) => ({ conn: id, userId: p.userId, name: p.name, mic: p.mic, cam: p.cam }));
     const me = { userId: user.id, name, mic: mic === true, cam: cam === true };
-    call.people.set(conn, me);
+    call.people.set(conn, { ...me, since });
     if (!fresh && call.people.size > 1) call.met ??= Date.now();
     if (call.ringing.delete(user.id)) this.tell([user.id], { what: 'quiet', room });
     for (const p of peers) this.send(p.conn, { what: 'joined', conn, ...me });
@@ -115,7 +117,8 @@ export class Calls {
   }
   toAll(call, event) { for (const conn of call.people.keys()) this.send(conn, event); }
   out(call, conn) {
-    call.people.delete(conn);
+    const gone = call.people.get(conn); call.people.delete(conn);
+    if (gone) this.team.back(gone.userId);
     this.toAll(call, { what: 'left', from: conn });
     if (!call.people.size || (pair(call.room) && call.people.size < 2)) { this.toAll(call, { what: 'over' }); this.end(call); }
   }
@@ -124,6 +127,7 @@ export class Calls {
     clearTimeout(call.timer);
     if (this.rooms.get(call.room) !== call) return;
     this.rooms.delete(call.room);
+    for (const p of call.people.values()) this.team.back(p.userId);
     this.tell(call.ringing, { what: 'quiet', room: call.room });
     if (this.team.inRoom(call.by.id, call.room)) this.team.post(call.by, { room: call.room, text: '', files: [], kind: 'call', video: call.video, secs: call.met ? Math.round((Date.now() - call.met) / 1000) : null }, !call.met);
   }

@@ -32,17 +32,27 @@ export class Team extends TeamChat {
     if (!own || own.status === 'off') return { status: 'off', at: own?.at ?? null, ...words };
     const quiet = Date.now() - Math.max(own.seen ?? 0, own.at);
     if (quiet > LONG) return { status: 'off', at: own.at };
-    if (this.calls.busy(userId)) return { status: 'meeting', at: own.at };
+    // `since` is when the status that people see began, for the clock. Haki changes some by itself.
+    const began = own.since ?? own.at;
+    if (this.calls.busy(userId)) return { status: 'meeting', at: own.at, since: own.status === 'meeting' ? began : this.calls.since(userId) };
     const status = quiet > QUIET && own.status !== 'meeting' ? 'away' : own.status;
     // "Lunch" still says it all when the page is closed. "Ask me anything" doesn't.
-    return { status, at: own.at, ...(status === own.status || own.status !== 'available' ? words : {}) };
+    const kept = status === own.status || (own.words && own.status !== 'available');
+    return { status, at: own.at, since: kept ? began : Math.max(began, Math.max(own.seen ?? 0, own.at) + QUIET), ...(kept ? words : {}) };
+  }
+  // Someone's own status shows again, after a call or after being away. Its clock starts over.
+  back(userId) {
+    const own = Object.hasOwn(this.data.shifts, userId) ? this.data.shifts[userId] : null;
+    if (!own || ['off', 'meeting'].includes(own.status) || this.calls.busy(userId)) return;
+    own.since = Date.now(); this.file.soon();
   }
   // Called whenever someone's page asks for news.
   here(userId) {
     const own = Object.hasOwn(this.data.shifts, userId) ? this.data.shifts[userId] : null;
     if (!own || own.status === 'off') return;
-    const before = this.shift(userId).status;
+    const { status: before, words } = this.shift(userId);
     if (before === 'off') { this.setShift({ id: userId }, { status: 'off' }); return; }
+    if (before === 'away' && own.status !== 'away' && !words) this.back(userId);
     own.seen = Date.now(); this.file.soon();
     if (before === 'away' && own.status === 'available') this.share();
   }

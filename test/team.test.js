@@ -102,6 +102,15 @@ test('tickets go to whoever is available, and back when nobody started', async (
   await post(ANA, 'shift', { status: 'available', words: 'Ask me' }); ctx.team.data.shifts[ANA].at = ctx.team.data.shifts[ANA].seen = Date.now() - 11 * 60_000; assert.deepEqual([ctx.team.shift(ANA).status, ctx.team.shift(ANA).words], ['away', undefined]);
   assert.equal((await post(ANA, 'shift', { status: 'lunch', words: 'x' })).status, 400); await post(ANA, 'shift', { status: 'off', words: '🌴 Back on Monday' }); assert.equal(ctx.team.shift(ANA).words, '🌴 Back on Monday');
   await post(ANA, 'shift', { status: 'off' }); assert.equal(ctx.team.shift(ANA).words, undefined);
+  // The clock: when the status that people see began
+  const since = () => ctx.team.people(BEN).find((x) => x.id === ANA).since; const near = (ms) => assert.ok(Math.abs(since() - ms) < 2000, `${since() - ms}`); const MIN = 60_000; const now = Date.now();
+  assert.equal(since(), undefined); // off shift
+  const put = async (body, at, seen) => { await post(ANA, 'shift', body); Object.assign(ctx.team.data.shifts[ANA], { at: now - at * MIN, seen: now - seen * MIN }); };
+  await put({ status: 'available' }, 90, 1); near(now - 90 * MIN); await ask(ANA, 'GET', '/api/state'); near(now - 90 * MIN); // a refresh changes nothing
+  await put({ status: 'available' }, 90, 30); near(now - 20 * MIN); await ask(ANA, 'GET', '/api/state'); near(now); // away by itself, then back
+  await put({ status: 'busy', words: '🛠️ Dev' }, 90, 30); near(now - 90 * MIN); await ask(ANA, 'GET', '/api/state'); near(now - 90 * MIN); // the same words all along
+  await put({ status: 'available' }, 90, 1); const call = { room: 'team', people: new Map([['c1', { userId: ANA, since: now - 5 * MIN }], ['c2', { userId: LEA, since: now }]]), ringing: new Set() }; ctx.team.calls.rooms.set('team', call);
+  near(now - 5 * MIN); ctx.team.calls.out(call, 'c1'); near(now); ctx.team.calls.rooms.delete('team'); await post(ANA, 'shift', { status: 'off' });
   await post(BOSS, 'auto', { on: false }); await post(BEN, 'shift', { status: 'available' });
   assert.equal(who(await open('four')), null);
   assert.equal((await post(LEA, 'auto', { on: true })).status, 403);

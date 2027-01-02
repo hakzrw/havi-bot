@@ -6,7 +6,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, Message
 
 // Each item is a row of the card: an emoji and a short bold name, then one line under it.
 export const NEWS = {
-  version: '3.60.0',
+  version: '3.61.0',
   // The version these public lines came with. News channels that had them don't get them twice.
   since: '3.60.0',
   title: 'The menu did its stretches 🪗',
@@ -14,9 +14,9 @@ export const NEWS = {
   items: ['💡 **One glowing card at a time**\nOpen a category and it lights up. Open another, and the first one tidies itself away.', '🔎 **Big names, small print**\nCategories are easier to spot, no squinting needed.'],
   // The same in French.
   fr: { title: 'Le menu a fait ses étirements 🪗', intro: 'Le menu de côté du site grandit maintenant quand tu ouvres quelque chose.', items: ['💡 **Une carte lumineuse à la fois**\nOuvre une catégorie et elle s\'allume. Ouvres-en une autre, et la première se range toute seule.', '🔎 **De grands noms bien lisibles**\nLes catégories se repèrent vite, sans plisser les yeux.'],
-    owner: [] },
+    owner: ['⏱️ **Des petites horloges**\nDans « Qui est au travail », chaque statut a son chrono. Toute l\'équipe le voit, alors profite bien de ta pause.'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: [],
+  owner: ['⏱️ **Tiny clocks**\nIn "Who\'s at work", every status now has its own timer. The whole team sees it, so enjoy that break wisely.'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };
