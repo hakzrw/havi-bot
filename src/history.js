@@ -1,6 +1,9 @@
 // Every version of Haki, newest first, for the person who runs it. Only their portal shows this.
 // Add an entry on top with every release. A test checks that it is there. Times are in UTC.
 export const HISTORY = [
+  { version: '3.62.3', at: '2027-01-02T14:20Z',
+    en: ['Profile pictures in the team chat', 'The sender\'s picture sits on the corner of the message, on the right for your own and on the left for everyone else. With several messages in a row, it is on the first one.', 'One-to-one chats have it too. Someone without a picture gets their first letter.'],
+    fr: ['Les photos de profil dans le chat de l\'équipe', 'La photo de la personne est posée sur le coin du message, à droite pour les tiens et à gauche pour les autres. Quand plusieurs messages se suivent, elle est sur le premier.', 'Les discussions à deux l\'ont aussi. Sans photo, c\'est la première lettre du nom.'] },
   { version: '3.62.2', at: '2027-01-02T14:10Z',
     en: ['Server icons in the menu of the portal', 'Under "Your servers", each server shows its own Discord icon instead of a house. A server without an icon shows its first letter.'],
     fr: ['Les icônes des serveurs dans le menu du portail', 'Sous « Tes serveurs », chaque serveur montre sa propre icône Discord au lieu d\'une maison. Un serveur sans icône montre sa première lettre.'] },

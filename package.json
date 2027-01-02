@@ -1,6 +1,6 @@
 {
   "name": "havi-bot",
-  "version": "3.62.2",
+  "version": "3.62.3",
   "private": true,
   "description": "Haki, a Discord bot that sets up and looks after servers",
   "type": "module",
