@@ -1082,7 +1082,7 @@ function render() {
       ['g_team', link('devs', t('devs')), link('activity', t('ac_title')), link('replies', t('sr_title')), link('training', t('trn_title'))],
       ['g_haki', link('growth', t('gr_title')), link('switches', t('sw_title'), help.data()?.switches?.filter((x) => x.off).length ?? 0), link('alertset', t('al_title')), link('errors', t('portal_errors')), link('updates', t('up_title'))],
     ]) : []),
-    ...(state.guilds.some((x) => x.mine) ? [h('h2', {}, t('portal_mine')), ...state.guilds.filter((x) => x.mine).map((x) => h('button', { type: 'button', onclick: () => choose(x.id) }, icon('home'), x.name))] : []));
+    ...(state.guilds.some((x) => x.mine) ? [h('h2', {}, t('portal_mine')), ...state.guilds.filter((x) => x.mine).map((x) => h('button', { type: 'button', onclick: () => choose(x.id) }, x.icon ? h('img', { className: 'pic', src: x.icon, alt: '' }) : h('span', { className: 'pic', 'aria-hidden': 'true' }, [...x.name][0]?.toUpperCase()), h('span', {}, x.name)))] : []));
   else $('nav').replaceChildren(...(g ? [link('home', t('home')), ...helpLinks, ...fold([
     ['g_channels', link('channels', t('allChannels')), link('temp', t('temp')), link('rooms', t('rooms'))],
     ['g_build', link('setups', t('setups')), link('roles', t('roles')), link('members', t('members_t')), link('move', t('move'))],
