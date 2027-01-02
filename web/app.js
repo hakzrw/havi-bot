@@ -1025,7 +1025,7 @@ const alerts = noticeArea({ quiet: (x) => view === 'chat' && x.kind.startsWith('
 } });
 function showNews() {
   const n = state.news[lang === 'fr' ? 'fr' : 'en'];
-  openForm(`Haki ${state.news.version.replace(/\.0$/, '')}: ${n.title}`, [h('p', {}, n.intro), h('ul', { className: 'plain' }, n.items.map((x) => h('li', {}, x.split('\n').flatMap((line, i) => [i ? h('br') : '', inline(line)].flat()))))], t('two_done'), async () => {}, false, () => '');
+  openForm(n.title, n.rows.flatMap((r) => [h('p', {}, h('b', {}, r.name)), h('ul', { className: 'plain' }, r.lines.map((x) => h('li', {}, inline(x))))]), t('two_done'), async () => {}, false, () => '');
 }
 
 // Leaves out hidden pages, and titles with nothing under them.

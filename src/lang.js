@@ -290,12 +290,10 @@ export const FR = {
   'Only text fits in a ticket, so I couldn\'t pass on your file. Tell us in words what it shows.': 'Un ticket n\'accepte que du texte, donc je n\'ai pas pu transmettre ton fichier. Dis-nous avec des mots ce qu\'il montre.',
   'Only text fits in a ticket, so your file stayed here.': 'Un ticket n\'accepte que du texte, donc ton fichier est resté ici.',
   // News
-  'What\'s new in Haki {0}': 'Les nouveautés de Haki {0}',
   'Just for you': 'Rien que pour toi',
   'Version {0}': 'Version {0}',
   'Open the dashboard': 'Ouvrir le tableau de bord',
   'Meet Haki': 'Voici Haki',
-  'Patch notes': 'Notes de version',
   'Patch notes {0}': 'Notes de version {0}',
   '🆕 New': '🆕 Nouveau',
   '✨ Better': '✨ Mieux',

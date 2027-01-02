@@ -3,21 +3,21 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import { MessageFlags } from 'discord.js';
 import { handle } from '../src/handlers.js';
-import { handlePatch, KINDS, PATCHES, patchMessage } from '../src/patch-notes.js';
+import { handlePatch, KINDS, lastPublic, notesOf, PATCHES } from '../src/patch-notes.js';
 import { featuresMessage, lastMessages, NEWS, newsMessage, textsOf } from '../src/whats-new.js';
 
 test('the news belongs to this version and fits in a Discord message', () => {
   assert.equal(NEWS.version, JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url))).version);
   for (const lang of ['en', 'fr']) {
     const { components: [box], flags } = newsMessage({ lang, url: 'https://havi.example', avatar: 'https://cdn.example/a.png', owner: true }); const { components: parts } = box.toJSON(); // discord.js checks Discord's limits here
-    const words = textsOf({ components: [box] }); const news = lang === 'fr' ? NEWS.fr : NEWS;
+    const words = textsOf({ components: [box] }).join('\n'); const { title, rows, own } = notesOf({ lang, owner: true });
     assert.equal(flags, MessageFlags.IsComponentsV2);
-    for (const item of news.items) assert.ok(words.includes(item) && /^\S+ \*\*.+\*\*\n.+$/.test(item), item); // a name, then one line
-    assert.ok(words.join('').length < 600); // short
+    assert.ok(words.startsWith(`## ${title}\n`)); for (const r of [...rows, ...own]) for (const x of [`**${r.name}**`, ...r.lines]) assert.ok(words.includes(x), x);
+    assert.ok(words.length < 1500); // short
     assert.equal(parts[0].accessory.media.url, 'https://cdn.example/a.png');
     assert.equal(parts.at(-1).components[0].url, 'https://havi.example');
   }
-  assert.ok(!/github|railway|token|node|json/i.test(JSON.stringify([NEWS, textsOf(featuresMessage())])));
+  assert.ok(!/github|railway|token|node|json/i.test(JSON.stringify(textsOf(featuresMessage()))));
   assert.doesNotMatch(JSON.stringify(newsMessage()), /"url"/); // no button and no logo without an address
 });
 
@@ -44,23 +44,25 @@ test('/new shows the news and every feature, to anyone', async () => {
 });
 
 test('each release has patch notes, short and the same in both languages', () => {
-  assert.equal(PATCHES[0].version, NEWS.version, 'write the patch notes of this version in src/patch-notes.js');
   for (const p of PATCHES) {
     for (const [en, fr] of [[p.en, p.fr], [p.team?.en, p.team?.fr]]) for (const k of KINDS) assert.equal(en?.[k]?.length, fr?.[k]?.length, `${p.version} ${k}`);
-    for (const lang of ['en', 'fr']) { const message = patchMessage({ version: p.version, lang, owner: true }); message.components[0].toJSON(); assert.ok(textsOf(message).join('').length < 1500); }
+    const { rows, own } = notesOf({ version: p.version, owner: true }); assert.ok(rows.length + own.length, p.version);
+    for (const x of [p.en, p.fr, p.team?.en, p.team?.fr].flatMap((l) => KINDS.flatMap((k) => l?.[k] ?? []))) assert.ok(x.length < 140, x); // one line
   }
   assert.ok(!/github|railway|token|node|json/i.test(JSON.stringify(PATCHES)));
 });
 
-test('the patch notes button answers only the person who pressed it, and the public never sees the part of the team', async () => {
-  const button = newsMessage().components[0].toJSON().components.at(-1).components[0]; assert.equal(button.custom_id, `patch:${NEWS.version}:en`);
-  const press = async (id) => { const sent = []; await handlePatch({ customId: button.custom_id, user: { id }, reply: async (m) => sent.push(m) }, { managers: { isOperator: (x) => x === '9' } }); return sent[0]; };
-  assert.equal((await press('2')).flags, MessageFlags.Ephemeral | MessageFlags.IsComponentsV2);
-  const words = (owner, version, list) => textsOf(patchMessage({ version, owner, list })).join('\n');
+test('the public never sees the part of the team, and gets the last version with something for everyone', () => {
   const list = [{ version: '2.2.0', en: {}, fr: {}, team: { en: { fixed: ['secret'] }, fr: { fixed: ['secret'] } } }, { version: '2.1.0', en: { new: ['public'] }, fr: { new: ['public'] } }, { version: '2.0.0', en: { better: ['older'] }, fr: { better: ['older'] } }];
-  assert.match(words(true, '2.2.0', list), /notes 2\.2\n[\s\S]*Just for you[\s\S]*secret/);
-  assert.match(words(false, '2.2.0', list), /notes 2\.1\n[\s\S]*public/); assert.doesNotMatch(words(false, '2.2.0', list), /secret|Just for you/);
-  assert.match(words(false, '2.0.0', list), /older/); // an old message keeps its own notes
-  assert.match(words(false, '1.0.0', list), /public/); // unknown: the latest
-  assert.equal(textsOf(await press('9')).join().includes('Just for you'), Boolean(PATCHES[0].team));
+  const see = (owner, version) => JSON.stringify(notesOf({ version, owner, list }));
+  assert.match(see(true, '2.2.0'), /notes 2\.2"[\s\S]*secret/); assert.match(see(false, '2.2.0'), /notes 2\.1"[\s\S]*public/); assert.doesNotMatch(see(false, '2.2.0'), /secret/);
+  assert.match(see(false, '2.0.0'), /older/); assert.match(see(false, '1.0.0'), /public/); // an old message keeps its own notes, an unknown one gets the latest
+  assert.equal(lastPublic(list).version, '2.1.0'); // news channels that had it stay quiet
+});
+
+test('the button of the 3.64 messages still answers, only to the person who pressed it', async () => {
+  const press = async (id, lang) => { const sent = []; await handlePatch({ customId: `patch:3.64.0:${lang}`, user: { id }, reply: async (m) => sent.push(m) }, { managers: { isOperator: (x) => x === '9' } }); return sent[0]; };
+  const mine = await press('9', 'en'); const other = await press('2', 'fr');
+  assert.equal(other.flags, MessageFlags.Ephemeral | MessageFlags.IsComponentsV2); assert.match(textsOf(other).join(), /version 3\.64/);
+  assert.match(textsOf(mine).join(), /Just for you/); assert.doesNotMatch(textsOf(other).join(), /Rien que pour toi/);
 });

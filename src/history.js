@@ -1,6 +1,9 @@
 // Every version of Haki, newest first, for the person who runs it. Only their portal shows this.
 // Add an entry on top with every release. A test checks that it is there. Times are in UTC.
 export const HISTORY = [
+  { version: '3.65.0', at: '2027-01-02T15:15Z',
+    en: ['Only the patch notes', 'The message after an update, /new and the news channels now show the patch notes themselves: what is new, better and fixed. The story and the "Patch notes" button are gone.', 'Your own message also shows what changed on the portal. News channels stay quiet when a version has nothing for everyone.', 'The news window on the dashboard shows the same list.'],
+    fr: ['Seulement les notes de version', 'Le message après une mise à jour, /new et les salons de nouvelles montrent maintenant directement les notes de version : ce qui est nouveau, mieux et réparé. L\'histoire et le bouton « Notes de version » ne sont plus là.', 'Ton message montre aussi ce qui a changé sur le portail. Les salons de nouvelles restent silencieux quand une version n\'a rien pour tout le monde.', 'La fenêtre des nouveautés du tableau de bord montre la même liste.'] },
   { version: '3.64.0', at: '2027-01-02T15:00Z',
     en: ['Patch notes', 'The message after an update, /new and the news channels have a "Patch notes" button. It opens a list of what is new, better and fixed, and only the person who pressed it sees it.', 'Your own list also shows what changed on the portal. Other people never see that part.', 'An older message keeps the notes of its own version.'],
     fr: ['Les notes de version', 'Le message après une mise à jour, /new et les salons de nouvelles ont un bouton « Notes de version ». Il ouvre la liste de ce qui est nouveau, mieux et réparé, et seule la personne qui a appuyé la voit.', 'Ta liste montre aussi ce qui a changé sur le portail. Les autres ne voient jamais cette partie.', 'Un ancien message garde les notes de sa propre version.'] },

@@ -2,7 +2,7 @@
 import { readDoor, readWelcome } from './door.js';
 import { readTiktok } from './tiktok.js';
 import { finishLink, readLink, takeLink, tiktokReady } from './tiktok-link.js';
-import { NEWS } from './whats-new.js';
+import { notesOf } from './patch-notes.js';
 import { HISTORY } from './history.js';
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -371,7 +371,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
           paused: allOff(), assistant: ctx.assistant.ready, operator: operator(userId), legal: online && Boolean(ctx.legal), joins: ctx.seesJoins === true, reads: ctx.seesMessages === true, statuses: ctx.seesStatuses === true,
           bot: { name: client.user.username, avatar: client.user.displayAvatarURL({ size: 64, extension: 'png' }) },
           two: twoFactor && online ? twoFactor.status(userId) : null, address: ctx.support?.onTeam(userId) && online ? publicUrl : null, team: ctx.support?.onTeam(userId) && online ? { boss: operator(userId), servers: ctx.support.can(userId, 'servers'), status: ctx.support.can(userId, 'status'), ai: ctx.assistant.ready && ctx.support.can(userId, 'ai'), lead: ctx.support.isLead(userId), level: ctx.support.levelOf(userId), unread: ctx.team.unread(userId), login: logins?.get(userId)?.login ?? null, ...((x) => ({ name: x.name, title: x.title }))(ctx.support.staff({ id: userId, name: client.users.cache?.get(userId)?.displayName ?? client.users.cache?.get(userId)?.username })), first: ctx.support.person(userId)?.first ?? '', surname: ctx.support.person(userId)?.surname ?? '' } : null,
-          notices: ctx.feed && online ? ctx.feed.list(userId, ctx.support?.isDev(userId) ?? false) : null, news: online ? { version: NEWS.version, en: { title: NEWS.title, intro: NEWS.intro, items: NEWS.items }, fr: { title: NEWS.fr.title, intro: NEWS.fr.intro, items: NEWS.fr.items } } : null,
+          notices: ctx.feed && online ? ctx.feed.list(userId, ctx.support?.isDev(userId) ?? false) : null, news: online ? { en: notesOf(), fr: notesOf({ lang: 'fr' }) } : null,
           help: ctx.support ? { unread: ctx.support.unread(userId) } : null,
           invite: invite(), ping: client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
           guilds: list.map((g) => ({ id: g.id, name: g.name, icon: g.iconURL({ size: 64, extension: 'png' }), mine: !own || own.includes(g), ...(!own || own.includes(g) ? { members: g.memberCount } : {}), ...(by && g === chosen ? describeGuild(g, by, ctx, invite, ownerIs) : {}) })),
