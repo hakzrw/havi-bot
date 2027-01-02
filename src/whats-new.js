@@ -6,14 +6,14 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, Message
 
 // Each item is a row of the card: an emoji and a short bold name, then one line under it.
 export const NEWS = {
-  version: '3.57.0',
+  version: '3.58.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.57.0',
-  title: 'Mind the ladder 🪜',
-  intro: 'The Levels window got a good tidy.',
-  items: ['🧗 **Roles by level, step by step**\nSee who gets what, from the first step to the top. Press plus or minus to move a role.', '➕ **Only what you use**\nYour other roles wait behind one button.'],
+  since: '3.58.0',
+  title: 'Click! 💡',
+  intro: 'The tick boxes on the website are now little light switches.',
+  items: ['🎚️ **On or off, at a glance**\nIt slides to the right and lights up when something is on.', '👍 **Made for thumbs**\nBigger than the old boxes, so your phone will like them too.'],
   // The same in French.
-  fr: { title: 'Attention à l\'échelle 🪜', intro: 'La fenêtre Niveaux a été bien rangée.', items: ['🧗 **Les rôles par niveau, marche par marche**\nVois qui reçoit quoi, de la première marche jusqu\'en haut. Plus ou moins, et le rôle se déplace.', '➕ **Seulement ce qui te sert**\nTes autres rôles attendent derrière un seul bouton.'],
+  fr: { title: 'Clic ! 💡', intro: 'Les cases à cocher du site sont devenues de petits interrupteurs.', items: ['🎚️ **Activé ou non, d\'un coup d\'œil**\nIl glisse à droite et s\'allume quand quelque chose est activé.', '👍 **Fait pour les pouces**\nPlus grand que les anciennes cases, donc parfait sur ton téléphone.'],
     owner: [] },
   // Only for the person who runs Haki. Never shown by /new.
   owner: [],

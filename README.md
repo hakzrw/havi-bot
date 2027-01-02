@@ -35,7 +35,7 @@ It remembers you, so you don't have to knock every time. Press refresh, and the 
 
 Learned a new trick? Haki sends a tidy little card, not a novel. 📬
 
-It speaks English or French, one at a time, and it fits in your pocket: the phone version is made for thumbs, even on tiny screens. 👍 When your device goes dark for the night, so does Haki. 🌙 Every menu is a hand of cards: read, pick, done. 🃏 And every channel comes with its own little row of colorful icons. 🎨 And what each role may do is sorted into neat little drawers, with your roles lined up on a ladder. 🪜 Members climb one too: each level can hand them a new role. 🧗 Now every page is dressed to match, and your channels and members count themselves. ✨
+It speaks English or French, one at a time, and it fits in your pocket: the phone version is made for thumbs, even on tiny screens. 👍 When your device goes dark for the night, so does Haki. 🌙 Every menu is a hand of cards: read, pick, done. 🃏 And every channel comes with its own little row of colorful icons. 🎨 And what each role may do is sorted into neat little drawers with tiny light switches, with your roles lined up on a ladder. 🪜 Members climb one too: each level can hand them a new role. 🧗 Now every page is dressed to match, and your channels and members count themselves. ✨
 
 ## Want Haki in your server?
 
