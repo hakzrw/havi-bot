@@ -2,7 +2,7 @@ import { replySwap } from '/reply-swap.js';
 import { TRAINING } from '/training-text.js';
 
 // The tools of the dev portal: saved replies, training, growth, history, feature switches and alerts.
-export function portalPages({ h, charts, t, button, field, select, heading, when, count, toast, post, openForm, redraw, isDialogOpen, state, data, send, go, inline }) {
+export function portalPages({ h, charts, t, button, field, select, heading, when, count, toast, post, openForm, redraw, isDialogOpen, state, data, send, go, inline, serverPic }) {
   const lang = () => (document.documentElement.lang === 'fr' ? 'fr' : 'en');
   const boss = () => state().team?.boss;
   // Pages that are read only when someone looks at them.
@@ -66,7 +66,7 @@ export function portalPages({ h, charts, t, button, field, select, heading, when
   const notes = (s) => (s.notes ?? []).map((n) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('p', { className: 'kept' }, n.text), h('small', {}, `${n.by} · ${when(n.at)}`)), n.mine && h('div', { className: 'acts' }, button(t('del'), (e) => { document.getElementById('dialog').close(); act(e.currentTarget, 'deleteNote', { guildId: s.id, id: n.id }); }))));
   function notesDialog(s) {
     const text = h('textarea', { id: 'f-text', rows: 4, maxLength: 1000, required: true });
-    openForm(`${t('pn_title')}: ${s.name}`, [s.notes.length ? h('div', {}, notes(s)) : h('p', { className: 'soft' }, t('pn_none')), field(t('pn_new'), text), h('p', { className: 'soft' }, t('pn_help'))], t('pn_add'), () => send('addNote', { guildId: s.id, text: text.value }));
+    openForm([serverPic(s.name, s.icon), h('span', {}, `${t('pn_title')}: ${s.name}`)], [s.notes.length ? h('div', {}, notes(s)) : h('p', { className: 'soft' }, t('pn_none')), field(t('pn_new'), text), h('p', { className: 'soft' }, t('pn_help'))], t('pn_add'), () => send('addNote', { guildId: s.id, text: text.value }));
   }
 
   // Training

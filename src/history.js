@@ -1,6 +1,9 @@
 // Every version of Haki, newest first, for the person who runs it. Only their portal shows this.
 // Add an entry on top with every release. A test checks that it is there. Times are in UTC.
 export const HISTORY = [
+  { version: '3.63.1', at: '2027-01-02T14:40Z',
+    en: ['Server icons everywhere', 'Each server shows its own icon on "Servers with Haki", in the team\'s requests, in the list of tickets and inside a ticket. Without an icon, its first letter shows.', 'The windows for notes and requests, and the line at the top while you visit a server, have it too.'],
+    fr: ['Les icônes des serveurs partout', 'Chaque serveur montre sa propre icône sur « Serveurs avec Haki », dans les demandes de l\'équipe, dans la liste des tickets et dans un ticket. Sans icône, c\'est sa première lettre.', 'Les fenêtres des notes et des demandes, et la ligne en haut quand tu visites un serveur, l\'ont aussi.'] },
   { version: '3.63.0', at: '2027-01-02T14:30Z',
     en: ['Profiles in the team chat', 'Click a picture in the team chat, and the person\'s profile opens: a big picture, their role, their status with its clock, their open tickets and how long they have been on the team.', 'From there you can write to them, call them or start a video call. On your own profile you can write your own status.', 'It works in the team\'s chat of a ticket too.'],
     fr: ['Des profils dans le chat de l\'équipe', 'Clique sur une photo dans le chat de l\'équipe, et le profil de la personne s\'ouvre : une grande photo, son rôle, son statut avec son horloge, ses tickets ouverts et depuis quand elle est dans l\'équipe.', 'De là, tu peux lui écrire, l\'appeler ou lancer un appel vidéo. Sur ton propre profil, tu peux écrire ton propre statut.', 'Ça marche aussi dans le chat de l\'équipe d\'un ticket.'] },
