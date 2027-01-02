@@ -33,7 +33,7 @@ Tu as déjà un serveur ? Haki s'installe sans toucher aux meubles. 🪑 Tu quit
 
 Il se souvient de toi : pas besoin de frapper à chaque fois. Actualise, et les nouveautés se glissent là pendant que tu finis ta phrase. Sans cligner. 👋
 
-Un nouveau tour dans son sac ? Haki envoie une petite carte bien rangée, pas un roman. 📬
+Un nouveau tour dans son sac ? Haki envoie une petite carte bien rangée, pas un roman. 📬 Les curieux appuient sur un bouton pour lire les notes de version. 📋
 
 Il parle français ou anglais, une langue à la fois, et il tient dans ta poche : la version téléphone est faite pour les pouces, même sur les tout petits écrans. 👍 Quand ton appareil passe en sombre pour la nuit, Haki aussi. 🌙 Chaque menu est un jeu de cartes : lis, pioche, c'est fait. 🃏 Et chaque salon a sa petite rangée d'icônes colorées. 🎨 Et ce que chaque rôle peut faire est rangé dans de petits tiroirs pleins de petits interrupteurs, et tes rôles grimpent à l'échelle. 🪜 Tes membres ont la leur : chaque niveau peut leur donner un nouveau rôle. 🧗 Pressé ? Les boutons pratiques t'attendent en haut de la page, grands et colorés, juste sous le phare. ⚡ Maintenant, toutes les pages sont assorties, et tes salons et tes membres se comptent tout seuls. ✨ Et le menu s'étire pour te montrer ce qu'il contient, une carte lumineuse à la fois. 🪗 Et si Haki cligne des yeux une seconde, il te le dit avec des mots simples et revient aussitôt. 😉
 

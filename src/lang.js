@@ -295,6 +295,11 @@ export const FR = {
   'Version {0}': 'Version {0}',
   'Open the dashboard': 'Ouvrir le tableau de bord',
   'Meet Haki': 'Voici Haki',
+  'Patch notes': 'Notes de version',
+  'Patch notes {0}': 'Notes de version {0}',
+  '🆕 New': '🆕 Nouveau',
+  '✨ Better': '✨ Mieux',
+  '🔧 Fixed': '🔧 Réparé',
   // What can go wrong
   'You don\'t have permission to do that in {0}.': 'Tu n\'as pas la permission de faire ça dans {0}.',
   'You don\'t have permission to use that command.': 'Tu n\'as pas la permission d\'utiliser cette commande.',
