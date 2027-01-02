@@ -139,7 +139,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
   async function upload(file) {
     let res; try { res = await fetch(`/api/support/upload?name=${encodeURIComponent(file.name)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file }); } catch { throw new Error(t('offline')); }
     const r = await res.json().catch(() => ({ code: 'unknown' }));
-    if (!res.ok) throw new Error(`${file.name}: ${t(`e_${r.code}`)}`);
+    if (!res.ok) throw new Error(`${file.name}: ${t(typeof r.code === 'string' ? `e_${r.code}` : 'offline')}`);
     return r.file;
   }
   async function add(files, whole = false) {

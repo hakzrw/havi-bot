@@ -1,6 +1,9 @@
 // Every version of Haki, newest first, for the person who runs it. Only their portal shows this.
 // Add an entry on top with every release. A test checks that it is there. Times are in UTC.
 export const HISTORY = [
+  { version: '3.63.2', at: '2027-01-02T14:50Z',
+    en: ['No more strange red line while Haki restarts', 'If Haki restarted just as you saved something, the window could show a technical error and stay stuck, even when the change was saved.', 'Now a saved change closes the window as usual. If Haki can\'t be reached, the page says so in plain words and reconnects by itself.'],
+    fr: ['Plus de ligne rouge bizarre quand Haki redémarre', 'Si Haki redémarrait juste quand tu enregistrais, la fenêtre pouvait montrer une erreur technique et rester bloquée, même si le changement était enregistré.', 'Maintenant, un changement enregistré ferme la fenêtre comme d\'habitude. Si Haki est injoignable, la page le dit avec des mots simples et se reconnecte toute seule.'] },
   { version: '3.63.1', at: '2027-01-02T14:40Z',
     en: ['Server icons everywhere', 'Each server shows its own icon on "Servers with Haki", in the team\'s requests, in the list of tickets and inside a ticket. Without an icon, its first letter shows.', 'The windows for notes and requests, and the line at the top while you visit a server, have it too.'],
     fr: ['Les icônes des serveurs partout', 'Chaque serveur montre sa propre icône sur « Serveurs avec Haki », dans les demandes de l\'équipe, dans la liste des tickets et dans un ticket. Sans icône, c\'est sa première lettre.', 'Les fenêtres des notes et des demandes, et la ligne en haut quand tu visites un serveur, l\'ont aussi.'] },

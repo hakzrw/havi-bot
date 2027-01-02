@@ -51,3 +51,11 @@ test('the lists of boxes keep their columns', () => {
   const css = (f) => fs.readFileSync(new URL(`../web/${f}`, import.meta.url), 'utf8');
   assert.match(css('style.css'), /\.ticks\{display:grid/); assert.doesNotMatch(css('app.css'), /\.ticks\b/); assert.match(css('chat.js'), /'receipt seen'/);
 });
+
+test('an answer from the host during a restart is never read as the page of a server', () => {
+  // It once replaced the servers, and a window then showed "Cannot read properties of undefined".
+  const web = (f) => fs.readFileSync(new URL(`../web/${f}`, import.meta.url), 'utf8');
+  const load = web('app.js').split('async function load(')[1]; const checked = load.indexOf("else if (!res.ok) problem = 'offline'");
+  assert.ok(checked > 0 && checked < load.indexOf('state = await res.json()'));
+  for (const f of ['app.js', 'call.js', 'chat.js']) assert.match(web(f), /typeof \w+\.code [!=]== 'string'/);
+});

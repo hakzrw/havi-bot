@@ -81,7 +81,7 @@ const say = (k) => (lang === 'fr' ? (FR[k] ?? k).replace(/ (?=[?!:;»])|(?<=«) 
 // Online there is no bot window to look at.
 const t = (k) => say(state?.online && ['e_unknown', 'offline'].includes(k) ? `${k}Online` : k);
 const $ = (id) => document.getElementById(id);
-const guild = () => state.guilds.find((g) => g.id === state.selected);
+const guild = () => state?.guilds.find((g) => g.id === state.selected);
 // A visitor from the Haki team only gets what the server allowed. Haki checks this again for each action.
 const may = (action) => !guild()?.may || guild().may.includes(action);
 const LOCKED = { members: 'memberlist', moderation: 'moderate', automod: 'automod', guard: 'guard', announce: 'announce', schedule: 'schedule', logs: 'logs', polls: 'poll', move: 'moveroles' };
@@ -208,6 +208,8 @@ async function post(url, body) {
   if (res.status === 401) throw new Error(t('session'));
   const data = await res.json().catch(() => ({ code: 'unknown' }));
   if (!res.ok) {
+    // During a restart the host answers instead of Haki, with a number as its code.
+    if (typeof data.code !== 'string') throw new Error(t('offline'));
     if (data.code === 'gone') await load();
     const base = t(`e_${data.code}`).replace('{n}', data.minutes);
     throw new Error(data.code === 'rejected' && lang === 'en' ? `${base} ${data.message}` : base);
@@ -1120,6 +1122,8 @@ async function load(hold = false) {
   try {
     const res = await fetch(`/api/state?guild=${encodeURIComponent(guildId ?? '')}`);
     if (res.status === 401) { if (state?.online || (await res.json().catch(() => ({}))).code === 'session') { location.replace(state?.team || view === 'dev' ? '/dev' : '/login'); return; } problem = 'session'; }
+    // The host answers this way while Haki restarts. What is known of the servers stays, so open windows keep working.
+    else if (!res.ok) problem = 'offline';
     else {
       const first = !state;
       state = await res.json(); problem = null; started ??= state.version;
