@@ -38,10 +38,18 @@ jobs:
         run: |
           New-Item -ItemType Directory out | Out-Null
           Copy-Item -Recurse build/windows/x64/runner/Release "out/Haki Dev portal"
+          foreach ($f in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') { if (-not (Test-Path "out/Haki Dev portal/$f")) { throw "$f is missing" } }
+          $exe = Get-ChildItem "out/Haki Dev portal/*.exe" | Select-Object -First 1
+          $app = Start-Process $exe.FullName -PassThru
+          Start-Sleep 10
+          if ($app.HasExited) { throw "The app closed by itself: $($app.ExitCode)" }
+          Stop-Process $app
       - name: Pack for Mac
         if: matrix.system == 'macos'
         run: |
           codesign --verify --deep --strict "build/macos/Build/Products/Release/Haki Dev portal.app"
+          "build/macos/Build/Products/Release/Haki Dev portal.app/Contents/MacOS/Haki Dev portal" & app=$!
+          sleep 10 && kill "$app"
           mkdir out && ditto -c -k --keepParent "build/macos/Build/Products/Release/Haki Dev portal.app" "out/Haki Dev portal.zip"
       - uses: actions/upload-artifact@v4
         with:
