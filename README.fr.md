@@ -15,7 +15,7 @@ Gérer un serveur devrait ressembler à une fête, pas à une déclaration d'imp
 - 🛡️ **Il garde la porte** pendant que tu dors.
 - 💾 **Il se souvient** de ton serveur et de tous tes réglages, au cas où quelqu'un appuie sur le mauvais bouton. Même celui qui renvoie Haki.
 - 🔔 **Il te fait signe** quand il se passe quelque chose, et annonce tes nouveaux TikTok.
-- 🌊 **Il a du style.** Une page toute calme te dit ce qui t'attend, et ce que Haki a fait pendant ton café. ☕
+- 🌊 **Il a du style.** Une page avec vue sur mer te dit ce qui t'attend, et ce que Haki a fait pendant ton café. ☕
 
 Il organise la fête : anniversaires, concours, niveaux, pièces et rôles au choix. Chacun a sa photo sur une carte. 🖼️
 
@@ -35,7 +35,7 @@ Il se souvient de toi : pas besoin de frapper à chaque fois. Actualise, et les 
 
 Un nouveau tour dans son sac ? Haki envoie une petite carte bien rangée, pas un roman. 📬
 
-Il parle français ou anglais, une langue à la fois, et il tient dans ta poche : la version téléphone est faite pour les pouces, même sur les tout petits écrans. 👍 Quand ton appareil passe en sombre pour la nuit, Haki aussi. 🌙 Chaque menu est un jeu de cartes : lis, pioche, c'est fait. 🃏 Et chaque salon a sa petite rangée d'icônes colorées. 🎨 Et ce que chaque rôle peut faire est rangé dans de petits tiroirs pleins de petits interrupteurs, et tes rôles grimpent à l'échelle. 🪜 Tes membres ont la leur : chaque niveau peut leur donner un nouveau rôle. 🧗 Pressé ? Les boutons pratiques t'attendent en haut de la page. ⚡ Maintenant, toutes les pages sont assorties, et tes salons et tes membres se comptent tout seuls. ✨
+Il parle français ou anglais, une langue à la fois, et il tient dans ta poche : la version téléphone est faite pour les pouces, même sur les tout petits écrans. 👍 Quand ton appareil passe en sombre pour la nuit, Haki aussi. 🌙 Chaque menu est un jeu de cartes : lis, pioche, c'est fait. 🃏 Et chaque salon a sa petite rangée d'icônes colorées. 🎨 Et ce que chaque rôle peut faire est rangé dans de petits tiroirs pleins de petits interrupteurs, et tes rôles grimpent à l'échelle. 🪜 Tes membres ont la leur : chaque niveau peut leur donner un nouveau rôle. 🧗 Pressé ? Les boutons pratiques t'attendent en haut de la page, grands et colorés, juste sous le phare. ⚡ Maintenant, toutes les pages sont assorties, et tes salons et tes membres se comptent tout seuls. ✨
 
 ## Tu veux Haki sur ton serveur ?
 

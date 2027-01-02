@@ -24,12 +24,20 @@ main{padding:20px clamp(16px,2.6vw,36px) 56px;width:100%;max-width:1360px}
 
 .row .what small.gold{color:light-dark(#7a5200,#ffd27a);white-space:normal}
 .bare{width:44px;padding:0;justify-content:center;background:none;border-color:transparent}.bare.add{color:var(--accent)}
-/* The lighthouse. app.css places it in the dashboard, welcome.css on the home page. */
-.storm{position:relative;overflow:hidden}.storm .pane{position:absolute;inset:0;overflow:hidden}.storm .pane svg{position:absolute;display:block}.storm .move{will-change:transform}.storm .flash{will-change:opacity}
-.hold{position:absolute;right:0;bottom:0;width:44px;padding:0;justify-content:center;background:#171233;border-color:#ffffff2e;color:#fff}.hold:hover{background:#2c2456}.hold svg{width:16px;height:16px;fill:currentColor}
+/* The lighthouse at dusk. --size is the size of the tower, --sea how high the water stands, --at where the tower stands. app.css and welcome.css set them. */
+.storm{position:relative;overflow:hidden;--at:50%}.storm .pane{position:absolute;inset:0;overflow:hidden}.storm .pane svg{position:absolute;display:block}.storm .move{will-change:transform}.storm .flash{will-change:opacity}
 .storm .turn{animation:turn 12s cubic-bezier(.37,0,.63,1) infinite}.storm .flash{animation:flash 12s linear infinite}
-.storm .wave{animation:wave 12s linear infinite}.storm .w2{animation-direction:reverse}.storm.paused .move{animation-play-state:paused}
-@keyframes turn{50%{transform:scaleX(-1)}}@keyframes flash{0%,16%,34%,66%,84%,100%{opacity:.35}25%,75%{opacity:1}}@keyframes wave{to{transform:translateX(-22.2222%)}}
+.dusk .pane{--lamp:calc(var(--sea) - 8px + 207px*var(--size));background:linear-gradient(#3a2a86,#3a2a86) bottom/100% var(--sea) no-repeat,linear-gradient(#17103f,#40288a 45%,#8b53b4 74%,#e58fa0 90%,#ffc78f) top/100% calc(100% - var(--sea)) no-repeat;mask-image:linear-gradient(#000 calc(100% - 48px),light-dark(#000,#0000))}
+.dusk .stars{left:0;top:0;width:max(0px,calc(50% - 350px));height:48%}.dusk .east{left:auto;right:0}
+.dusk .hills{left:0;bottom:var(--sea);width:100%;height:64px}
+.dusk .turn{left:calc(var(--at) - 56%);bottom:calc(var(--lamp) - 46px);width:112%;height:92px}
+.dusk .flash{left:calc(var(--at) - 119px*var(--size));bottom:calc(var(--lamp) - 119px*var(--size));width:calc(238px*var(--size));height:calc(238px*var(--size))}
+.dusk .tower{left:calc(var(--at) - 125px*var(--size));bottom:calc(var(--sea) - 8px - 75px*var(--size));width:calc(250px*var(--size));height:calc(345px*var(--size))}
+.dusk .swell{left:0;bottom:0;width:calc(100% + 400px);height:76px;animation:swell 24s linear infinite}.dusk .w2{width:calc(100% + 320px);height:36px;animation-name:swell2;animation-duration:16s}
+@keyframes swell{to{transform:translateX(-400px)}}@keyframes swell2{to{transform:translateX(-320px)}}
+@media(max-width:860px){.dusk .turn{height:60px;bottom:calc(var(--lamp) - 30px)}}
+.storm.paused .move{animation-play-state:paused}
+@keyframes turn{50%{transform:scaleX(-1)}}@keyframes flash{0%,16%,34%,66%,84%,100%{opacity:.35}25%,75%{opacity:1}}
 
 .head{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between;margin-bottom:16px}
 .head>div{display:flex;gap:10px;flex-wrap:wrap}.head .sift{flex:1 1 220px;max-width:380px}
