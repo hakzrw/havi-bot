@@ -1026,16 +1026,21 @@ function showNews() {
 }
 
 // Leaves out hidden pages, and titles with nothing under them.
-// The menu's sections. Each browser remembers which ones someone opened. A closed one still shows the page you're on.
+// The menu's sections. One is open at a time, and each browser remembers which. A closed one still shows the page you're on.
 const openParts = () => { try { const x = JSON.parse(localStorage.menuOpen); return Array.isArray(x) ? x : []; } catch { return []; } };
 function fold(parts) {
-  const all = parts.map(([key, ...links]) => [key, links.filter(Boolean)]).filter(([, links]) => links.length); const open = openParts(); const every = all.every(([key]) => open.includes(key));
-  const keep = (list, id) => { localStorage.menuOpen = JSON.stringify(list); render(); $(id)?.focus(); };
-  return [...all.flatMap(([key, links]) => {
-    const on = open.includes(key); const here = links.filter((x) => on || x.getAttribute('aria-current') === 'page');
-    return [h('h2', {}, h('button', { type: 'button', id: `part-${key}`, className: 'part', 'aria-expanded': String(on), onclick: () => keep(on ? open.filter((x) => x !== key) : [...open, key], `part-${key}`) }, icon(key), h('span', {}, t(key)), icon('fold'))), ...here];
-  }), h('button', { type: 'button', id: 'part-all', className: 'part all', onclick: () => keep(every ? [] : all.map(([key]) => key), 'part-all') }, t(every ? 'menu_close' : 'menu_open'))];
+  const all = parts.map(([key, ...links]) => [key, links.filter(Boolean)]).filter(([, links]) => links.length);
+  // Older versions could keep several open: the last one opened wins.
+  const open = openParts().filter((key) => all.some(([x]) => x === key)).at(-1);
+  const press = (key) => { localStorage.menuOpen = JSON.stringify(key === open ? [] : [key]); render(); const el = $(`part-${key}`); el?.focus({ preventScroll: true }); el?.closest('.sec').scrollIntoView({ block: 'nearest' }); };
+  return all.map(([key, links]) => {
+    const on = key === open;
+    return h('div', { className: on ? 'sec on' : 'sec' }, h('h2', {}, h('button', { type: 'button', id: `part-${key}`, className: 'part', 'aria-expanded': String(on), onclick: () => press(key) }, icon(key), h('span', {}, t(key)), icon('fold'))),
+      ...links.filter((x) => on || x.getAttribute('aria-current') === 'page'));
+  });
 }
+// The menu is as tall as what is open in it. When that is more than the screen, it scrolls with the page until its end shows.
+new ResizeObserver(([x]) => x.target.style.setProperty('--tall', `${x.target.offsetHeight}px`)).observe($('side'));
 // Someone who may only look gets no buttons.
 function onlyLook() {
   for (const el of $('main').querySelectorAll('button,a.btn')) if (!el.closest('.notice,.storm,.plot,.bars')) el.hidden = true;
