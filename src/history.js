@@ -1,6 +1,9 @@
 // Every version of Haki, newest first, for the person who runs it. Only their portal shows this.
 // Add an entry on top with every release. A test checks that it is there. Times are in UTC.
 export const HISTORY = [
+  { version: '3.59.0', at: '2027-01-02T12:48Z',
+    en: ['Home at the evening harbour', 'The lighthouse at dusk now fills the top of Home, with your greeting in it. It says good morning, afternoon or evening. The small picture and its pause button are gone. The scene stays still for people who asked their device for less movement.', 'The quick actions are big tiles with their own colors, and the lists below sit in cards with colored icons.', '"Try Haki first" is a ring that opens to show every step. The next step to try stands under "Needs you". Notices are now below the quick actions.'],
+    fr: ['L\'accueil au port, le soir', 'Le phare au crépuscule remplit maintenant le haut de l\'accueil, avec ton message de bienvenue dedans. Il dit bonjour ou bonsoir selon l\'heure. La petite image et son bouton pause ont disparu. La scène reste immobile pour ceux qui ont demandé moins de mouvement à leur appareil.', 'Les actions rapides sont de grandes tuiles, chacune avec sa couleur, et les listes en dessous sont dans des cartes aux icônes colorées.', '« Essaie Haki en premier » est un anneau qui s\'ouvre pour montrer chaque étape. La prochaine étape à essayer est sous « À faire ». Les avis sont maintenant sous les actions rapides.'] },
   { version: '3.58.1', at: '2027-01-02T12:25Z',
     en: ['Quick actions at the top', 'The quick actions are now the first section of Home, above "Needs you". They were at the bottom.'],
     fr: ['Les actions rapides en haut', 'Les actions rapides sont maintenant la première partie de l\'accueil, au-dessus de « À faire ». Elles étaient tout en bas.'] },

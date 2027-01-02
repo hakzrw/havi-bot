@@ -6,17 +6,17 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, Message
 
 // Each item is a row of the card: an emoji and a short bold name, then one line under it.
 export const NEWS = {
-  version: '3.58.1',
+  version: '3.59.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.58.0',
-  title: 'Click! 💡',
-  intro: 'The tick boxes on the website are now little light switches.',
-  items: ['🎚️ **On or off, at a glance**\nIt slides to the right and lights up when something is on.', '👍 **Made for thumbs**\nBigger than the old boxes, so your phone will like them too.'],
+  since: '3.59.0',
+  title: 'Sea view included 🌅',
+  intro: 'Your Home page moved to the harbour.',
+  items: ['🗼 **A lighthouse says hello**\nThe sun sets, the lamp turns, and it knows if it is morning or evening.', '🎨 **Big, bright buttons**\nEach quick action has its own color. Hard to miss, even before coffee.'],
   // The same in French.
-  fr: { title: 'Clic ! 💡', intro: 'Les cases à cocher du site sont devenues de petits interrupteurs.', items: ['🎚️ **Activé ou non, d\'un coup d\'œil**\nIl glisse à droite et s\'allume quand quelque chose est activé.', '👍 **Fait pour les pouces**\nPlus grand que les anciennes cases, donc parfait sur ton téléphone.'],
-    owner: ['⚡ **Actions rapides, tout en haut**\nElles ont doublé toute la file. Nouveau salon, annonce : c\'est la première chose que tu vois.'] },
+  fr: { title: 'Vue sur mer comprise 🌅', intro: 'Ta page d\'accueil a déménagé au port.', items: ['🗼 **Un phare te dit bonjour**\nLe soleil se couche, la lampe tourne, et il sait si c\'est le matin ou le soir.', '🎨 **De grands boutons colorés**\nChaque action rapide a sa couleur. Impossible de les rater, même avant le café.'],
+    owner: [] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['⚡ **Quick actions, right on top**\nThey skipped the whole queue. New channel, announcement: the first thing you see.'],
+  owner: [],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };

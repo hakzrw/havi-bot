@@ -15,7 +15,7 @@ Running a server should feel like hosting a party, not filling in a tax form. Ha
 - 🛡️ **Guards the door** while you sleep.
 - 💾 **Remembers** how your server looked and every setting, in case someone presses the wrong button. Even the one that removes Haki.
 - 🔔 **Taps you on the shoulder** when something happens, and announces your new TikToks.
-- 🌊 **Looks good** doing it. One calm page tells you what needs you, and what Haki did while you had coffee. ☕
+- 🌊 **Looks good** doing it. One page with a sea view tells you what needs you, and what Haki did while you had coffee. ☕
 
 It throws the parties: birthdays, giveaways, levels, coins and pick-your-own roles. Everyone gets their picture on a card. 🖼️
 
@@ -35,7 +35,7 @@ It remembers you, so you don't have to knock every time. Press refresh, and the 
 
 Learned a new trick? Haki sends a tidy little card, not a novel. 📬
 
-It speaks English or French, one at a time, and it fits in your pocket: the phone version is made for thumbs, even on tiny screens. 👍 When your device goes dark for the night, so does Haki. 🌙 Every menu is a hand of cards: read, pick, done. 🃏 And every channel comes with its own little row of colorful icons. 🎨 And what each role may do is sorted into neat little drawers with tiny light switches, with your roles lined up on a ladder. 🪜 Members climb one too: each level can hand them a new role. 🧗 In a hurry? The handy buttons wait at the top of the page. ⚡ Now every page is dressed to match, and your channels and members count themselves. ✨
+It speaks English or French, one at a time, and it fits in your pocket: the phone version is made for thumbs, even on tiny screens. 👍 When your device goes dark for the night, so does Haki. 🌙 Every menu is a hand of cards: read, pick, done. 🃏 And every channel comes with its own little row of colorful icons. 🎨 And what each role may do is sorted into neat little drawers with tiny light switches, with your roles lined up on a ladder. 🪜 Members climb one too: each level can hand them a new role. 🧗 In a hurry? The handy buttons wait at the top of the page, big and colorful, right under the lighthouse. ⚡ Now every page is dressed to match, and your channels and members count themselves. ✨
 
 ## Want Haki in your server?
 

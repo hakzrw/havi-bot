@@ -29,7 +29,7 @@ const EN = {
   amHelp: 'These filters block messages before anyone sees them. They run inside Discord, so they work even when the bot is off. Admins are never blocked.', f_invites: 'Invites to other servers', f_words: 'Your blocked words', f_profanity: 'Bad language, sexual content and slurs', f_spam: 'Spam', f_mentions: 'Messages that mention more than 8 people', turnOn: 'Turn on', turnOff: 'Turn off', on: 'On', off: 'Off', taken: 'Handled by another rule', wordsHelp: 'One word per line. Use *word* to also match it inside longer words.', otherRules: 'Rules from Discord or other bots', amNone: 'The bot can\'t manage AutoMod yet. Give it full access first.',
   logTitle: 'Log channel', logHelp: 'The bot writes each punishment and AutoMod alert there. Pick a private channel.', logNone: 'No log channel', dmTitle: 'Control the server by DM', dmText: 'Right-click the bot in your server and choose Message, then write help. It obeys the owner and admins, each for their own servers.', aiTitle: 'AI helper in DMs', aiText: 'With an Anthropic API key, you can write to the bot normally. It makes changes for you and helps you solve problems. Anthropic charges your account for use, and receives what you write plus the server details needed to answer, such as channel names and moderation cases.', aiKey: 'API key', aiSpend: 'Create a key and set a spending limit', aiOn: 'The AI helper is on.', aiRemove: 'Turn off and remove the key',
   e_owner: 'Nobody can do that to the server owner.', e_self: 'That isn\'t possible for you or the bot.', e_not_member: 'That person isn\'t in the server.', e_bot_outranked: 'The bot can\'t do that to this person. They may be an admin, or their role is above the bot\'s. In Server Settings, Roles, drag the bot\'s role higher.', e_bad_minutes: 'A timeout lasts from 1 minute to 28 days.', e_no_words: 'Add at least one word first.', e_automod_taken: 'Another rule already does this, and Discord allows only one.', e_bad_key: 'Anthropic didn\'t accept that key.', e_key_check: 'Couldn\'t reach Anthropic to check the key. Try again.',
-  home: 'Home', hello: 'Hello', g_channels: 'Channels', g_talk: 'Messages', allChannels: 'All channels', online: 'is online', ping: 'Ping', status: 'Server status', allGood: 'Haki has its permissions', allGoodText: 'The bot has every permission it needs.', notGood: 'Some permissions are missing', open: 'Open',
+  home: 'Home', g_channels: 'Channels', g_talk: 'Messages', allChannels: 'All channels', online: 'is online', ping: 'Ping', status: 'Server status', allGood: 'Haki has its permissions', allGoodText: 'The bot has every permission it needs.', notGood: 'Some permissions are missing', open: 'Open',
   statMembers: 'Members', statChannels: 'Channels', statTimers: 'Timers running', statLocked: 'Locked channels', quick: 'Quick actions', writeNews: 'Write an announcement', next: 'Closing soon', search: 'Page, action or channel', nothing: 'Nothing found.', auto: 'Theme: like your device', dark: 'Theme: dark', light: 'Theme: light',
   channels: 'Channels', temp: 'Temporary', announce: 'Announcements', members: 'members', newChannel: 'New channel', newCategory: 'New category',
   noCategory: 'Without a category', emptyCategory: 'No channels here yet.', edit: 'Edit', lock: 'Lock', unlock: 'Unlock', del: 'Delete', cancel: 'Cancel', save: 'Save', create: 'Create',
@@ -53,7 +53,7 @@ const FR = {
   amHelp: 'Ces filtres bloquent les messages avant que quelqu\'un les voie. Ils tournent dans Discord, donc ils marchent même quand le bot est éteint. Les admins ne sont jamais bloqués.', f_invites: 'Invitations vers d\'autres serveurs', f_words: 'Tes mots interdits', f_profanity: 'Grossièretés, contenu sexuel et insultes', f_spam: 'Messages indésirables', f_mentions: 'Messages qui mentionnent plus de 8 personnes', turnOn: 'Activer', turnOff: 'Désactiver', on: 'Activé', off: 'Désactivé', taken: 'Géré par une autre règle', wordsHelp: 'Un mot par ligne. Utilise *mot* pour le bloquer aussi à l\'intérieur d\'autres mots.', otherRules: 'Règles de Discord ou d\'autres bots', amNone: 'Le bot ne peut pas encore gérer AutoMod. Donne-lui d\'abord l\'accès complet.',
   logTitle: 'Salon du journal', logHelp: 'Le bot y écrit chaque sanction et alerte AutoMod. Choisis un salon privé.', logNone: 'Pas de journal', dmTitle: 'Contrôler le serveur par message privé', dmText: 'Fais un clic droit sur le bot dans ton serveur, choisis Message, puis écris aide. Il obéit au propriétaire et aux admins, chacun pour ses serveurs.', aiTitle: 'Assistant IA en message privé', aiText: 'Avec une clé API Anthropic, tu peux écrire au bot normalement. Il fait les changements pour toi et t\'aide à résoudre des problèmes. Anthropic facture l\'utilisation sur ton compte et reçoit ce que tu écris, avec les infos du serveur utiles à la réponse, comme les noms des salons et les sanctions.', aiKey: 'Clé API', aiSpend: 'Créer une clé et fixer une limite de dépenses', aiOn: 'L\'assistant IA est activé.', aiRemove: 'Désactiver et retirer la clé',
   e_owner: 'Personne ne peut faire ça au propriétaire du serveur.', e_self: 'Ce n\'est pas possible pour toi ni pour le bot.', e_not_member: 'Cette personne n\'est pas sur le serveur.', e_bot_outranked: 'Le bot ne peut pas faire ça à cette personne. Elle est peut-être admin, ou son rôle est au-dessus de celui du bot. Dans Paramètres du serveur, Rôles, monte le rôle du bot.', e_bad_minutes: 'Une exclusion dure de 1 minute à 28 jours.', e_no_words: 'Ajoute d\'abord au moins un mot.', e_automod_taken: 'Une autre règle le fait déjà, et Discord n\'en permet qu\'une.', e_bad_key: 'Anthropic n\'a pas accepté cette clé.', e_key_check: 'Impossible de joindre Anthropic pour vérifier la clé. Réessaie.',
-  home: 'Accueil', hello: 'Bonjour', g_channels: 'Salons', g_talk: 'Messages', allChannels: 'Tous les salons', online: 'est en ligne', ping: 'Latence', status: 'État du serveur', allGood: 'Haki a ses permissions', allGoodText: 'Le bot a toutes les permissions nécessaires.', notGood: 'Il manque des permissions', open: 'Ouvrir',
+  home: 'Accueil', g_channels: 'Salons', g_talk: 'Messages', allChannels: 'Tous les salons', online: 'est en ligne', ping: 'Latence', status: 'État du serveur', allGood: 'Haki a ses permissions', allGoodText: 'Le bot a toutes les permissions nécessaires.', notGood: 'Il manque des permissions', open: 'Ouvrir',
   statMembers: 'Membres', statChannels: 'Salons', statTimers: 'Minuteurs actifs', statLocked: 'Salons verrouillés', quick: 'Actions rapides', writeNews: 'Écrire une annonce', next: 'Bientôt fermés', search: 'Page, action ou salon', nothing: 'Aucun résultat.', auto: 'Thème : comme ton appareil', dark: 'Thème : sombre', light: 'Thème : clair',
   channels: 'Salons', temp: 'Temporaires', announce: 'Annonces', members: 'membres', newChannel: 'Nouveau salon', newCategory: 'Nouvelle catégorie',
   noCategory: 'Sans catégorie', emptyCategory: 'Aucun salon ici pour le moment.', edit: 'Modifier', lock: 'Verrouiller', unlock: 'Déverrouiller', del: 'Supprimer', cancel: 'Annuler', save: 'Enregistrer', create: 'Créer',
@@ -72,7 +72,7 @@ const EMOJIS = ['💬', '📢', '🎂', '🎉', '🙏', '📖', '🎮', '🎬', 
 
 Object.assign(EN, EN2); Object.assign(FR, FR2);
 let lang = localStorage.lang ?? (navigator.language.startsWith('fr') ? 'fr' : 'en');
-let view = 'home';
+let view = 'home'; let triesOpen = false;
 // Where this tab was before a refresh. Any other way to this page starts fresh.
 const back = (() => { try { const x = sessionStorage.place; delete sessionStorage.place; const was = JSON.parse(x); return was?.pressed || performance.getEntriesByType('navigation')[0]?.type === 'reload' ? was : null; } catch { return null; } })();
 let state = null; let started = null; let shown = ''; let problem = null; let guildId = localStorage.guild;
@@ -564,7 +564,8 @@ const quickActions = () => (may('create') ? [
   ['announce', t('writeNews'), () => go('announce')], ['plus', t('newCategory'), categoryDialog],
 ] : []).filter(([i]) => i !== 'announce' || may('announce'));
 
-const harbour = scene({ h, calm: true, label: (paused) => t(paused ? 'scenePlay' : 'scenePause') });
+// The lighthouse at dusk, behind the top of Home. It stays in the page, so a new drawing of the page doesn't restart it.
+const harbour = scene({ h }).el; harbour.classList.add('harbour'); harbour.hidden = true; $('page').prepend(harbour);
 
 // What this server could use now. A hidden one stays away for 30 days, or until it stops being true and comes back.
 const HIDE_TIME = 30 * 86_400_000;
@@ -588,23 +589,27 @@ const views = {
   home(g) {
     const timers = g.channels.filter((c) => c.expiresAt).sort((a, b) => a.expiresAt - b.expiresAt);
     const today = (at) => new Date(at).toDateString() === new Date().toDateString(); const clock = (at) => new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit' }).format(at);
-    harbour.show(); // in the language of now
-    // What waits for a person: tickets nobody took, the open steps, and ideas.
+    const start = { test: () => ready.test(), welcome: () => go('welcome'), levels: () => go('levels'), ticket: () => go('desk'), temp: () => go('temp') };
+    const tick = (x) => button(t(x.done ? 'bt_undo' : 'bt_tick'), (e) => run(e.currentTarget, 'betatry', { task: x.id, done: !x.done }));
+    const nextTry = g.beta?.find((x) => !x.done);
+    // What waits for a person: tickets nobody took, the open steps, ideas, and the next thing to try.
     const needs = [
       state.help?.unread > 0 && !state.team && { icon: 'support', hot: true, title: t('h_answer'), text: t('h_answerText'), act: button(t('open'), () => go('support')) },
       ...g.desk.list.filter((x) => x.open && !x.taken).map((x) => ({ icon: 'tickets', hot: true, title: t('h_ticket').replace('{w}', x.who ?? x.name), text: x.subject || t('h_ticketText'), act: button(t('open'), () => go('desk')) })),
       ...ready.todo(g),
       ...suggestions(g).slice(0, 3).map((x) => ({ icon: x.icon, title: x.title, text: x.text, act: button(x.label, x.act), hide: { label: `${t('tipHide')}: ${x.title}`, title: t('tipHide'), act: () => { hideTip(g, x.id); render(); } } })),
+      nextTry && { icon: 'check', title: t(`bt_${nextTry.id}`), text: t(`bt_${nextTry.id}Text`), act: start[nextTry.id] ? button(t('open'), start[nextTry.id]) : nextTry.byHand && tick(nextTry) },
     ].filter(Boolean);
     const item = (x, n = -1) => {
       if (x.act) x.act.classList.toggle('main', n === 0); // one main button, on what comes first
       return h('div', { className: x.hot ? 'row item hot' : 'row item' }, icon(x.icon), h('div', { className: 'what' }, h('b', {}, x.title), h('p', { className: 'soft' }, x.text)),
         h('div', { className: 'acts' }, x.act, x.hide && h('button', { type: 'button', className: 'bare', 'aria-label': x.hide.label, title: x.hide.title, onclick: x.hide.act }, icon('close'))));
     };
-    // What a server that tests Haki can try. Haki ticks some by itself.
-    const tries = (list) => { const done = list.filter((x) => x.done).length; const start = { test: () => ready.test(), welcome: () => go('welcome'), levels: () => go('levels'), ticket: () => go('desk'), temp: () => go('temp') };
-      return h('section', { id: 'beta' }, title('bt_title', `${done}/${list.length}`), h('p', { className: 'soft' }, t(done === list.length ? 'bt_all' : 'bt_help')), list.map((x) => h('div', { className: 'row' }, h('span', { className: x.done ? 'step done' : 'step', 'aria-hidden': 'true' }, x.done ? '✓' : ''), h('div', { className: 'what' }, h('b', {}, t(`bt_${x.id}`)), x.done && h('span', { className: 'tag good' }, t('bt_done')), x.done ? null : h('p', { className: 'soft' }, t(`bt_${x.id}Text`))),
-        h('div', { className: 'acts' }, !x.done && start[x.id] && button(t('open'), start[x.id]), x.byHand && button(t(x.done ? 'bt_undo' : 'bt_tick'), (e) => run(e.currentTarget, 'betatry', { task: x.id, done: !x.done })))))); };
+    // What a server that tests Haki can try. Haki ticks some by itself. The ring opens to show all of them.
+    const tries = (list) => { const done = list.filter((x) => x.done).length; const left = list.length - done;
+      return h('details', { id: 'beta', className: 'card', open: triesOpen, ontoggle: (e) => { triesOpen = e.currentTarget.open; } }, h('summary', {}, charts.ring(done, list.length), h('div', {}, h('b', {}, t('bt_title')), h('p', { className: 'soft' }, left ? t('bt_left').replace('{n}', left) : t('bt_all')))),
+        list.map((x) => h('div', { className: 'row' }, h('span', { className: x.done ? 'step done' : 'step', 'aria-hidden': 'true' }, x.done ? '✓' : ''), h('div', { className: 'what' }, h('b', {}, t(`bt_${x.id}`)), x.done && h('span', { className: 'tag good' }, t('bt_done')), x.done ? null : h('p', { className: 'soft' }, t(`bt_${x.id}Text`))),
+          h('div', { className: 'acts' }, !x.done && start[x.id] && button(t('open'), start[x.id]), x.byHand && tick(x))))); };
     const games = g.giveaways.filter((x) => !x.done); const [next] = g.scheduled;
     const running = [
       ...timers.slice(0, 4).map((c) => ({ icon: 'temp', title: c.fullName, text: about(c), act: button(t('edit'), () => editDialog(c)) })),
@@ -622,17 +627,20 @@ const views = {
     const title = (k, n, ...more) => h('div', { className: 'title' }, h('h2', {}, t(k), n ? h('small', {}, String(n)) : null), more);
     const kinds = ['text', 'voice', 'announcement', 'forum', 'stage'].map((k) => [t(k), g.channels.filter((c) => c.type === k).length]).filter(([, n]) => n);
     const fact = (label, value, more) => h('div', {}, h('dt', {}, label, more && h('small', {}, more)), h('dd', {}, value));
+    const hour = new Date().getHours(); const hello = t(hour >= 5 && hour < 12 ? 'h_morning' : hour >= 12 && hour < 18 ? 'h_afternoon' : 'h_evening');
+    const quick = quickActions();
     return [h('div', { className: 'home' },
-      h('div', { className: 'hello' }, h('h1', {}, `${t('hello')}, ${g.owner ?? g.name}`), h('p', { className: 'soft' }, needs.length ? t('h_lead').replace('{n}', count(needs.length, 'h_things')) : t('h_leadNone'))),
-      h('div', { className: 'view' }, harbour.el, h('span', { className: 'glass chip' }, h('i', { className: 'dot' }), t('h_watch').replace('{n}', count(g.channels.length, 'nChannels')))),
+      h('div', { className: 'hello' }, h('h1', {}, `${hello}, ${g.owner ?? g.name}`), h('p', {}, needs.length ? t('h_lead').replace('{n}', count(needs.length, 'h_things')) : t('h_leadNone')),
+        h('span', { className: 'chip' }, h('i', { className: 'dot' }), t('h_watch').replace('{n}', count(g.channels.length, 'nChannels')))),
+      quick.length > 0 && h('section', { className: 'quick' }, h('h2', {}, t('quick')), h('div', {}, quick.map(([i, label, act]) => h('button', { type: 'button', onclick: act }, icon(i), h('span', {}, label))))),
+      h('div', { id: 'above' }),
       h('div', { className: 'lists' },
-        may('create') && h('section', {}, title('quick'), h('div', { className: 'quick' }, quickActions().map(([i, label, act]) => h('button', { type: 'button', onclick: act }, icon(i), label)))),
         h('section', {}, title('h_needs', needs.length), needs.map(item), ready.progress(g)),
-        g.beta && tries(g.beta),
         h('section', {}, title('h_running', timers.length + games.length + g.scheduled.length, may('create') && h('button', { type: 'button', className: 'bare add', 'aria-label': t('newTemp'), title: t('newTemp'), onclick: () => createDialog(true) }, icon('plus'))), running.length ? running.map((x) => item(x)) : h('p', { className: 'soft none' }, t('h_runningNone'))),
         h('section', {}, title('h_done', done.length), done.length ? done.map((x) => h('div', { className: 'row did' }, icon(x.icon), h('span', { className: 'what' }, x.text), h('time', {}, clock(x.at)))) : h('p', { className: 'soft none' }, t('h_doneNone')))),
       h('div', { className: 'numbers' },
         charts.days(t('ch_messages'), g.days.map((d) => ({ day: d.day, value: d.m }))),
+        g.beta && tries(g.beta),
         charts.days(t('ch_members'), g.days.map((d) => ({ day: d.day, value: d.c, more: d.j || d.l ? `+${d.j} −${d.l}` : '' })), { kind: 'line', headline: charts.number(g.members) }),
         h('dl', { className: 'tally' }, fact(t('ch_channels'), charts.number(g.channels.length), kinds.map(([k, n]) => `${k} ${n}`).join(', ')), fact(t('statTickets'), charts.number(g.desk.list.filter((x) => x.open).length)), fact(t('statTimers'), charts.number(timers.length)), fact(t('statPlanned'), charts.number(g.scheduled.length)), fact(t('statLocked'), charts.number(g.channels.filter((c) => c.locked).length)), fact(t('ping'), h('span', { id: 'ping' }, pingText())))),
     )];
@@ -1046,6 +1054,7 @@ function render() {
   $('search').placeholder = t('b_find'); $('search').setAttribute('aria-label', t('search'));
   // A stopped bot must not look online.
   for (const id of ['nav', 'foot', 'find', 'bar']) $(id).inert = Boolean(problem);
+  const onHome = (on) => { document.body.classList.toggle('onhome', on); harbour.hidden = !on; }; if (problem || !state) onHome(false);
   if (problem) { $('nav').replaceChildren(); $('main').replaceChildren(h('div', { className: 'notice', role: 'alert' }, t(problem))); return; }
   if (!state) { $('main').replaceChildren(h('p', {}, t('loading'))); return; }
   const g = guild();
@@ -1083,6 +1092,7 @@ function render() {
   $('bar').replaceChildren(...(portal ? [spot('dev', t('portal_overview')), spot('tickets', t('s_tickets'), state.help?.unread), spot('chat', t('b_chat'), state.team?.unread)] : [spot('home', t('home')), spot('channels', t('channels')), state.help && spot('support', t('support'), state.team ? 0 : state.help.unread)]).filter(Boolean), h('button', { type: 'button', onclick: () => showMenu(true) }, icon('menu'), h('span', {}, t('b_menu'))));
   // These pages fill the screen, and only their parts scroll.
   document.body.classList.toggle('full', ['chat', 'tickets'].includes(view));
+  onHome(Boolean(g) && view === 'home');
   $('where').textContent = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format();
   $('find').hidden = !g;
   alerts.draw();
@@ -1094,6 +1104,8 @@ function render() {
     g?.missing.length && !HELP.has(view) ? h('div', { className: 'notice' }, h('p', {}, t('accessText')), h('a', { className: 'btn', href: g.access, target: '_blank', rel: 'noreferrer' }, t('giveAccess'))) : null,
     ...(g || HELP.has(view) ? views[view](g).flat() : [state.online ? h('div', { className: 'empty' }, h('h1', {}, t('new_title')), h('p', {}, t('new_text')), h('ol', { className: 'steps3' }, ['new_1', 'new_2', 'new_3'].map((k) => h('li', {}, t(k)))), h('a', { className: 'btn main', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('add')), h('p', { className: 'soft' }, t('new_admin'))) : h('div', { className: 'empty' }, h('h1', {}, t('notIn')), h('p', {}, t('notInText')), h('a', { className: 'btn main', href: state.invite, target: '_blank', rel: 'noreferrer' }, t('add'))), account.card()]),
   ].filter(Boolean));
+  // On Home the notices come below the scene.
+  if ($('above')) { const home = $('main').querySelector('.home'); while ($('main').firstChild !== home) $('above').append($('main').firstChild); }
   if (g?.guest && !g.may.length && !HELP.has(view)) onlyLook();
 }
 
