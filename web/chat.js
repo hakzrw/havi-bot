@@ -21,6 +21,10 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
   const calls = callArea({ h, t, icon, toast, state, lang, people: () => data()?.people, title: (r) => titleOf(r), onTyping: (x) => heardTyping(x), onChange: () => refresh().then(redraw) });
   let spoken = 'team'; // the conversation in which a voice message began
   const voice = recorder({ h, t, icon, toast, change: () => redraw(), done: async (file) => { const to = spoken; busy += 1; redraw(); try { const f = await upload(file); stick = true; await send('say', { room: to, text: '', kind: 'voice', files: [f.id] }); } catch (e) { toast(e.message); } finally { busy -= 1; redraw(); } } });
+  // How long someone has this status. It ticks in place, so nothing else on the page moves.
+  const spent = (since) => { const s = Math.max(0, Math.floor((Date.now() - since) / 1000)); const two = (n) => String(n).padStart(2, '0'); return s < 3600 ? `${Math.floor(s / 60)}:${two(s % 60)}` : `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`; };
+  const timer = (x) => (x.since ? h('span', { className: `timer1 ${x.status}`, 'data-since': String(x.since), title: t('sh_since').replace('{t}', clock(x.since)) }, spent(x.since)) : null);
+  setInterval(() => { if (!document.hidden) for (const el of document.querySelectorAll('.timer1')) el.textContent = spent(Number(el.dataset.since)); }, 1000);
   const dot = (status) => h('i', { className: `presence ${status}`, title: t(`sh_${status}`), 'aria-hidden': 'true' });
   const face = (x) => h('span', { className: 'face' }, x?.avatar ? h('img', { src: x.avatar, alt: '' }) : h('span', { className: 'pic' }, (x?.name ?? '?')[0].toUpperCase()), x?.status ? dot(x.status) : null);
   const badge = (n) => (n ? h('span', { className: 'badge' }, n > 99 ? '99+' : String(n)) : null);
@@ -346,7 +350,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu && !isDialogOpen()) { const id = menu; menu = null; redraw(); document.querySelector(`[data-id="${id}"] .tools [aria-haspopup]`)?.focus({ preventScroll: true }); }
     if (e.key === 'Escape' && plus && !isDialogOpen()) { plus = false; redraw(); document.querySelector('.plus')?.focus(); } });
   // Who is at work now, for the overview
-  const atWork = () => h('section', { className: 'card' }, h('div', { className: 'cat flat' }, h('h2', {}, t('sh_title')), myShift()), h('div', { className: 'crew' }, data().people.map((x) => h('div', { className: 'row' }, face(x), h('div', { className: 'what' }, h('b', {}, x.me ? `${x.name} (${t('ct_me')})` : x.name), h('small', {}, `${doing(x)} · ${t('sh_load').replace('{n}', x.tickets)}`))))));
+  const atWork = () => h('section', { className: 'card' }, h('div', { className: 'cat flat' }, h('h2', {}, t('sh_title')), myShift()), h('div', { className: 'crew' }, data().people.map((x) => h('div', { className: 'row' }, face(x), h('div', { className: 'what' }, h('b', {}, x.me ? `${x.name} (${t('ct_me')})` : x.name), h('small', {}, `${doing(x)} · ${t('sh_load').replace('{n}', x.tickets)}`)), timer(x)))));
   const keep = () => ({ room, open, drafts, waiting, replying, editing }); const inWork = () => Boolean(calls.room() || voice.on() || busy);
   const restore = (x) => { room = x.room; open = x.open; Object.assign(drafts, x.drafts); Object.assign(waiting, x.waiting); Object.assign(replying, x.replying); Object.assign(editing, x.editing); };
   return { keep, restore, busy: inWork, page, within, inside: () => Boolean(inside), hear, connect: () => calls.connect(), again: () => calls.redraw(), atWork, upload, where: () => `room=${encodeURIComponent(now())}${place ? `&at=${place}` : ''}`, go: (next) => choose(next), who, name: (id) => who(id)?.name ?? t('tk_nobody') };
