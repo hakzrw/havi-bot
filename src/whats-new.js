@@ -6,7 +6,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, Message
 
 // Each item is a row of the card: an emoji and a short bold name, then one line under it.
 export const NEWS = {
-  version: '3.58.0',
+  version: '3.58.1',
   // The version these public lines came with. News channels that had them don't get them twice.
   since: '3.58.0',
   title: 'Click! 💡',
@@ -14,9 +14,9 @@ export const NEWS = {
   items: ['🎚️ **On or off, at a glance**\nIt slides to the right and lights up when something is on.', '👍 **Made for thumbs**\nBigger than the old boxes, so your phone will like them too.'],
   // The same in French.
   fr: { title: 'Clic ! 💡', intro: 'Les cases à cocher du site sont devenues de petits interrupteurs.', items: ['🎚️ **Activé ou non, d\'un coup d\'œil**\nIl glisse à droite et s\'allume quand quelque chose est activé.', '👍 **Fait pour les pouces**\nPlus grand que les anciennes cases, donc parfait sur ton téléphone.'],
-    owner: [] },
+    owner: ['⚡ **Actions rapides, tout en haut**\nElles ont doublé toute la file. Nouveau salon, annonce : c\'est la première chose que tu vois.'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: [],
+  owner: ['⚡ **Quick actions, right on top**\nThey skipped the whole queue. New channel, announcement: the first thing you see.'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };
