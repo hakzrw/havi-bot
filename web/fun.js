@@ -1,5 +1,5 @@
 // Levels, coins, and the alerts for YouTube, Twitch and Haki's own news.
-export function funPages({ h, t, button, field, select, heading, call, openForm, guild, state, redraw, charts, tiktok }) {
+export function funPages({ h, t, button, tile, icon, inColor, field, select, heading, call, openForm, guild, state, redraw, charts, tiktok }) {
   const POWER = ['Administrator', 'ManageGuild', 'ManageRoles', 'ManageChannels', 'BanMembers', 'KickMembers', 'ModerateMembers', 'ManageMessages', 'MentionEveryone', 'ManageWebhooks'];
   const harmless = () => guild().roles.filter((r) => !r.everyone && !r.managed && !r.permissions.some((p) => POWER.includes(p)));
   const rooms = () => guild().channels.filter((c) => ['text', 'announcement'].includes(c.type) && c.canPost);
@@ -11,19 +11,43 @@ export function funPages({ h, t, button, field, select, heading, call, openForm,
   const lost = () => (state().keepsData === false ? h('div', { className: 'notice' }, t('life_lost')) : null);
   const status = (on, text, edit) => h('section', { className: 'card' }, h('div', { className: 'row' }, h('div', { className: 'what' }, tag(t(on ? 'on' : 'off'), on ? 'good' : ''), h('p', { className: 'soft' }, text)), h('div', { className: 'acts' }, button(t(on ? 'edit' : 'turnOn'), edit, on ? '' : 'main'))));
   const ping = (value = 'none') => select('f-ping', [['none', t('nobody')], ['everyone', t('everyone')], ['here', t('here')]], value);
-  // A list of roles, each with a number: the level that gives it, or its price.
+  // A list of roles, each with a number: its price in the shop.
   function numbered(saved, label, start) {
     const roles = harmless(); const now = new Map(saved);
     const rows = roles.map((r) => ({ r, box: h('input', { type: 'checkbox', checked: now.has(r.id) }), n: h('input', { type: 'number', className: 'tiny wide', min: 1, max: 10_000_000, value: String(now.get(r.id) ?? start), 'aria-label': `${label}: ${r.name}` }) }));
     return { el: h('fieldset', {}, h('legend', { className: 'label' }, label), rows.length ? h('div', { className: 'picks' }, rows.map((x) => h('div', {}, x.n, h('label', { className: 'check' }, x.box, x.r.name)))) : h('p', { className: 'soft' }, t('menu_none')), h('p', { className: 'soft' }, t('menu_safe'))), values: () => rows.filter((x) => x.box.checked).map((x) => [x.r.id, Number(x.n.value)]) };
   }
+  // The roles that levels give, as a ladder. The other roles wait behind the button at the bottom.
+  const TOP = 500; const MOST = 20;
+  function climb(saved) {
+    const roles = harmless(); const byId = new Map(roles.map((r) => [r.id, r])); const word = t('lv_level'); const Level = word[0].toUpperCase() + word.slice(1);
+    const sorted = (list) => list.sort((a, b) => a.level - b.level); let list = sorted(saved.filter((x) => byId.has(x.roleId)).map((x) => ({ ...x }))); let open = false;
+    const box = h('ol', { className: 'rungs climb' });
+    const row = (x) => {
+      const r = byId.get(x.roleId); const n = h('input', { type: 'number', min: 1, max: TOP, required: true, value: String(x.level), 'aria-label': `${Level}: ${r.name}` });
+      n.oninput = () => { x.level = Number(n.value); };
+      const by = (d) => () => { x.level = Math.min(TOP, Math.max(1, (Math.round(Number(n.value)) || 0) + d)); n.value = String(x.level); };
+      const step = (pic, label, d) => h('button', { type: 'button', 'aria-label': `${t(label)}: ${r.name}`, onclick: by(d) }, icon(pic));
+      return inColor(h('li', {}, h('span', { className: 'knot', 'aria-hidden': 'true' }), h('div', { className: 'rung' }, h('b', {}, r.name), h('div', { className: 'knobs' }, h('div', { className: 'stepper' }, step('minus', 'lv_less', -1), h('label', {}, h('span', {}, Level), n), step('plus', 'lv_more', 1)),
+        h('div', { className: 'acts', role: 'group', 'aria-label': r.name }, tile('bin', t('lv_takeOut'), () => { list = list.filter((y) => y !== x); show(); box.querySelector('.adder button')?.focus(); }))))), r.color);
+    };
+    const add = (r) => { list.push({ roleId: r.id, level: Math.min(TOP, Math.max(0, ...list.map((x) => x.level)) + 1) }); open = false; show(); box.querySelector('.adder button')?.focus(); };
+    const adder = () => {
+      const free = roles.filter((r) => !list.some((x) => x.roleId === r.id)); if (!free.length || list.length >= MOST) return null;
+      const body = open ? h('div', { className: 'pickone' }, h('p', { className: 'soft' }, t('lv_pick')), h('div', { className: 'inset' }, free.map((r) => inColor(h('button', { type: 'button', className: 'chip1', onclick: () => add(r) }, r.name), r.color))), h('p', { className: 'soft' }, t('menu_safe')))
+        : h('button', { type: 'button', className: 'addone', onclick: () => { open = true; show(); box.querySelector('.adder button')?.focus(); box.querySelector('.adder').scrollIntoView({ block: 'nearest' }); } }, icon('plus'), t('lv_add'));
+      return h('li', { className: 'adder' }, h('span', { className: 'knot', 'aria-hidden': 'true' }), body);
+    };
+    const show = () => { sorted(list); box.replaceChildren(...[...list.map(row), adder()].filter(Boolean)); }; show();
+    return { el: h('fieldset', {}, h('legend', { className: 'label' }, t('lv_rewards')), h('p', { className: 'soft' }, t(roles.length ? 'lv_rewardsHelp' : 'menu_none')), box), values: () => list.map(({ roleId, level }) => ({ roleId, level })) };
+  }
   function levelsDialog() {
     const { levels } = guild(); const on = check('f-on', t('lv_on'), true); const where = select('f-where', [['here', t('lv_here')], ['channel', t('lv_channel')], ['none', t('lv_quiet')]], levels.where); const channel = field(t('postIn'), room('f-channel', levels.channelId, /level|niveau|general|général/i));
-    const text = h('input', { id: 'f-text', maxLength: 500, value: levels.text }); const rewards = numbered(levels.rewards.map((r) => [r.roleId, r.level]), t('lv_rewards'), 5);
+    const text = h('input', { id: 'f-text', maxLength: 500, value: levels.text }); const rewards = climb(levels.rewards);
     const voice = check('f-voice', t('lv_voice'), levels.voice); const card = check('f-card', t('lv_card'), levels.card);
     const show = () => { channel.hidden = where.value !== 'channel'; }; where.onchange = show; show();
     openForm(t('levels'), [levels.on ? on.el : null, field(t('lv_where'), where), channel, field(t('message'), text), h('p', { className: 'soft' }, t('lv_words')), card.el, voice.el, rewards.el].filter(Boolean), t('save'),
-      () => call('levels', { on: on.box.checked, voice: voice.box.checked, card: card.box.checked, where: where.value, channelId: channel.querySelector('select').value, text: text.value, rewards: rewards.values().map(([roleId, level]) => ({ roleId, level })) }));
+      () => call('levels', { on: on.box.checked, voice: voice.box.checked, card: card.box.checked, where: where.value, channelId: channel.querySelector('select').value, text: text.value, rewards: rewards.values() }));
   }
   function coinsDialog() {
     const { coins } = guild(); const on = check('f-on', t('co_on'), true); const name = h('input', { id: 'f-name', maxLength: 30, value: coins.name }); const emoji = h('input', { id: 'f-emoji', maxLength: 30, value: coins.emoji });

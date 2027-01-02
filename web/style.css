@@ -80,7 +80,7 @@ form{display:grid;gap:16px}
 .preview .ping{background:#414675;color:#c9cdfb;border-radius:3px;padding:0 3px}
 .preview .app{background:#5865f2;color:#fff;font-size:13px;border-radius:4px;padding:0 5px;margin-left:6px}
 .count{font-size:14px;color:var(--soft);font-weight:400;float:right}
-dialog{border:1px solid var(--mark);border-radius:30px;padding:26px;width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 32px);background:var(--sheet);color:var(--ink);box-shadow:var(--shine),0 30px 90px #0009;backdrop-filter:blur(40px) saturate(180%)}
+dialog{border:1px solid var(--mark);border-radius:30px;padding:26px;width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 32px);background:var(--sheet);color:var(--ink);box-shadow:var(--shine),0 30px 90px #0009;backdrop-filter:blur(40px) saturate(180%);scrollbar-width:thin;scrollbar-color:var(--mark) transparent}
 dialog::backdrop{background:light-dark(#2a215040,#05030f80);backdrop-filter:blur(3px)}
 dialog h1{font-size:26px;margin-bottom:18px}
 dialog .end{position:sticky;bottom:-26px;background:linear-gradient(transparent,var(--solid) 60%);padding:20px 26px 26px;margin:0 -26px -26px}dialog .notice{margin:0}
