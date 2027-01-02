@@ -1,0 +1,50 @@
+# Tests the desktop app and makes the downloads for Windows and Mac.
+name: Desktop app
+on:
+  push:
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FLUTTER: 3.50.4
+jobs:
+  app:
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, system: windows }
+          - { os: macos-latest, system: macos }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run: { shell: bash, working-directory: desktop }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build ${{ matrix.system }} --release
+      - name: Pack for Windows
+        if: matrix.system == 'windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory out | Out-Null
+          Copy-Item -Recurse build/windows/x64/runner/Release "out/Haki Dev portal"
+      - name: Pack for Mac
+        if: matrix.system == 'macos'
+        run: |
+          codesign --verify --deep --strict "build/macos/Build/Products/Release/Haki Dev portal.app"
+          mkdir out && ditto -c -k --keepParent "build/macos/Build/Products/Release/Haki Dev portal.app" "out/Haki Dev portal.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: haki-${{ matrix.system }}
+          path: desktop/out
+          if-no-files-found: error

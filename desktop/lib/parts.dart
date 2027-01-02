@@ -89,7 +89,7 @@ class ServerIcon extends StatelessWidget {
     final letter = Container(
       width: size, height: size, alignment: Alignment.center,
       decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [for (final c in server.colors) Color(c)])),
-      child: server.emoji == null ? Text(server.name.characters.first, style: TextStyle(color: Colors.white, fontSize: size * .45, height: 1, fontWeight: FontWeight.w600)) : Text(server.emoji!, style: TextStyle(fontSize: size * .5, height: 1.1)),
+      child: server.emoji == null ? Text(server.name.isEmpty ? '?' : server.name.characters.first, style: TextStyle(color: Colors.white, fontSize: size * .45, height: 1, fontWeight: FontWeight.w600)) : Text(server.emoji!, style: TextStyle(fontSize: size * .5, height: 1.1)),
     );
     final pixels = (size * MediaQuery.devicePixelRatioOf(context)).round();
     return ExcludeSemantics(child: ClipRRect(borderRadius: BorderRadius.circular(size * .3), child: server.icon == null ? letter : Image.network(server.icon!, width: size, height: size, cacheWidth: pixels, errorBuilder: (_, _, _) => letter)));
@@ -106,8 +106,9 @@ class Face extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = Look.of(context);
+    final letter = Container(width: size, height: size, alignment: Alignment.center, decoration: BoxDecoration(color: Color(person.color), shape: BoxShape.circle), child: Text(person.name.isEmpty ? '?' : person.name.characters.first, style: TextStyle(color: Colors.white, fontSize: size * .42, height: 1, fontWeight: FontWeight.w600)));
     return ExcludeSemantics(child: SizedBox(width: size, height: size, child: Stack(clipBehavior: Clip.none, children: [
-      Container(alignment: Alignment.center, decoration: BoxDecoration(color: Color(person.color), shape: BoxShape.circle), child: Text(person.name.characters.first, style: TextStyle(color: Colors.white, fontSize: size * .42, height: 1, fontWeight: FontWeight.w600))),
+      if (person.avatar == null) letter else ClipOval(child: Image.network(person.avatar!, width: size, height: size, cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(), errorBuilder: (_, _, _) => letter)),
       if (dot) Positioned(right: -2, bottom: -2, child: Container(width: 12, height: 12, decoration: BoxDecoration(color: statusColor(look, person.status), shape: BoxShape.circle, border: Border.all(color: look.panel, width: 2)))),
     ])));
   }
@@ -161,7 +162,7 @@ class Writer extends StatefulWidget {
   const Writer({super.key, required this.id, required this.hint, required this.words, required this.onSend, this.replies = const []});
   final String id, hint;
   final Words words;
-  final void Function(String) onSend;
+  final Future<bool> Function(String) onSend; // says whether it arrived
   final List<(String, String)> replies;
   static final drafts = <String, String>{};
   @override
@@ -184,7 +185,14 @@ class _WriterState extends State<Writer> {
   void didUpdateWidget(Writer old) { super.didUpdateWidget(old); if (old.id != widget.id) { final next = Writer.drafts[widget.id] ?? ''; text.value = TextEditingValue(text: next, selection: TextSelection.collapsed(offset: next.length)); } }
   @override
   void dispose() { text.dispose(); focus.dispose(); super.dispose(); }
-  void send() { final said = text.text.trim(); if (said.isEmpty) return; text.clear(); widget.onSend(said); focus.requestFocus(); }
+  // The box is empty at once. If it didn't arrive, the words come back to where they were written.
+  Future<void> send() async {
+    final said = text.text.trim(); final id = widget.id; if (said.isEmpty) return;
+    text.clear(); focus.requestFocus();
+    if (await widget.onSend(said)) return;
+    final since = Writer.drafts[id] ?? ''; final back = since.isEmpty ? said : '$said\n$since'; Writer.drafts[id] = back;
+    if (mounted && widget.id == id) use(back);
+  }
   void use(String reply) { text.value = TextEditingValue(text: reply, selection: TextSelection.collapsed(offset: reply.length)); focus.requestFocus(); }
   @override
   Widget build(BuildContext context) {

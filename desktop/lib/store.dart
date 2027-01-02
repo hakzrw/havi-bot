@@ -3,51 +3,62 @@ import 'package:flutter/foundation.dart';
 
 class Server {
   const Server(this.name, {this.emoji, this.colors = const [0xff7c4dff, 0xff7c4dff], this.icon});
-  final String name;
+  final String name; // empty when a ticket isn't about a server
   final String? emoji; // only in made-up data, where no picture can be fetched
   final List<int> colors;
   final String? icon; // the address of the server's own icon
 }
 
 class Person {
-  Person(this.id, this.name, this.color, this.status, this.since);
+  Person(this.id, this.name, this.color, this.status, this.since, {this.avatar, this.words, this.boss = false});
   final String id, name;
   final int color;
+  final String? avatar;
+  final bool boss; // gives tickets only to themselves
   String status;
+  String? words; // a status in their own words
   DateTime? since;
 }
 
 class Message {
-  const Message(this.by, this.text, this.at, {this.mine = false, this.named = false});
+  const Message(this.by, this.text, this.at, {this.mine = false, this.team = false, this.who, this.kind, this.head, this.edited = false, this.files = const [], this.reply, this.reactions = const []});
   final String by, text;
   final DateTime at;
-  final bool mine, named;
+  final bool mine, team, edited; // team: written by someone on the team, in a ticket
+  final String? who, kind, head; // kind: voice, call, note and so on
+  final List<String> files;
+  final (String, String)? reply; // who wrote what this answers, and the text
+  final List<(String, int)> reactions;
 }
 
 class Ticket {
-  Ticket(this.id, this.who, this.server, this.kind, this.messages, {this.notes = const [], this.assignee, this.fresh = false, this.status = 'open'});
+  Ticket(this.id, this.who, this.server, this.kind, this.messages, {this.assignee, this.fresh = false, this.status = 'open', this.lang = 'en'});
   final int id;
-  final String who, kind;
+  final String who, kind, lang;
   final Server server;
-  List<Message> messages, notes;
+  List<Message> messages;
   String? assignee;
-  String status; // open, waiting (for the person who asked) or resolved
+  String status; // open, progress, waiting (for the person who asked), escalated, resolved or closed
   bool fresh;
-  bool get over => status == 'resolved';
+  bool get over => status == 'resolved' || status == 'closed';
   DateTime get at => messages.last.at;
+  String get room => 'ticket:$id'; // what the team says about it
 }
 
 class Room {
-  Room(this.id, this.name, this.messages, {this.fresh = 0});
+  Room(this.id, this.name, {this.fresh = 0, this.last, this.key, this.person});
   final String id, name;
-  List<Message> messages;
+  final String? key, person; // key: one of Haki's own channels, which has a name in each language
+  Message? last;
   int fresh;
 }
 
 class Alert {
-  Alert(this.kind, this.text, this.at, {this.ticket, this.room, this.read = false});
-  final String kind;
-  final (String, String) text;
+  Alert(this.id, this.kind, this.at, {this.name = '', this.count = 1, this.minutes, this.ticket, this.room, this.read = false});
+  final int id;
+  final String kind, name;
+  final int count;
+  final int? minutes;
   final DateTime at;
   final int? ticket;
   final String? room;
@@ -62,6 +73,13 @@ class SavedReply {
 
 const statuses = ['available', 'busy', 'meeting', 'break', 'away', 'off'];
 
+// Something that didn't work: a code that the app has words for, and Haki's own words for the rest.
+class Trouble implements Exception {
+  const Trouble(this.code, [this.message]);
+  final String code;
+  final String? message;
+}
+
 abstract class Store extends ChangeNotifier {
   Person get me;
   List<Person> get people;
@@ -69,17 +87,22 @@ abstract class Store extends ChangeNotifier {
   List<Room> get rooms;
   List<Alert> get alerts;
   List<SavedReply> get replies;
-  void answer(Ticket ticket, String text);
-  void note(Ticket ticket, String text);
-  void assign(Ticket ticket, Person? to);
-  void resolve(Ticket ticket, bool on);
-  void seen(Ticket ticket);
-  void say(Room room, String text);
-  void heard(Room room);
-  void setStatus(String status);
-  void readAlerts([Alert? one]);
+  bool get online => true;
+  // The messages of a conversation of the team, or null while they are on their way.
+  List<Message>? talk(String room);
+  int notes(Ticket ticket) => talk(ticket.room)?.length ?? 0;
+  // Each of these throws [Trouble] when Haki says no.
+  Future<void> answer(Ticket ticket, String text);
+  Future<void> assign(Ticket ticket, Person? to);
+  Future<void> resolve(Ticket ticket, bool on);
+  Future<void> seen(Ticket ticket);
+  Future<void> say(String room, String text);
+  Future<void> heard(Room room);
+  Future<void> setStatus(String status);
+  Future<void> readAlerts([Alert? one]);
+  Future<void> signOut();
 
-  int get waiting => tickets.where((x) => x.status == 'open').length;
+  int get waiting => tickets.where((x) => !x.over && x.status != 'waiting').length;
   int get unheard => rooms.fold(0, (n, x) => n + x.fresh);
   int get unread => alerts.where((x) => !x.read).length;
 }
@@ -95,28 +118,29 @@ class DemoStore extends Store {
     tickets = [
       Ticket(12, 'Marie', reef, 'problem', [
         Message('Marie', "Hi! My members can't see the events channel. It worked yesterday.", ago(13)),
-        Message('Sam', 'Hi Marie! Thanks for writing. Which role do those members have?', ago(11), mine: true),
+        Message('Sam', 'Hi Marie! Thanks for writing. Which role do those members have?', ago(11), mine: true, team: true),
         Message('Marie', "They all have Regulars. I can see it myself, but I'm the owner.", ago(4)),
-      ], notes: [Message('Alex', '@Nadia can you look at the roles here?', ago(10)), Message('Nadia', 'They miss View Channel on Regulars.', ago(9))], assignee: 'sam', fresh: true),
+      ], assignee: 'sam', fresh: true),
       Ticket(11, 'Jonas', board, 'request', [Message('Jonas', 'Can Haki post a poll every Friday?', ago(18))], fresh: true),
       Ticket(10, 'Aya', owls, 'question', [Message('Aya', 'How do I change what the level roles are called?', ago(31))], fresh: true),
       Ticket(9, 'Tom', pixel, 'problem', [
-        Message('Tom', "The welcome card doesn't show my picture.", ago(95)), Message('Alex', 'Hi Tom! We repaired it. Can you try again?', ago(70), mine: true), Message('Tom', 'Great, the welcome card works now.', ago(62)),
+        Message('Tom', "The welcome card doesn't show my picture.", ago(95)), Message('Alex', 'Hi Tom! We repaired it. Can you try again?', ago(70), team: true), Message('Tom', 'Great, the welcome card works now.', ago(62)),
       ], assignee: 'alex', status: 'waiting'),
-      Ticket(8, 'Ines', const Server('Book Corner'), 'question', [Message('Ines', 'Where do I find the backups?', ago(1500)), Message('Sam', "On the dashboard, under Backups. I'm closing this one!", ago(1490), mine: true)], assignee: 'sam', status: 'resolved'),
+      Ticket(8, 'Ines', const Server('Book Corner'), 'question', [Message('Ines', 'Where do I find the backups?', ago(1500)), Message('Sam', "On the dashboard, under Backups. I'm closing this one!", ago(1490), mine: true, team: true)], assignee: 'sam', status: 'resolved'),
     ];
+    said = {
+      'team': [Message('Alex', 'The poll request from Jonas is a nice one.', ago(22), who: 'alex'), Message('Nadia', 'Agreed! Break now, back in ten.', ago(15), who: 'nadia'), Message('Alex', '@Sam is Marie missing View Channel on Regulars?', ago(8), who: 'alex')],
+      'ch:1': [Message('Nadia', 'All quiet since this morning.', ago(180), who: 'nadia')],
+      'ch:2': [Message('Leo', 'What about a quiz night?', ago(300), who: 'leo', reactions: [('🎉', 2)])],
+      'ticket:12': [Message('Alex', '@Nadia can you look at the roles here?', ago(10), who: 'alex'), Message('Nadia', 'They miss View Channel on Regulars.', ago(9), who: 'nadia')],
+    };
     rooms = [
-      Room('general', 'general', [Message('Alex', 'The poll request from Jonas is a nice one.', ago(22)), Message('Nadia', 'Agreed! Break now, back in ten.', ago(15)), Message('Alex', '@Sam is Marie missing View Channel on Regulars?', ago(8), named: true)], fresh: 1),
-      Room('urgent', 'urgent', [Message('Nadia', 'All quiet since this morning.', ago(180))]),
-      Room('ideas', 'ideas', [Message('Leo', 'What about a quiz night?', ago(300))], fresh: 1),
-      Room('handover', 'shift handover', []),
+      for (final (id, key, fresh) in [('team', 'general', 1), ('ch:1', 'urgent', 0), ('ch:2', 'ideas', 1), ('ch:3', 'handover', 0)]) Room(id, key, key: key, fresh: fresh, last: said[id]?.last),
+      for (final x in people.skip(1)) Room('dm:${x.id}', x.name, person: x.id),
     ];
-    alerts = [
-      Alert('chat', ('Alex mentioned you in general', "Alex t'a mentionné dans general"), ago(8), room: 'general'),
-      Alert('tickets', ('New ticket from Jonas', 'Nouveau ticket de Jonas'), ago(18), ticket: 11, read: true),
-      Alert('tickets', ('New ticket from Aya', 'Nouveau ticket de Aya'), ago(31), ticket: 10, read: true),
-    ];
+    alerts = [Alert(3, 'team_mention', ago(8), name: 'Alex', room: 'team'), Alert(2, 'ticket_new', ago(18), name: 'Jonas', ticket: 11, read: true), Alert(1, 'ticket_new', ago(31), name: 'Aya', ticket: 10, read: true)];
   }
+  late final Map<String, List<Message>> said;
   @override
   late final Person me;
   @override
@@ -135,23 +159,25 @@ class DemoStore extends Store {
     SavedReply(('Thanks for the idea', "Merci pour l'idée"), ("Hi {name}! Thank you for your idea. I'm passing it on to the team.", "Bonjour {name} ! Merci pour ton idée. Je la transmets à l'équipe."), {'request'}),
   ];
 
-  Message _mine(String text) => Message(me.name, text, DateTime.now(), mine: true);
+  Message _mine(String text) => Message(me.name, text, DateTime.now(), mine: true, team: true, who: me.id);
   @override
-  void answer(Ticket ticket, String text) { if (ticket.over) return; ticket..messages = [...ticket.messages, _mine(text)]..status = 'waiting'..assignee ??= me.id; notifyListeners(); }
+  List<Message> talk(String room) => said[room] ?? const [];
   @override
-  void note(Ticket ticket, String text) { ticket.notes = [...ticket.notes, _mine(text)]; notifyListeners(); }
+  Future<void> answer(Ticket ticket, String text) async { ticket..messages = [...ticket.messages, _mine(text)]..status = 'waiting'..assignee ??= me.id; notifyListeners(); }
   @override
-  void assign(Ticket ticket, Person? to) { ticket.assignee = to?.id; notifyListeners(); }
+  Future<void> assign(Ticket ticket, Person? to) async { ticket.assignee = to?.id; notifyListeners(); }
   @override
-  void resolve(Ticket ticket, bool on) { ticket.status = on ? 'resolved' : 'open'; notifyListeners(); }
+  Future<void> resolve(Ticket ticket, bool on) async { ticket.status = on ? 'resolved' : 'open'; notifyListeners(); }
   @override
-  void seen(Ticket ticket) { if (!ticket.fresh) return; ticket.fresh = false; notifyListeners(); }
+  Future<void> seen(Ticket ticket) async { ticket.fresh = false; notifyListeners(); }
   @override
-  void say(Room room, String text) { room.messages = [...room.messages, _mine(text)]; notifyListeners(); }
+  Future<void> say(String room, String text) async { said[room] = [...talk(room), _mine(text)]; rooms.where((x) => x.id == room).firstOrNull?.last = said[room]!.last; notifyListeners(); }
   @override
-  void heard(Room room) { if (room.fresh == 0) return; room.fresh = 0; notifyListeners(); }
+  Future<void> heard(Room room) async { room.fresh = 0; notifyListeners(); }
   @override
-  void setStatus(String status) { if (status == me.status) return; me..status = status..since = status == 'off' ? null : DateTime.now(); notifyListeners(); }
+  Future<void> setStatus(String status) async { me..status = status..words = null..since = status == 'off' ? null : DateTime.now(); notifyListeners(); }
   @override
-  void readAlerts([Alert? one]) { for (final x in alerts) { if (one == null || x == one) x.read = true; } notifyListeners(); }
+  Future<void> readAlerts([Alert? one]) async { for (final x in alerts) { if (one == null || x == one) x.read = true; } notifyListeners(); }
+  @override
+  Future<void> signOut() async {}
 }
