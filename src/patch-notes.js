@@ -6,6 +6,8 @@ import { ContainerBuilder, MessageFlags, TextDisplayBuilder } from 'discord.js';
 import { teller } from './lang.js';
 
 export const PATCHES = [
+  { version: '3.65.0',
+    team: { en: { new: ['Checks on your overview open up and explain themselves: what it is, if it\'s bad and what to do'], better: ['Error messages in human language. The robot version is still there, one click deeper'] }, fr: { new: ['Les vérifications de ton aperçu s\'ouvrent et s\'expliquent : ce que c\'est, si c\'est grave et que faire'], better: ['Des erreurs en langage humain. La version robot est toujours là, un clic plus loin'] } } },
   { version: '3.64.0',
     en: { new: ['A **Patch notes** button under the news. You just pressed it, well done'], better: ['The news stays short, and the details wait here'] },
     fr: { new: ['Un bouton **Notes de version** sous les nouvelles. Tu viens d\'appuyer dessus, bravo'], better: ['Les nouvelles restent courtes, et les détails attendent ici'] },

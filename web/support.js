@@ -2,6 +2,7 @@ import { teamChat } from '/chat.js';
 import { phoneTickets } from '/phone-tickets.js';
 import { FAQ } from '/faq-text.js';
 import { portalPages } from '/portal.js';
+import { badness, kindOf } from '/check-help.js';
 
 // The Support page, and the page of the person who runs Haki.
 export function supportPages({ h, icon, charts, t, button, field, select, heading, when, count, toast, post, call, openForm, guild, go, choose, redraw, isDialogOpen, state, account, inline }) {
@@ -38,6 +39,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     openForm(x ? `${t('tk_assign')}: ${t('s_ticket')} ${x.id}` : t('tk_assign'), [which && field(t('s_ticket'), which), field(t('tk_to'), to), h('p', { className: 'soft' }, t('tk_told'))].filter(Boolean), t('tk_assign'), () => send('assign', { id: x?.id ?? Number(which.value), to: to.value || null }));
   }
 
+  const opened = new Set(); // the checks that are open, also after the page is drawn again
   // A server's own icon, or its first letter.
   const serverPic = (name, src, cls = '') => (src ? h('img', { className: `pic ${cls}`, src, alt: '' }) : h('span', { className: `pic ${cls}`, 'aria-hidden': 'true' }, ([...(name ?? '?')][0] ?? '?').toUpperCase()));
   const tools = portalPages({ h, charts, t, button, field, select, heading, when, count, toast, post, openForm, redraw, isDialogOpen, state, data: () => data, send, go, inline, serverPic });
@@ -306,10 +308,18 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
       if (!data?.dev) return [heading(t('myPortal')), h('p', {}, t('loading'))];
       const open = byWait(data.tickets.filter((y) => !over(y)));
       const stat = (label, value) => h('div', {}, h('b', {}, String(value)), label);
-      // What is fine needs no explanation: it shows only its name.
-      const check = (good, title, text, link) => ({ good, el: good ? h('span', { className: 'fine', title: text }, h('span', { className: 'lamp', 'aria-hidden': 'true' }), title) : h('div', { className: 'row' }, h('span', { className: good === null ? 'lamp off' : 'lamp shut', 'aria-hidden': 'true' }), h('div', { className: 'what' }, h('b', {}, title), h('p', { className: 'soft' }, text)), link && h('div', { className: 'acts' }, h('a', { className: 'btn', href: link[1], target: '_blank', rel: 'noreferrer' }, link[0]))) });
+      // What is fine needs no explanation: it shows only its name. The others open, and say what it is, if it is bad and what to do.
+      const part = (title, ...rest) => h('div', {}, h('h3', {}, t(title)), ...rest);
+      const fold = (key, cls, top, ...rest) => h('details', { className: cls, open: opened.has(key), ontoggle: (e) => { if (e.currentTarget.open) opened.add(key); else opened.delete(key); } }, top, ...rest);
+      const check = (good, title, text, key, { link, fill = {}, bad, tech, more } = {}) => {
+        if (good) return { good, el: h('span', { className: 'fine', title: text }, h('span', { className: 'lamp', 'aria-hidden': 'true' }), title) };
+        const [what, worry, ...steps] = Object.entries(fill).reduce((all, [k, v]) => all.replaceAll(`{${k}}`, v), t(`why_${key}`)).split('|');
+        return { good, el: fold(title, 'row dd1', h('summary', {}, h('span', { className: good === null ? 'lamp off' : 'lamp shut', 'aria-hidden': 'true' }), h('div', { className: 'what' }, h('b', {}, title), h('p', { className: 'soft' }, text)), icon('fold')),
+          h('div', { className: 'why1' }, part(tech ? 'why_happened' : 'why_what', h('p', {}, what)), part(good === null ? 'why_need' : 'why_bad', h('p', {}, bad ?? worry)), steps.length ? part('why_do', h('ol', {}, steps.map((y) => h('li', {}, y)))) : null,
+            tech ? fold(`${title}+`, 'tech1', h('summary', {}, t('why_tech')), h('pre', {}, tech)) : null, link || more ? h('div', { className: 'acts' }, link && h('a', { className: 'btn main', href: link[1], target: '_blank', rel: 'noreferrer' }, link[0]), more) : null)) };
+      };
       const checks = (...all) => { const list = all.filter(Boolean); const good = list.filter((c) => c.good); return [h('div', { className: 'fines' }, good.map((c) => c.el)), ...list.filter((c) => !c.good).map((c) => c.el)]; };
-      const c = charts(); const word = (k) => t(k === 'waiting' ? 'st_waitingTeam' : `st_${k}`);
+      const last = x?.errors[0]; const c = charts(); const word = (k) => t(k === 'waiting' ? 'st_waitingTeam' : `st_${k}`);
       const graphs = h('div', { className: 'charts' }, c.days(t('ch_tickets'), c.perDay(data.tickets.map((y) => y.at))), c.meters(t('ch_status'), ['open', 'progress', 'waiting', 'escalated', 'resolved', 'closed'].map((k) => [word(k), data.tickets.filter((y) => y.status === k).length])), x ? c.days(t('ch_errors'), c.perDay(x.errors.map((e) => e.at))) : null);
       const boss = state().team?.boss; const railway = boss ? ['Railway', 'https://railway.com/dashboard'] : null; const portal = boss ? [t('portal_discord'), 'https://discord.com/developers/applications'] : null;
       return [heading(t('myPortal'), button(t('s_tickets'), () => go('tickets'), open.length ? 'main' : '')), h('br'),
@@ -319,18 +329,18 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
         tools.isNew() && h('div', { className: 'notice' }, h('p', {}, t('trn_nudge').replace('{n}', data.trained.length).replace('{m}', tools.lessons())), button(t('trn_title'), () => go('training'))),
         data.people?.length ? chat.atWork() : null, graphs,
         x && h('section', { className: 'card' }, h('h2', {}, t('portal_checks')), checks(
-          check(x.connected, t('portal_link'), `${t(x.connected ? 'portal_linkOn' : 'portal_linkOff')} ${t('portal_reconnects').replace('{n}', x.reconnects)}`),
-          check(x.keepsData && (x.free === null || x.free > 100), t('portal_storage'), !x.keepsData ? t('portal_storageOff') : `${t('portal_storageOn').replace('{n}', x.data || '<1')}${x.free === null ? '' : ` ${t('portal_free').replace('{n}', x.free)}`}`, x.keepsData ? null : railway),
-          x.files && x.keepsData ? check(!x.files.full, t('portal_files'), t(x.files.full ? 'portal_filesFull' : 'portal_filesOn').replace('{n}', x.files.used || '<1').replace('{m}', x.files.limit), x.files.full ? railway : null) : null,
-          check(x.errors.length === 0, t('portal_errors'), x.errors.length ? t('portal_errorsSome').replace('{n}', count(x.errors.length, 'portal_nErrors')).replace('{d}', when(x.errors[0].at)) : t('portal_errorsNone')),
-          x.unavailable ? check(false, t('s_servers'), t('portal_away').replace('{n}', x.unavailable)) : null,
-          check(x.joins, t('portal_joins'), t(x.joins ? 'portal_joinsOn' : 'portal_joinsOff'), x.joins ? null : portal),
-          check(x.reads, t('portal_reads'), t(x.reads ? 'portal_readsOn' : 'portal_readsOff'), x.reads ? null : portal),
-          check(x.statuses, t('portal_statuses'), t(x.statuses ? 'portal_statusesOn' : 'portal_statusesOff'), x.statuses ? null : portal),
-          check(x.open, t('portal_open'), x.open ? `${t('portal_openOn')} ${state().address}/invite` : t('portal_openOff'), x.open ? null : portal),
-          check(x.signIn || null, t('portal_signIn'), x.signIn ? t('portal_signInOn') : t('portal_signInOff').replace('{a}', `${state().address}/auth/callback`), x.signIn ? null : portal),
-          check(state().two?.on || null, t('app_title'), t(state().two?.on ? 'portal_signInOn' : state().two?.possible ? 'app_offNow' : 'two_storageDev')),
-          check(x.ai || null, t('portal_ai'), t(x.ai ? 'portal_aiOn' : 'portal_aiOff')))),
+          check(x.connected, t('portal_link'), `${t(x.connected ? 'portal_linkOn' : 'portal_linkOff')} ${t('portal_reconnects').replace('{n}', x.reconnects)}`, 'link', { link: ['Discord Status', 'https://discordstatus.com'] }),
+          check(x.keepsData && (x.free === null || x.free > 100), t('portal_storage'), !x.keepsData ? t('portal_storageOff') : `${t('portal_storageOn').replace('{n}', x.data || '<1')}${x.free === null ? '' : ` ${t('portal_free').replace('{n}', x.free)}`}`, x.keepsData ? 'full' : 'storage', { link: railway }),
+          x.files && x.keepsData ? check(!x.files.full, t('portal_files'), t(x.files.full ? 'portal_filesFull' : 'portal_filesOn').replace('{n}', x.files.used || '<1').replace('{m}', x.files.limit), 'files', { link: railway }) : null,
+          check(!last, t('portal_errors'), last ? t('portal_errorsSome').replace('{n}', count(x.errors.length, 'portal_nErrors')).replace('{d}', when(last.at)) : t('portal_errorsNone'), last ? `err_${kindOf(last.text)}` : '', last ? { tech: last.text, bad: `${t(`why_is_${badness(last)}`)} ${last.n > 1 ? t('why_times').replace('{n}', last.n).replace('{d}', when(last.at)) : t('why_once').replace('{d}', when(last.at))}${x.errors.length > 1 ? ` ${t('why_latest')}` : ''}`, more: [button(t('why_all'), () => go('errors'), 'main'), boss ? button(t('portal_clear'), (e) => quick(e.currentTarget, 'clearerrors', {})) : null] } : {}),
+          x.unavailable ? check(false, t('s_servers'), t('portal_away').replace('{n}', x.unavailable), 'away', { link: ['Discord Status', 'https://discordstatus.com'] }) : null,
+          check(x.joins, t('portal_joins'), t(x.joins ? 'portal_joinsOn' : 'portal_joinsOff'), 'joins', { link: portal }),
+          check(x.reads, t('portal_reads'), t(x.reads ? 'portal_readsOn' : 'portal_readsOff'), 'reads', { link: portal }),
+          check(x.statuses, t('portal_statuses'), t(x.statuses ? 'portal_statusesOn' : 'portal_statusesOff'), 'statuses', { link: portal }),
+          check(x.open, t('portal_open'), x.open ? `${t('portal_openOn')} ${state().address}/invite` : t('portal_openOff'), 'open', { link: portal }),
+          check(x.signIn || null, t('portal_signIn'), t(x.signIn ? 'portal_signInOn' : 'portal_signInOff'), 'signIn', { link: portal, fill: { a: `${state().address}/auth/callback` } }),
+          check(state().two?.on || null, t('app_title'), t(state().two?.on ? 'portal_signInOn' : 'portal_signInOff'), state().two?.possible ? 'two' : 'twoStorage', { more: state().two?.possible ? button(t('me'), () => go('me'), 'main') : null }),
+          check(x.ai || null, t('portal_ai'), t(x.ai ? 'portal_aiOn' : 'portal_aiOff'), 'ai', { link: railway }))),
         x && h('details', { className: 'card' }, h('summary', {}, t('portal_tech')), h('dl', { className: 'facts' }, [
           [t('portal_started'), when(x.started)], [t('portal_updated'), x.updated ? when(x.updated) : t('portal_unknown')], [t('portal_memory'), `${x.memory} ${t('mb')}`], [t('portal_cpu'), `${x.cpu}${t('mb') === 'Mo' ? ' ' : ''}%`],
           [t('portal_commands'), x.commands], [t('portal_dms'), x.dms], [t('statTimers'), x.timers], ...(x.free === null ? [] : [[t('portal_storage'), t('portal_free').replace('{n}', x.free)]]), ...(x.files ? [[t('portal_files'), `${x.files.used || '<1'} / ${x.files.limit} ${t('mb')}`]] : []), ['Node.js', x.node], ['discord.js', x.library],
