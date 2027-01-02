@@ -48,6 +48,7 @@ import { TwoFactor } from './two-factor.js';
 import { Updater } from './updater.js';
 import { langOfUser, teller, translate, useSettings } from './lang.js';
 import { lastMessages, newsMessage } from './whats-new.js';
+import { handlePatch } from './patch-notes.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { online, dataDir, keepsData, publicUrl, port, envFile } = place(root);
@@ -253,6 +254,7 @@ client.on(Events.InteractionCreate, (i) => {
   if (!i.guild && kind === 'why' && ctx.growth) { ctx.growth.answer(i).catch((e) => console.error('Could not save an answer:', e.message)); return; }
   if (!i.guild && kind === 'sup' && ctx.support) { ctx.support.answerPress(i); return; }
   if (!i.guild && kind === 'rate' && ctx.support) { ctx.support.rateButton(i); return; }
+  if (kind === 'patch' && i.isButton()) { handlePatch(i, ctx).catch((e) => console.error('Could not show the patch notes:', e.message)); return; }
   const inside = i.inCachedGuild() ? { '/help': handleHelp, '/feedback': handleFeedback, my: handleMyData, '/mydata': handleMyData, idea: handleIdea, '/suggest': suggest, '/poll': pollCommand, room: handleRoom, mail: handleMail, '/modmail': handleMail, app: handleForm, door: handleDoor, shd: handleShield, tkt: handleDesk, '/ticket': handleDesk, rm: handleMenu, gw: handleGiveaway, '/birthday': memberCommand, '/invites': memberCommand, buy: handleBuy, '/rank': levelCommand, '/top': levelCommand, '/daily': levelCommand, '/balance': levelCommand, '/shop': levelCommand, '/pay': levelCommand }[kind] : null;
   const work = i.isButton() && /^(?:dm|talk)$/.test(kind) ? handleButton(i, client, ctx) : !i.guild && kind === 'mail' ? mailButton(i, client, ctx) : inside ? inside(i, ctx) : handle(i, store, ctx);
   work.catch((e) => console.error('Could not finish a request:', e.message));

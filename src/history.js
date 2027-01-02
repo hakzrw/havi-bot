@@ -1,6 +1,9 @@
 // Every version of Haki, newest first, for the person who runs it. Only their portal shows this.
 // Add an entry on top with every release. A test checks that it is there. Times are in UTC.
 export const HISTORY = [
+  { version: '3.64.0', at: '2027-01-02T15:00Z',
+    en: ['Patch notes', 'The message after an update, /new and the news channels have a "Patch notes" button. It opens a list of what is new, better and fixed, and only the person who pressed it sees it.', 'Your own list also shows what changed on the portal. Other people never see that part.', 'An older message keeps the notes of its own version.'],
+    fr: ['Les notes de version', 'Le message après une mise à jour, /new et les salons de nouvelles ont un bouton « Notes de version ». Il ouvre la liste de ce qui est nouveau, mieux et réparé, et seule la personne qui a appuyé la voit.', 'Ta liste montre aussi ce qui a changé sur le portail. Les autres ne voient jamais cette partie.', 'Un ancien message garde les notes de sa propre version.'] },
   { version: '3.63.2', at: '2027-01-02T14:50Z',
     en: ['No more strange red line while Haki restarts', 'If Haki restarted just as you saved something, the window could show a technical error and stay stuck, even when the change was saved.', 'Now a saved change closes the window as usual. If Haki can\'t be reached, the page says so in plain words and reconnects by itself.'],
     fr: ['Plus de ligne rouge bizarre quand Haki redémarre', 'Si Haki redémarrait juste quand tu enregistrais, la fenêtre pouvait montrer une erreur technique et rester bloquée, même si le changement était enregistré.', 'Maintenant, un changement enregistré ferme la fenêtre comme d\'habitude. Si Haki est injoignable, la page le dit avec des mots simples et se reconnecte toute seule.'] },

@@ -14,7 +14,7 @@ Running a server should feel like hosting a party, not filling in a tax form. Ha
 - 🎂 **Throws the parties:** birthdays, giveaways, levels, coins and polls.
 - 🛡️ **Guards the door** while you sleep, and sweeps up afterwards. 🧹
 - 💾 **Remembers** how everything looked, in case someone presses the wrong button.
-- 🔔 **Taps you on the shoulder** when something happens, and announces your new TikToks.
+- 🔔 **Taps you on the shoulder** when something happens, announces your new TikToks, and brings patch notes with every update.
 - 📱 **Fits in your pocket,** in English or French.
 
 Already have a server? Haki moves in without touching the furniture. 🪑 Leaving another bot? It carries the boxes, and nobody loses their level. 📦

@@ -6,17 +6,17 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, Message
 
 // Each item is a row of the card: an emoji and a short bold name, then one line under it.
 export const NEWS = {
-  version: '3.63.2',
+  version: '3.64.0',
   // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.60.0',
-  title: 'The menu did its stretches 🪗',
-  intro: 'The side menu on the website now grows when you open something.',
-  items: ['💡 **One glowing card at a time**\nOpen a category and it lights up. Open another, and the first one tidies itself away.', '🔎 **Big names, small print**\nCategories are easier to spot, no squinting needed.'],
+  since: '3.64.0',
+  title: 'Haki kept the receipts 🧾',
+  intro: 'Every update now comes with patch notes, for the curious.',
+  items: ['📋 **One button, all the details**\nOn Discord, press **Patch notes** to see what\'s new, better and fixed.', '🤫 **Just between us**\nOnly you see the list, so the channel stays calm.'],
   // The same in French.
-  fr: { title: 'Le menu a fait ses étirements 🪗', intro: 'Le menu de côté du site grandit maintenant quand tu ouvres quelque chose.', items: ['💡 **Une carte lumineuse à la fois**\nOuvre une catégorie et elle s\'allume. Ouvres-en une autre, et la première se range toute seule.', '🔎 **De grands noms bien lisibles**\nLes catégories se repèrent vite, sans plisser les yeux.'],
-    owner: ['🔴 **Adieu, mystérieuse ligne rouge**\nSi tu enregistres pendant que Haki redémarre, il le dit maintenant avec des mots simples.'] },
+  fr: { title: 'Haki a gardé les tickets de caisse 🧾', intro: 'Chaque mise à jour a maintenant ses notes de version, pour les curieux.', items: ['📋 **Un bouton, tous les détails**\nSur Discord, appuie sur **Notes de version** pour voir les nouveautés, les améliorations et les corrections.', '🤫 **Juste entre nous**\nToi seul vois la liste, donc le salon reste calme.'],
+    owner: ['🔑 **Ta liste en dit plus**\nElle montre aussi ce qui a changé sur ton portail.'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🔴 **Goodbye, mysterious red line**\nIf you save while Haki restarts, it now tells you in plain words.'],
+  owner: ['🔑 **Your list says more**\nIt also shows what changed on your portal.'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };
@@ -66,7 +66,8 @@ const top = (words, avatar) => (avatar?.startsWith('https:') ? new SectionBuilde
 // mark: goes after the version in small letters at the bottom, so a news channel can find its own messages again.
 export function newsMessage({ lang = 'en', avatar = null, url = null, owner = false, mark = null } = {}) {
   const t = teller(lang); const news = lang === 'fr' ? NEWS.fr : NEWS; const own = owner && news.owner.length ? news.owner : null;
-  const row = url && new ActionRowBuilder().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(t`Open the dashboard`).setURL(url));
+  const row = new ActionRowBuilder().addComponents(...(url ? [new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(t`Open the dashboard`).setURL(url)] : []),
+    new ButtonBuilder().setStyle(ButtonStyle.Secondary).setLabel(t`Patch notes`).setEmoji('📋').setCustomId(`patch:${NEWS.version}:${lang}`)); // src/patch-notes.js answers
   const box = card(VIOLET, top(`-# ${heading(lang)}\n## ${news.title}\n${news.intro}`, avatar), ...news.items.map(text),
     own && text([`**${t`Just for you`}**`, ...own].join('\n')), row, mark && text(`-# ${t`Version ${NEWS.version}`}${mark}`));
   return { components: [box], flags: MessageFlags.IsComponentsV2 };
