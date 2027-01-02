@@ -74,5 +74,5 @@ export const textsOf = (message) => { const out = []; const walk = (c) => { if (
 export async function lastMessages(client, userId) {
   const channel = await client.users.createDM(userId);
   const list = [...(await channel.messages.fetch({ limit: 100 })).values()].filter((m) => m.author.id === client.user.id);
-  return { greeted: list.some((m) => Object.values(GREETING).some((x) => m.content.startsWith(x) || m.content.startsWith(oldName(x)))), told: list.some((m) => textsOf(m).some((x) => [heading('en'), heading('fr')].some((h) => x.startsWith(`## ${h}\n`)))), any: list.length > 0 };
+  return { greeted: list.some((m) => Object.values(GREETING).some((x) => m.content.startsWith(x) || m.content.startsWith(oldName(x)))), told: list.some((m) => textsOf(m).some((x) => [heading('en'), heading('fr')].some((h) => `${x}\n`.startsWith(`## ${h}\n`)))), any: list.length > 0 };
 }
