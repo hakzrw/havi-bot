@@ -44,6 +44,8 @@ export class Calls {
   send(conn, event) { this.pages.get(conn)?.res?.write(`data: ${JSON.stringify(event)}\n\n`); }
   tell(userIds, event) { const to = new Set(userIds); for (const [conn, page] of this.pages) if (to.has(page.userId)) this.send(conn, event); }
 
+  // When this person's call began for them
+  from(userId) { return Math.min(...[...this.rooms.values()].flatMap((c) => [...c.people.values()].filter((p) => p.userId === userId).map((p) => p.from))); }
   busy(userId) { return [...this.rooms.values()].some((c) => [...c.people.values()].some((p) => p.userId === userId)); }
   ring(call) { return { what: 'ring', room: call.room, id: call.id, video: call.video, name: call.name }; }
   // What the pages show: the calls that someone could join.
@@ -83,7 +85,7 @@ export class Calls {
     }
     const peers = [...call.people].map(([id, p]) => ({ conn: id, userId: p.userId, name: p.name, mic: p.mic, cam: p.cam }));
     const me = { userId: user.id, name, mic: mic === true, cam: cam === true };
-    call.people.set(conn, me);
+    call.people.set(conn, { ...me, from: Date.now() });
     if (!fresh && call.people.size > 1) call.met ??= Date.now();
     if (call.ringing.delete(user.id)) this.tell([user.id], { what: 'quiet', room });
     for (const p of peers) this.send(p.conn, { what: 'joined', conn, ...me });

@@ -25,17 +25,18 @@ const endOf = (name) => name.toLowerCase().match(/\.([a-z0-9]{1,8})$/)?.[1] ?? '
 export class Team extends TeamChat {
   check(userId) { if (!this.support.isDev(userId)) throw new UserError('Only the team can do that.', 'gone'); }
 
-  // Shifts
+  // Shifts. `since` is when the status that the team sees began, for the clock next to it.
   shift(userId) {
     const own = Object.hasOwn(this.data.shifts, userId) ? this.data.shifts[userId] : null;
     const words = own?.words ? { words: own.words } : {};
     if (!own || own.status === 'off') return { status: 'off', at: own?.at ?? null, ...words };
     const quiet = Date.now() - Math.max(own.seen ?? 0, own.at);
     if (quiet > LONG) return { status: 'off', at: own.at };
-    if (this.calls.busy(userId)) return { status: 'meeting', at: own.at };
+    if (this.calls.busy(userId)) return { status: 'meeting', at: own.at, since: own.status === 'meeting' ? own.at : this.calls.from(userId) };
     const status = quiet > QUIET && own.status !== 'meeting' ? 'away' : own.status;
     // "Lunch" still says it all when the page is closed. "Ask me anything" doesn't.
-    return { status, at: own.at, ...(status === own.status || own.status !== 'available' ? words : {}) };
+    const said = status === own.status || own.status !== 'available' ? words : {};
+    return { status, at: own.at, since: status === own.status || said.words ? own.at : Date.now() - quiet + QUIET, ...said };
   }
   // Called whenever someone's page asks for news.
   here(userId) {
@@ -43,6 +44,8 @@ export class Team extends TeamChat {
     if (!own || own.status === 'off') return;
     const before = this.shift(userId).status;
     if (before === 'off') { this.setShift({ id: userId }, { status: 'off' }); return; }
+    // Back at work after "Away": the clock starts again. Breaks and someone's own words simply went on.
+    if (before === 'away' && !['away', 'break'].includes(own.status) && !(own.words && own.status !== 'available')) own.at = Date.now();
     own.seen = Date.now(); this.file.soon();
     if (before === 'away' && own.status === 'available') this.share();
   }

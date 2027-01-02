@@ -94,6 +94,13 @@ test('tickets go to whoever is available, and back when nobody started', async (
   const third = await open('three'); assert.equal(who(third), null);
   await ask(ANA, 'GET', '/api/state'); assert.equal(ctx.team.shift(ANA).status, 'available'); assert.equal(who(third), ANA); // back at the page
   shift.at = shift.seen = Date.now() - 13 * 3_600_000; assert.equal(ctx.team.shift(ANA).status, 'off');
+  // The clock next to a status: from when it began, also when Haki changed it by itself.
+  const min = 60_000; const near = (x, y) => assert.ok(Math.abs(x - y) < 2000, `${x - y}`); const clockOf = () => ctx.team.shift(ANA).since; const past = (status, n, more = {}) => { ctx.team.data.shifts[ANA] = { status, at: Date.now() - n * min, seen: Date.now() - n * min, ...more }; };
+  past('available', 5); near(clockOf(), Date.now() - 5 * min);
+  past('available', 30); assert.equal(ctx.team.shift(ANA).status, 'away'); near(clockOf(), Date.now() - 20 * min); ctx.team.here(ANA); assert.equal(ctx.team.shift(ANA).status, 'available'); near(clockOf(), Date.now());
+  past('break', 30); near(clockOf(), Date.now() - 20 * min); ctx.team.here(ANA); near(clockOf(), Date.now() - 30 * min);
+  past('busy', 30, { words: '🛠️ Dev' }); near(clockOf(), Date.now() - 30 * min); ctx.team.here(ANA); near(clockOf(), Date.now() - 30 * min);
+  past('off', 30); assert.equal(clockOf(), undefined); past('available', 800); assert.equal(clockOf(), undefined);
   // A status in someone's own words. What it means for tickets is still one of the ready ones.
   await post(ANA, 'shift', { status: 'busy', words: `  ☕ Coffee\n with\u202e Ben ${'x'.repeat(60)}` }); const own = ctx.team.data.shifts[ANA];
   assert.equal(ctx.team.shift(ANA).status, 'busy'); assert.ok(ctx.team.shift(ANA).words.startsWith('☕ Coffee with Ben x')); assert.equal([...ctx.team.shift(ANA).words].length, 40); assert.equal(ctx.team.people(BEN).find((x) => x.id === ANA).words, own.words);
@@ -230,7 +237,7 @@ test('calls ring, connect only the people of that room, and leave a line in the 
   await say(BEN, ben, 'state', { mic: false, cam: true });
   assert.deepEqual([(await wait(ana, 'state')).mic, (await see(LEA)).people.find((x) => x.id === LEA).status], [false, 'off']);
   await post(ANA, 'shift', { status: 'available' });
-  assert.equal((await see(LEA)).people.find((x) => x.id === ANA).status, 'meeting');
+  assert.equal((await see(LEA)).people.find((x) => x.id === ANA).status, 'meeting'); assert.ok(Date.now() - ctx.team.shift(ANA).since < 5000);
   await say(BEN, ben, 'leave'); await wait(ana, 'over');
   const after1 = (await see(ANA, room)).chat.at(-1); assert.equal(after1.kind, 'call'); assert.equal(typeof after1.secs, 'number');
   assert.equal((await see(LEA)).people.find((x) => x.id === ANA).status, 'available');
