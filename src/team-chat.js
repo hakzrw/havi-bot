@@ -268,7 +268,7 @@ export class TeamChat {
   people(userId) {
     return this.support.team().map((id) => {
       const user = this.support.client.users?.cache?.get(id); const { title } = this.support.staff({ id }); const room = TeamChat.between(userId, id);
-      return { id, name: this.nameNow(id), title, me: id === userId, boss: this.support.ctx.managers.isOperator(id), avatar: user?.displayAvatarURL?.({ size: 64, extension: 'png' }) ?? null, ...this.shift(id), tickets: this.load(id), ...(id === userId ? { after: this.data.nudges[id] ?? 0 } : { room, fresh: this.fresh(userId, room), last: this.lastIn(userId, room) }) };
+      return { id, name: this.nameNow(id), title, me: id === userId, boss: this.support.ctx.managers.isOperator(id), avatar: user?.displayAvatarURL?.({ size: 64, extension: 'png' }) ?? null, ...this.shift(id), tickets: this.load(id), joined: this.support.ctx.devs?.get(id)?.at ?? null, ...(id === userId ? { after: this.data.nudges[id] ?? 0 } : { room, fresh: this.fresh(userId, room), last: this.lastIn(userId, room) }) };
     });
   }
 }

@@ -4,7 +4,7 @@ import { callArea, recorder } from '/call.js';
 // The same conversation also stands inside a ticket, where only the team sees it.
 const FAST = ['👍', '❤️', '😂', '🎉', '👀'];
 const REACTIONS = ['👍', '✅', '👀', '❤️', '😂', '🎉', '🙏', '❓'];
-export function teamChat({ h, t, icon, button, field, select, toast, post, openForm, redraw, isDialogOpen, state, lang, data, send, refresh, position, statusName, chip, openTicket, escalate, assign }) {
+export function teamChat({ h, t, icon, button, field, select, toast, post, openForm, redraw, isDialogOpen, state, lang, data, send, refresh, position, statusName, chip, openTicket, escalate, assign, toChat }) {
   // `room` is open on the chat page, `inside` is the chat of the ticket that is open on the tickets page.
   let room = 'team'; let inside = null; let open = false; let plus = false; let busy = 0; let asked = null; const drafts = {}; const waiting = {}; const replying = {}; const editing = {};
   // Where the list stands: at the newest message, or at `anchor`. `place` is a message far back, `target` one to go to.
@@ -100,6 +100,21 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
     };
     return h('div', { className: 'mine' }, dot(own.status), list, h('button', { type: 'button', className: 'round', title: t('sh_times'), 'aria-label': t('sh_times'), onclick: () => myTimes(own) }, icon('clock')));
   };
+  // The profile behind a picture in the chat.
+  const opens = (x) => { const pic = disc(x); const el = h('button', { type: 'button', className: 'face', title: t('pf_see').replace('{n}', x.name), 'aria-label': t('pf_see').replace('{n}', x.name), onclick: () => profile(x.id) }, ...pic.childNodes); return el; };
+  function profile(id) {
+    const x = who(id); const box = document.getElementById('dialog'); if (!x) return; const close = () => box.close();
+    const to = (then) => { close(); if (inside) toChat(); choose(x.room); then?.(); };
+    const pic = disc(x.avatar ? { ...x, avatar: x.avatar.replace(/size=\d+/, 'size=256') } : x); pic.append(dot(x.status));
+    const line = (k, value) => h('div', {}, h('dt', {}, t(k)), h('dd', {}, value)); const by = (i, k, video) => h('button', { type: 'button', className: 'round', title: t(k), 'aria-label': t(k), onclick: () => to(() => calls.start(x.room, video)) }, icon(i));
+    box.replaceChildren(h('div', { className: 'prof1' }, h('div', { className: 'banner1' }), h('button', { type: 'button', className: 'round shut1', title: t('ct_close'), 'aria-label': t('ct_close'), onclick: close }, '×'), pic,
+      h('div', {}, h('h1', {}, x.me ? `${x.name} (${t('ct_me')})` : x.name), h('p', { className: 'soft' }, position(x.title))),
+      h('div', { className: 'now1' }, h('span', {}, doing(x)), timer(x)),
+      h('dl', {}, line('pf_tickets', String(x.tickets)), x.joined ? line('pf_since', new Intl.DateTimeFormat(lang(), { month: 'long', year: 'numeric' }).format(x.joined)) : null),
+      h('div', { className: 'go1' }, x.me ? h('button', { type: 'button', className: 'main', onclick: () => ownStatus(me()) }, icon('pencil'), t(x.words ? 'sh_ownEdit' : 'pf_status')) : [h('button', { type: 'button', className: 'main', onclick: () => to(() => { if (!small()) focus(); }) }, icon('support'), t('pf_write')), by('phone', 'ca_phone', false), by('video', 'ca_video', true)])));
+    box.onclick = (e) => { if (e.target === box && box.querySelector('.prof1')) close(); };
+    if (!box.open) box.showModal();
+  }
   const person = (x) => h('button', { type: 'button', className: 'mate', 'aria-current': String(x.room === room), onclick: () => choose(x.room) }, face(x),
     h('span', { className: 'who' }, h('b', {}, x.name), h('small', {}, x.last ? `${x.last.mine ? `${t('ct_you')} ` : ''}${x.last.text || t(x.last.kind === 'voice' ? 'vm_title' : x.last.kind === 'call' ? 'ca_call' : 'ct_file')}` : `${doing(x)} · ${position(x.title)}`)), badge(x.fresh));
 
@@ -192,7 +207,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
     const stamp = () => [m.pinned ? icon('pin') : null, m.edited ? `${t('ct_edited')} ` : '', clock(m.at), m.mine ? ticks(m.seen) : null];
     const name = h('b', { className: 'name1' }, x?.name ?? m.by); name.style.color = `light-dark(${tone(m.who)[0]},${tone(m.who)[1]})`;
     return h('div', { className: `msg bub${m.mine ? ' own' : ''}${near ? ' near' : ''}${m.you ? ' forMe' : ''}${glow === m.id ? ' glow' : ''}${menu === m.id ? ' chosen' : ''}${m.reactions ? ' liked' : ''}`, 'data-id': m.id },
-      h('div', { className: 'told' }, tools(m), near ? null : disc(x ?? { name: m.by, id: m.who }), near || m.mine || direct ? null : h('div', { className: 'name2' }, name, h('small', {}, position(m.title))),
+      h('div', { className: 'told' }, tools(m), near ? null : x ? opens(x) : disc({ name: m.by, id: m.who }), near || m.mine || direct ? null : h('div', { className: 'name2' }, name, h('small', {}, position(m.title))),
         old ? (old.id ? h('button', { type: 'button', className: 'quoted', title: t('ct_seeFirst'), onclick: () => goTo(old.id) }, h('b', {}, old.mine ? t('ct_self') : old.by), h('span', {}, inShort(old))) : h('p', { className: 'quoted' }, h('span', {}, t('ct_origGone')))) : null,
         m.kind === 'escalated' ? h('b', { className: 'flag' }, icon('escalate'), t('ct_escalated')) : m.kind === 'note' ? h('b', { className: 'flag' }, icon('note'), m.head) : m.kind === 'voice' ? h('b', { className: 'flag' }, icon('mic'), t('vm_title')) : null,
         m.ticket ? card(m.ticket, true) : null, m.files.length ? h('div', { className: 'files' }, m.files.map((f) => show(f, m.kind === 'voice'))) : null,

@@ -105,6 +105,7 @@ test('tickets go to whoever is available, and back when nobody started', async (
   const kinds = (id) => ctx.feed.of(id).list.filter((x) => x.kind.startsWith('shift_') && !x.read).map((x) => x.kind); const mine = () => ctx.team.data.shifts[ANA]; sent.length = 0;
   await post(ANA, 'shift', { status: 'break' }); assert.equal((await post(ANA, 'times', { until: Date.now() + 20 * 60_000, after: 30 })).status, 200);
   const inChat = (who) => ctx.team.people(who).find((x) => x.id === ANA); assert.ok(inChat(BEN).until > Date.now()); assert.equal(inChat(ANA).after, 30); assert.ok(!('after' in inChat(BEN)));
+  assert.equal(inChat(BEN).joined, ctx.devs.get(ANA).at); assert.equal(ctx.team.people(ANA).find((x) => x.boss).joined, null); // for the profile
   for (const bad of [{ until: 5 }, { until: Date.now() + 9e7 }, { until: 'x' }, { after: 7 }]) assert.equal((await post(ANA, 'times', bad)).status, 400);
   mine().at -= 40 * 60_000; mine().seen = Date.now(); await ctx.team.remind(); assert.deepEqual(kinds(ANA), []); // the time to be back counts first
   mine().until = Date.now() - 1; await ctx.team.remind(); await ctx.team.remind(); assert.deepEqual(kinds(ANA), ['shift_back']); assert.equal(inChat(BEN).until, undefined); assert.equal(sent.length, 0);
