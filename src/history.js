@@ -1,6 +1,9 @@
 // Every version of Haki, newest first, for the person who runs it. Only their portal shows this.
 // Add an entry on top with every release. A test checks that it is there. Times are in UTC.
 export const HISTORY = [
+  { version: '3.57.0', at: '2027-01-02T12:03Z',
+    en: ['Roles by level, on a ladder', 'The Levels window shows only the roles that levels give, in order, on the same ladder as the Roles page. Change a level with minus and plus, or type it.', 'The other roles wait behind "Add a role". The list no longer scrolls inside the window.', 'Windows that scroll have a thin scrollbar that matches them.'],
+    fr: ['Les rôles par niveau, sur une échelle', 'La fenêtre Niveaux montre seulement les rôles donnés par les niveaux, dans l\'ordre, sur la même échelle que la page Rôles. Change un niveau avec moins et plus, ou écris-le.', 'Les autres rôles attendent derrière « Ajouter un rôle ». La liste ne défile plus dans la fenêtre.', 'Les fenêtres qui défilent ont une barre fine, assortie.'] },
   { version: '3.56.1', at: '2027-01-02T11:57Z',
     en: ['No more button on the sunset', 'The pause button on the public home page is gone, and the scene keeps moving. It stays still for people who asked their device for less movement.'],
     fr: ['Plus de bouton sur le coucher de soleil', 'Le bouton pause de la page d\'accueil publique est parti, et la scène bouge toujours. Elle reste immobile pour les gens qui ont demandé moins de mouvement à leur appareil.'] },
