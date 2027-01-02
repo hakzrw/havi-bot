@@ -38,7 +38,9 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     openForm(x ? `${t('tk_assign')}: ${t('s_ticket')} ${x.id}` : t('tk_assign'), [which && field(t('s_ticket'), which), field(t('tk_to'), to), h('p', { className: 'soft' }, t('tk_told'))].filter(Boolean), t('tk_assign'), () => send('assign', { id: x?.id ?? Number(which.value), to: to.value || null }));
   }
 
-  const tools = portalPages({ h, charts, t, button, field, select, heading, when, count, toast, post, openForm, redraw, isDialogOpen, state, data: () => data, send, go, inline });
+  // A server's own icon, or its first letter.
+  const serverPic = (name, src, cls = '') => (src ? h('img', { className: `pic ${cls}`, src, alt: '' }) : h('span', { className: `pic ${cls}`, 'aria-hidden': 'true' }, ([...(name ?? '?')][0] ?? '?').toUpperCase()));
+  const tools = portalPages({ h, charts, t, button, field, select, heading, when, count, toast, post, openForm, redraw, isDialogOpen, state, data: () => data, send, go, inline, serverPic });
 
   function newTicket() {
     const kind = select('f-kind', kinds(), 'question');
@@ -50,7 +52,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
 
   const seen = (x) => { if (x.fresh) post('/api/support/see', { id: x.id }).then(refresh).then(() => { if (!isDialogOpen()) redraw(); }).catch(() => {}); };
   // What the person is in the server, and its name: "Owner, Haki Support".
-  const placeOf = (x) => [x.role && t(`tk_${x.role}`), x.guildName].filter(Boolean).join(', ');
+  const placeOf = (x) => (x.role || x.guildName ? h('span', { className: 'place1' }, x.role ? `${t(`tk_${x.role}`)}${x.guildName ? ', ' : ''}` : '', x.guildName ? [serverPic(x.guildName, x.guildIcon, 'tiny1'), x.guildName] : null) : null);
   const titleOf = (x) => `${t('s_ticket')} ${x.id}: ${t(`s_${x.kind}`)}`;
   const messages = (x) => h('div', { className: 'talk' }, x.messages.map((m) => h('div', { className: m.auto ? 'msg auto' : 'msg' }, h('div', { className: 'from' }, h('b', {}, m.by), (m.title || m.auto) && h('span', {}, m.title ? position(m.title) : t('st_auto')), h('small', {}, when(m.at))), h('div', { className: 'told' }, h('p', {}, m.auto ? t('s_auto').replace('{n}', x.id) : m.text)))));
   const stepsOf = (x) => h('ol', { className: 'steps', 'aria-label': t('st_history') }, x.steps.slice(-6).map((s) => h('li', {}, `${statusName(s.status, x.mine)} · ${when(s.at)}`)));
@@ -64,7 +66,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     e.preventDefault(); if (!e.repeat && text.value.trim()) text.form.querySelector('[type=submit]').click(); // a button that is busy ignores this
   }); return touch() ? null : h('small', { className: 'soft' }, t('s_enter')); };
 
-  const phone = phoneTickets({ h, t, icon, over, statusName, find: (id) => data?.tickets.find((y) => y.id === id), refresh, redraw: () => redraw(), send, see: (id) => post('/api/support/see', { id }).catch(() => {}), enterSends, ago, rate: (x) => tools.rateDialog(x), newTicket: () => newTicket() });
+  const phone = phoneTickets({ h, t, icon, serverPic, over, statusName, find: (id) => data?.tickets.find((y) => y.id === id), refresh, redraw: () => redraw(), send, see: (id) => post('/api/support/see', { id }).catch(() => {}), enterSends, ago, rate: (x) => tools.rateDialog(x), newTicket: () => newTicket() });
 
   // The team reads a ticket next to the list. Someone's own ticket opens in a window.
   function openTicket(x) {
@@ -94,7 +96,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     if (phone.small()) return phoneReader(x, acts, () => [box(t('note_team'), lines(x.notes.map((n) => `${n.by} (${t(`note_${n.kind}`)}): ${n.text}`))), files.length ? h('div', { className: 'acts' }, files.map((f) => h('a', { className: 'btn', href: `/api/support/file/${f.id}`, target: '_blank', rel: 'noreferrer' }, f.name))) : null, box(t('pn_title'), lines(data.servers?.find((s) => s.id === x.guildId)?.notes?.map((n) => `${n.by}: ${n.text}`))), box(t('note_similar'), lines(x.similar?.map((n) => `${n.id}. ${n.note}`)))]);
     const page = h('div', { className: 'stream', tabIndex: 0, role: 'region', 'aria-label': titleOf(x), onscroll: () => { low = page.scrollHeight - page.scrollTop - page.clientHeight < 60; height = page.scrollTop; } },
       h('h1', {}, t(`s_${x.kind}`)),
-      h('p', { className: 'about1' }, `${t('k_from')} `, h('b', {}, x.handle), placeOf(x) ? ` · ${placeOf(x)}` : '', ' ', chip(x), h('span', { className: 'tag' }, chat.name(x.assignee)), betaTag(x), viaTag(x), tools.timer(x)),
+      h('p', { className: 'about1' }, `${t('k_from')} `, h('b', {}, x.handle), placeOf(x) ? [' · ', placeOf(x)] : '', ' ', chip(x), h('span', { className: 'tag' }, chat.name(x.assignee)), betaTag(x), viaTag(x), tools.timer(x)),
       stepsOf(x), messages(x), rated(x),
       box(t('note_team'), x.notes.length ? [...lines(x.notes.map((n) => `${n.by} (${t(`note_${n.kind}`)}): ${n.text}`)), files.length ? h('div', { className: 'acts' }, files.map((f) => h('a', { className: 'btn', href: `/api/support/file/${f.id}`, target: '_blank', rel: 'noreferrer' }, f.name))) : null].filter(Boolean) : null),
       box(t('pn_title'), lines(data.servers?.find((s) => s.id === x.guildId)?.notes?.map((n) => `${n.by}: ${n.text}`))), box(t('note_similar'), lines(x.similar?.map((n) => `${n.id}. ${n.note}`))));
@@ -119,8 +121,8 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
   // The same ticket on a phone: one line on top, the conversation, and a slim box. The rest is behind the three dots.
   function phoneReader(x, acts, more) {
     const own = data.ticketRooms?.find((r) => r.ticket === x.id); const back = () => { if (talking) { talking = false; low = true; } else reading = false; redraw(); };
-    const open = () => phone.sheet(`${t('s_ticket')} ${x.id}`, [h('p', { className: 'about1' }, h('b', {}, x.handle), placeOf(x) ? ` · ${placeOf(x)}` : '', ` · ${t(`s_${x.kind}`)}`), h('div', { className: 'marks' }, chip(x), h('span', { className: 'tag' }, chat.name(x.assignee)), betaTag(x), viaTag(x), tools.timer(x)), rated(x), h('div', { className: 'does1' }, acts), ...more(), h('details', { className: 'inside' }, h('summary', {}, t('st_history')), stepsOf(x))].filter(Boolean));
-    const top = phone.head(back, phone.face(x.handle, x.handle), x.handle, talking ? t('ct_sideTeam') : [phone.mood(x), placeOf(x) ? ` · ${placeOf(x)}` : ''], open);
+    const open = () => phone.sheet(`${t('s_ticket')} ${x.id}`, [h('p', { className: 'about1' }, h('b', {}, x.handle), placeOf(x) ? [' · ', placeOf(x)] : '', ` · ${t(`s_${x.kind}`)}`), h('div', { className: 'marks' }, chip(x), h('span', { className: 'tag' }, chat.name(x.assignee)), betaTag(x), viaTag(x), tools.timer(x)), rated(x), h('div', { className: 'does1' }, acts), ...more(), h('details', { className: 'inside' }, h('summary', {}, t('st_history')), stepsOf(x))].filter(Boolean));
+    const top = phone.head(back, phone.face(x.handle, x.handle), x.handle, talking ? t('ct_sideTeam') : [phone.mood(x), placeOf(x) ? [' · ', placeOf(x)] : ''], open);
     if (talking) return h('section', { className: 'conversation team' }, top, h('p', { className: 'only' }, icon('lock'), t('ct_hidden').replace('{n}', x.handle)), chat.within(x.id));
     const list = phone.stream(titleOf(x), (end, at) => { low = end; height = at; }); list.append(...phone.talk(x, true), rated(x) ?? '');
     requestAnimationFrame(() => { list.scrollTop = low ? list.scrollHeight : height; });
@@ -148,7 +150,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
   }
 
   const row = (x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, `${x.id}. ${t(`s_${x.kind}`)}`), betaTag(x), chip(x), x.fresh && h('span', { className: 'tag shut' }, t('s_fresh')), data.dev && !x.mine && h('span', { className: 'tag' }, chat.name(x.assignee)), data.dev && !x.mine && tools.timer(x), x.rating && tools.starsOf(x.rating.stars),
-    h('small', {}, [data.dev && !x.mine ? [x.handle, placeOf(x)].filter(Boolean).join(' · ') : null, when(x.updated)].filter(Boolean).join(' · ')), h('small', {}, x.messages.findLast((m) => !m.auto).text)),
+    h('small', {}, data.dev && !x.mine ? [x.handle, ...(placeOf(x) ? [' · ', placeOf(x)] : []), ' · '] : '', when(x.updated)), h('small', {}, x.messages.findLast((m) => !m.auto).text)),
   h('div', { className: 'acts' }, x.canRate && !x.rating && button(t('rt_do'), () => tools.rateDialog(x), 'main'), button(t('open'), () => openTicket(x))));
   // Beta servers first, then the longest waiting. Tickets where it's the person's turn come after.
   const byWait = (list) => [...list].sort((a, b) => Boolean(b.since && b.beta) - Boolean(a.since && a.beta) || (a.since ?? Infinity) - (b.since ?? Infinity) || b.updated - a.updated);
@@ -249,12 +251,12 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     const boss = state().team?.boss; const level = select('f-level', upTo(state().team?.level ?? 'basic').map((l) => [l, t(`lvl_${l}`)]), 'basic');
     const about = h('div', {}); const show = () => about.replaceChildren(h('details', {}, h('summary', {}, t('lvl_show')), explain(level.value))); level.onchange = show; show();
     let sent;
-    openForm(`${t('s_ask')}: ${server.name}`, [h('p', {}, t(boss ? 's_askText' : 'rv_first')), field(t('s_reason'), reason), field(t('dis_level'), level), h('p', { className: 'soft' }, t('lvl_least')), about], t('s_askSend'), async () => { sent = await send('ask', { guildId: server.id, reason: reason.value, level: level.value }); }, false, () => sent.review ? t(sent.told ? 'rv_sent' : 'rv_sentQuiet') : t(sent.told ? 's_asked' : 's_askedQuiet'));
+    openForm([serverPic(server.name, server.icon), h('span', {}, `${t('s_ask')}: ${server.name}`)], [h('p', {}, t(boss ? 's_askText' : 'rv_first')), field(t('s_reason'), reason), field(t('dis_level'), level), h('p', { className: 'soft' }, t('lvl_least')), about], t('s_askSend'), async () => { sent = await send('ask', { guildId: server.id, reason: reason.value, level: level.value }); }, false, () => sent.review ? t(sent.told ? 'rv_sent' : 'rv_sentQuiet') : t(sent.told ? 's_asked' : 's_askedQuiet'));
   }
   // The team's own requests, before a server hears about them.
   function reviewDialog(x) {
     const level = select('f-level', upTo(x.level).map((l) => [l, t(`lvl_${l}`)]), x.level); let sent;
-    openForm(`${x.name}: ${x.guildName}`, [h('p', { className: 'result' }, h('b', {}, `${t('s_reason')} `), x.reason), field(t('dis_level'), level), h('p', { className: 'soft' }, t('rv_next'))], t('rv_yes'), async () => { sent = await send('review', { id: x.id, ok: true, level: level.value }); }, false, () => t(sent.told ? 's_asked' : 's_askedQuiet'));
+    openForm([serverPic(x.guildName, x.guildIcon), h('span', {}, `${x.name}: ${x.guildName}`)], [h('p', { className: 'result' }, h('b', {}, `${t('s_reason')} `), x.reason), field(t('dis_level'), level), h('p', { className: 'soft' }, t('rv_next'))], t('rv_yes'), async () => { sent = await send('review', { id: x.id, ok: true, level: level.value }); }, false, () => t(sent.told ? 's_asked' : 's_askedQuiet'));
   }
   function denyDialog(x) {
     const note = h('textarea', { id: 'f-note', rows: 3, maxLength: 300 });
@@ -262,7 +264,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
   }
   function reviewCard() {
     const list = data.reviews ?? []; if (!list.length) return null; const lead = state().team?.lead; const waits = list.filter((x) => x.status === 'open');
-    const line = (x) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, `${x.name} → ${x.guildName}`), h('span', { className: x.status === 'yes' ? 'tag good' : x.status === 'no' ? 'tag shut' : 'tag time' }, t(`rv_st_${x.status}`)), h('span', { className: 'tag' }, t(`lvl_${x.level}`)), h('small', {}, `${when(x.at)}${x.decidedBy ? ` · ${x.decidedBy}` : ''}`), h('small', {}, x.reason)),
+    const line = (x) => h('div', { className: 'row' }, serverPic(x.guildName, x.guildIcon, 'sign1'), h('div', { className: 'what' }, h('b', {}, `${x.name} → ${x.guildName}`), h('span', { className: x.status === 'yes' ? 'tag good' : x.status === 'no' ? 'tag shut' : 'tag time' }, t(`rv_st_${x.status}`)), h('span', { className: 'tag' }, t(`lvl_${x.level}`)), h('small', {}, `${when(x.at)}${x.decidedBy ? ` · ${x.decidedBy}` : ''}`), h('small', {}, x.reason)),
       x.status === 'open' && lead && !x.mine ? h('div', { className: 'acts' }, button(t('rv_yes'), () => reviewDialog(x), 'main'), button(t('rv_no'), () => denyDialog(x))) : null);
     const done = list.filter((x) => x.status !== 'open');
     return h('section', { className: 'card' }, h('h2', {}, t(lead ? 'rv_title' : 'rv_mine')), waits.length ? waits.map(line) : h('p', { className: 'soft' }, t('rv_none')), done.length ? h('details', {}, h('summary', {}, `${t('rv_done')} (${done.length})`), done.map(line)) : null);
@@ -288,7 +290,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     // Shown at the top of every page while it matters.
     notice(g) {
       const s = g?.support;
-      if (g?.guest) return h('div', { className: s.backup.own ? 'notice' : 'notice bad' }, h('p', {}, `${t(g.reach === 'basic' ? 's_guestLook' : 's_guest').replace('{g}', g.name).replace('{d}', when(s.until))} ${g.reach === 'basic' ? '' : backupText(s.backup)}`), button(t('s_leave'), (e) => quick(e.currentTarget, 'leave', { guildId: g.id }), 'btn'));
+      if (g?.guest) return h('div', { className: s.backup.own ? 'notice' : 'notice bad' }, serverPic(g.name, g.icon), h('p', {}, `${t(g.reach === 'basic' ? 's_guestLook' : 's_guest').replace('{g}', g.name).replace('{d}', when(s.until))} ${g.reach === 'basic' ? '' : backupText(s.backup)}`), button(t('s_leave'), (e) => quick(e.currentTarget, 'leave', { guildId: g.id }), 'btn'));
       if (!s || !['asked', 'on'].includes(s.status)) return null;
       return h('div', { className: 'notice' }, h('p', {}, t(s.status === 'on' && s.level === 'basic' ? 's_is_on_basic' : `s_is_${s.status}`).replace('{d}', s.until ? when(s.until) : '').replace('{b}', s.by ?? '').replace('{w}', s.who ?? 'Haki Dev')), button(t('s_look'), () => go('support'), 'btn'));
     },
@@ -359,7 +361,7 @@ export function supportPages({ h, icon, charts, t, button, field, select, headin
     },
     servers() {
       if (!data?.servers) return [heading(t('s_servers')), h('p', {}, t('loading'))];
-      return [heading(t('s_servers')), h('p', { className: 'soft' }, t('s_serversHelp')), h('br'), reviewCard(), h('section', { className: 'card' }, data.servers.map((s) => h('div', { className: 'row' }, h('div', { className: 'what' }, h('b', {}, s.name), betaTag(s), s.mine ? h('span', { className: 'tag' }, t('s_yours')) : s.status ? h('span', { className: s.status === 'on' ? 'tag good' : s.status === 'refused' ? 'tag shut' : 'tag' }, t(`s_st_${s.status}`)) : null, s.waiting && h('span', { className: 'tag time' }, t('rv_st_open')), s.status === 'on' && s.level && !s.mine ? h('span', { className: 'tag' }, t(`lvl_${s.level}`)) : null,
+      return [heading(t('s_servers')), h('p', { className: 'soft' }, t('s_serversHelp')), h('br'), reviewCard(), h('section', { className: 'card' }, data.servers.map((s) => h('div', { className: 'row' }, serverPic(s.name, s.icon, 'sign1'), h('div', { className: 'what' }, h('b', {}, s.name), betaTag(s), s.mine ? h('span', { className: 'tag' }, t('s_yours')) : s.status ? h('span', { className: s.status === 'on' ? 'tag good' : s.status === 'refused' ? 'tag shut' : 'tag' }, t(`s_st_${s.status}`)) : null, s.waiting && h('span', { className: 'tag time' }, t('rv_st_open')), s.status === 'on' && s.level && !s.mine ? h('span', { className: 'tag' }, t(`lvl_${s.level}`)) : null,
         s.beta && h('small', {}, t('bt_tried').replace('{a}', s.beta.done).replace('{b}', s.beta.of)), h('small', {}, `${s.members} ${t('members')}${s.status === 'on' && !s.mine ? ` · ${t('until')} ${when(s.until)}` : ''}`), h('small', {}, s.mine && s.backup.last ? t('s_lastBackup').replace('{d}', when(s.backup.last)) : backupText(s.backup, s.status))),
       h('div', { className: 'acts' }, state().team?.lead && button(t(s.beta ? 'bt_remove' : 'bt_add'), (e) => quick(e.currentTarget, 'beta', { guildId: s.id, on: !s.beta })), button(`${t('pn_button')}${s.notes?.length ? ` (${s.notes.length})` : ''}`, () => tools.notesDialog(s)), s.mine || s.status === 'on' ? button(t('open'), () => choose(s.id), 'main') : s.status === 'asked' || s.waiting ? null : button(t('s_ask'), () => askDialog(s))))))];
     },

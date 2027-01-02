@@ -1,6 +1,6 @@
 // Tickets on a phone: a list like a chat app, and a conversation with one slim box to write in.
 // A computer keeps the wide layout of support.js.
-export function phoneTickets({ h, t, icon, over, statusName, find, refresh, redraw, send, see, enterSends, ago, rate, newTicket }) {
+export function phoneTickets({ h, t, icon, serverPic, over, statusName, find, refresh, redraw, send, see, enterSends, ago, rate, newTicket }) {
   const query = matchMedia('(max-width:760px)'); const small = () => query.matches;
   const lang = () => (document.documentElement.lang === 'fr' ? 'fr' : 'en');
   const box = () => document.getElementById('dialog');
@@ -26,7 +26,7 @@ export function phoneTickets({ h, t, icon, over, statusName, find, refresh, redr
     const last = x.messages.findLast((m) => !m.auto); const name = x.mine ? t('ph_team') : x.handle;
     return h('button', { type: 'button', className: needs(x) || x.fresh ? 'ticket line1 new' : 'ticket line1', onclick: press }, x.mine ? h('img', { className: 'initial', src: '/icon.svg', alt: '' }) : face(name, name),
       h('span', { className: 'body1' }, h('span', { className: 'top1' }, h('b', {}, name), h('small', {}, ago(x.since ?? x.updated))), h('span', { className: 'said1' }, last.text),
-        h('small', { className: 'mood' }, mood(x), ` · ${x.mine ? `${t('s_ticket')} ${x.id}` : x.guildName ?? `${t('s_ticket')} ${x.id}`}`, extra)));
+        h('small', { className: 'mood' }, mood(x), ' · ', x.mine || !x.guildName ? `${t('s_ticket')} ${x.id}` : [serverPic(x.guildName, x.guildIcon, 'tiny1'), x.guildName], extra)));
   }
 
   // The conversation. `team` says which side is reading it.

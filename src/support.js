@@ -403,10 +403,12 @@ export class Support {
     this.ctx.feed?.read(user.id, { ticket: id });
   }
   isNew(ticket, userId) { return ticket.updated > ticket.seen[ticket.userId === userId ? 'user' : 'dev']; }
+  // The server's own picture. Without one, pages show its first letter.
+  iconOf(guildId) { return this.client.guilds?.cache.get(guildId)?.iconURL?.({ size: 128, extension: 'png' }) ?? null; }
   listFor(userId) {
     const all = this.isDev(userId);
     return this.data.tickets.filter((x) => all || x.userId === userId).sort((a, b) => b.updated - a.updated)
-      .map(({ seen, userId: author, lang, assignee, helper: _helper, warned: _warned, username, role, ...x }) => ({ ...x, handle: all ? this.handle({ username, userName: x.userName }) : undefined, role: all ? role ?? undefined : undefined, lang: all ? lang : undefined, beta: all ? this.beta(x.guildId) : undefined, since: all ? this.waiting({ ...x, userId: author }) : undefined, canRate: author === userId && this.mayRate({ ...x, userId: author, helper: _helper }), rating: author === userId || this.isLead(userId) || _helper === userId ? x.rating : undefined, assignee: all ? assignee ?? null : undefined, notes: all ? x.notes.map((n) => (n.files ? { ...n, files: this.crew.about(n.files) } : n)) : undefined, similar: all && !over(x) ? this.similar(x) : undefined, messages: x.messages.map(({ who, ...m }) => (all && who ? { ...m, by: who } : all && !m.dev && author !== userId ? { ...m, by: this.handle({ username, userName: x.userName }) } : m)), mine: author === userId, fresh: this.isNew({ seen, updated: x.updated, userId: author }, userId) }));
+      .map(({ seen, userId: author, lang, assignee, helper: _helper, warned: _warned, username, role, ...x }) => ({ ...x, guildIcon: x.guildId ? this.iconOf(x.guildId) : undefined, handle: all ? this.handle({ username, userName: x.userName }) : undefined, role: all ? role ?? undefined : undefined, lang: all ? lang : undefined, beta: all ? this.beta(x.guildId) : undefined, since: all ? this.waiting({ ...x, userId: author }) : undefined, canRate: author === userId && this.mayRate({ ...x, userId: author, helper: _helper }), rating: author === userId || this.isLead(userId) || _helper === userId ? x.rating : undefined, assignee: all ? assignee ?? null : undefined, notes: all ? x.notes.map((n) => (n.files ? { ...n, files: this.crew.about(n.files) } : n)) : undefined, similar: all && !over(x) ? this.similar(x) : undefined, messages: x.messages.map(({ who, ...m }) => (all && who ? { ...m, by: who } : all && !m.dev && author !== userId ? { ...m, by: this.handle({ username, userName: x.userName }) } : m)), mine: author === userId, fresh: this.isNew({ seen, updated: x.updated, userId: author }, userId) }));
   }
   // What the portal needs besides the tickets.
   tools(userId) {
@@ -497,7 +499,7 @@ export class Support {
     this.save();
   }
   // Leads see every request, the others only their own.
-  reviews(userId) { const lead = this.isLead(userId); return this.data.reviews.filter((x) => lead || x.by === userId).slice(-30).reverse().map(({ by, ...x }) => ({ ...x, mine: by === userId })); }
+  reviews(userId) { const lead = this.isLead(userId); return this.data.reviews.filter((x) => lead || x.by === userId).slice(-30).reverse().map(({ by, ...x }) => ({ ...x, guildIcon: this.iconOf(x.guildId), mine: by === userId })); }
   async request(guild, user, { why, level }) {
     this.data.access[guild.id] = { status: 'asked', reason: why, level, askedBy: user.id, who: this.nameOf(user), askedAt: Date.now(), log: this.record(guild.id)?.log ?? [] };
     this.save();
@@ -563,7 +565,7 @@ export class Support {
   servers(ownIds, viewer) {
     return [...this.client.guilds.cache.values()].filter((g) => g.available !== false && this.ctx.serves(g)).map((g) => {
       const now = this.record(g.id);
-      return { id: g.id, name: g.name, members: g.memberCount, mine: ownIds.has(g.id), beta: progressOf(this.ctx, g.id), notes: this.portal.notesFor(viewer, g.id), waiting: this.data.reviews.some((x) => x.status === 'open' && x.guildId === g.id), level: now?.level ?? null, status: now?.status ?? null, until: now?.until ?? null, backup: this.backupsOf(g) };
+      return { id: g.id, name: g.name, icon: this.iconOf(g.id), members: g.memberCount, mine: ownIds.has(g.id), beta: progressOf(this.ctx, g.id), notes: this.portal.notesFor(viewer, g.id), waiting: this.data.reviews.some((x) => x.status === 'open' && x.guildId === g.id), level: now?.level ?? null, status: now?.status ?? null, until: now?.until ?? null, backup: this.backupsOf(g) };
     }).sort((a, b) => Boolean(b.beta) - Boolean(a.beta) || a.name.localeCompare(b.name));
   }
   forget(isHere) {

@@ -63,6 +63,7 @@ test('a beta server goes first, and its admins get a list that ticks itself wher
   settings.data[guild.id].tested = { at: Date.now(), bad: 0 };
   assert.deepEqual(readBeta(ctx, guild.id).filter((x) => x.done).map((x) => x.id), ['test', 'levels', 'feedback']);
   assert.deepEqual(ctx.support.servers(new Set(), BOSS)[0].beta, { done: 3, of: TASKS.length });
+  const first = ctx.support.servers(new Set(), BOSS)[0]; assert.equal(first.icon, null); ctx.support.client.guilds.cache.get(first.id).iconURL = () => 'https://cdn.discordapp.com/x.png'; assert.equal(ctx.support.servers(new Set(), BOSS)[0].icon, 'https://cdn.discordapp.com/x.png');
   assert.ok(ctx.support.listFor(BOSS).every((x) => x.beta === true)); assert.equal(ctx.support.listFor(ctx.support.data.tickets[0].userId)[0].beta, undefined);
   assert.equal(allows('full', 'betatry'), false);
   ctx.support.setBeta(boss, { guildId: guild.id, on: false }); assert.equal(isBeta(settings, guild.id), false); assert.equal(settings.data[guild.id].levels.on, true);
