@@ -1,6 +1,9 @@
 // Every version of Haki, newest first, for the person who runs it. Only their portal shows this.
 // Add an entry on top with every release. A test checks that it is there. Times are in UTC.
 export const HISTORY = [
+  { version: '3.58.0', at: '2027-01-02T12:23Z',
+    en: ['Little switches instead of tick boxes', 'Every tick box on the website is now a switch. It slides to the right and lights up when it is on, in gold in the dark and purple in the light.', 'They work as before, also with the keyboard. Lists of roles have a little more room for them.'],
+    fr: ['De petits interrupteurs à la place des cases à cocher', 'Chaque case à cocher du site est maintenant un interrupteur. Il glisse à droite et s\'allume quand il est activé, en doré dans le thème sombre et en violet dans le clair.', 'Ils marchent comme avant, aussi au clavier. Les listes de rôles ont un peu plus de place pour eux.'] },
   { version: '3.57.0', at: '2027-01-02T12:03Z',
     en: ['Roles by level, on a ladder', 'The Levels window shows only the roles that levels give, in order, on the same ladder as the Roles page. Change a level with minus and plus, or type it.', 'The other roles wait behind "Add a role". The list no longer scrolls inside the window.', 'Windows that scroll have a thin scrollbar that matches them.'],
     fr: ['Les rôles par niveau, sur une échelle', 'La fenêtre Niveaux montre seulement les rôles donnés par les niveaux, dans l\'ordre, sur la même échelle que la page Rôles. Change un niveau avec moins et plus, ou écris-le.', 'Les autres rôles attendent derrière « Ajouter un rôle ». La liste ne défile plus dans la fenêtre.', 'Les fenêtres qui défilent ont une barre fine, assortie.'] },
