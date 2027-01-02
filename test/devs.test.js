@@ -20,7 +20,8 @@ import { Sessions } from '../src/sessions.js';
 import { TempStore } from '../src/store.js';
 import { Support } from '../src/support.js';
 import { TwoFactor } from '../src/two-factor.js';
-import { featuresMessage, NEWS, newsMessage } from '../src/whats-new.js';
+import { notesOf } from '../src/patch-notes.js';
+import { featuresMessage, newsMessage } from '../src/whats-new.js';
 import { fakeClient, fakeMember } from './fake-client.js';
 
 const BOSS = '500000000000000077'; const OWNER = '500000000000000001'; const HELPER = '500000000000000055'; const OTHER = '500000000000000066';
@@ -307,6 +308,6 @@ test('only the owner sees every update, and each release is in the list', async 
 });
 
 test('only the owner hears about the dev news', () => {
-  assert.equal(/Just for you/.test(JSON.stringify(newsMessage({ owner: true }))), NEWS.owner.length > 0);
+  assert.equal(/Just for you/.test(JSON.stringify(newsMessage({ owner: true }))), notesOf({ owner: true }).own.length > 0);
   for (const m of [newsMessage(), featuresMessage()]) assert.ok(!/dev login|Just for you/i.test(JSON.stringify(m)));
 });

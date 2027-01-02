@@ -1,23 +1,11 @@
-// What this version brings, short and fun. Other people can read it, so it never says how Haki works inside.
-// Change it with every release: Haki sends it to the owner after the update.
+// The message about an update, and /new. What it says comes from src/patch-notes.js.
 import { teller } from './lang.js';
 import { oldName } from './names.js';
+import { lastPublic, notesOf, PATCHES, written } from './patch-notes.js';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, MessageFlags, SectionBuilder, SeparatorBuilder, TextDisplayBuilder, ThumbnailBuilder } from 'discord.js';
 
-// Each item is a row of the card: an emoji and a short bold name, then one line under it.
-export const NEWS = {
-  version: '3.65.0',
-  // The version these public lines came with. News channels that had them don't get them twice.
-  since: '3.64.0',
-  title: 'Haki kept the receipts 🧾',
-  intro: 'Every update now comes with patch notes, for the curious.',
-  items: ['📋 **One button, all the details**\nOn Discord, press **Patch notes** to see what\'s new, better and fixed.', '🤫 **Just between us**\nOnly you see the list, so the channel stays calm.'],
-  // The same in French.
-  fr: { title: 'Haki a gardé les tickets de caisse 🧾', intro: 'Chaque mise à jour a maintenant ses notes de version, pour les curieux.', items: ['📋 **Un bouton, tous les détails**\nSur Discord, appuie sur **Notes de version** pour voir les nouveautés, les améliorations et les corrections.', '🤫 **Juste entre nous**\nToi seul vois la liste, donc le salon reste calme.'],
-    owner: ['🩺 **Docteur Haki t\'explique tout**\nOuvre une vérification pour savoir ce que c\'est, si c\'est grave et que faire.'] },
-  // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🩺 **Doctor Haki explains it all**\nOpen a check to see what it is, if it\'s bad and what to do.'],
-};
+// since: the version the public lines came with. News channels that had them don't get them twice.
+export const NEWS = { version: PATCHES[0].version, since: lastPublic().version };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };
 // What Haki does, for /new. One fun line each.
@@ -45,11 +33,11 @@ const FEATURES = {
     '🎫 Cache une vraie personne, sous **Assistance**',
   ],
 };
-const heading = (lang) => teller(lang)`What's new in Haki ${NEWS.version.replace(/\.0$/, '')}`;
+const heading = (lang) => notesOf({ lang, owner: true }).title;
 const VIOLET = 0x7c4dff; const YELLOW = 0xffd27a;
 
 // The same news without Discord's layout, for the update file.
-export const newsText = () => [NEWS.title, NEWS.intro, ...NEWS.items].join('\n').replaceAll('**', '');
+export const newsText = () => { const { title, rows } = notesOf(); return [title, ...rows.map(written)].join('\n').replaceAll('**', ''); };
 
 const text = (content) => new TextDisplayBuilder().setContent(content);
 const card = (color, ...parts) => {
@@ -65,11 +53,11 @@ const top = (words, avatar) => (avatar?.startsWith('https:') ? new SectionBuilde
 
 // mark: goes after the version in small letters at the bottom, so a news channel can find its own messages again.
 export function newsMessage({ lang = 'en', avatar = null, url = null, owner = false, mark = null } = {}) {
-  const t = teller(lang); const news = lang === 'fr' ? NEWS.fr : NEWS; const own = owner && news.owner.length ? news.owner : null;
-  const row = new ActionRowBuilder().addComponents(...(url ? [new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(t`Open the dashboard`).setURL(url)] : []),
-    new ButtonBuilder().setStyle(ButtonStyle.Secondary).setLabel(t`Patch notes`).setEmoji('📋').setCustomId(`patch:${NEWS.version}:${lang}`)); // src/patch-notes.js answers
-  const box = card(VIOLET, top(`-# ${heading(lang)}\n## ${news.title}\n${news.intro}`, avatar), ...news.items.map(text),
-    own && text([`**${t`Just for you`}**`, ...own].join('\n')), row, mark && text(`-# ${t`Version ${NEWS.version}`}${mark}`));
+  const t = teller(lang); const { title, rows, own } = notesOf({ lang, owner });
+  const row = url && new ActionRowBuilder().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(t`Open the dashboard`).setURL(url));
+  const [first, ...rest] = rows.map(written);
+  const box = card(VIOLET, top([`## ${title}`, first].filter(Boolean).join('\n'), avatar), ...rest.map(text),
+    own.length > 0 && text([`### ${t`Just for you`}`, ...own.map(written)].join('\n')), row, mark && text(`-# ${t`Version ${NEWS.version}`}${mark}`));
   return { components: [box], flags: MessageFlags.IsComponentsV2 };
 }
 
@@ -86,5 +74,5 @@ export const textsOf = (message) => { const out = []; const walk = (c) => { if (
 export async function lastMessages(client, userId) {
   const channel = await client.users.createDM(userId);
   const list = [...(await channel.messages.fetch({ limit: 100 })).values()].filter((m) => m.author.id === client.user.id);
-  return { greeted: list.some((m) => Object.values(GREETING).some((x) => m.content.startsWith(x) || m.content.startsWith(oldName(x)))), told: list.some((m) => textsOf(m).some((x) => [heading('en'), heading('fr')].some((h) => x.startsWith(`-# ${h}\n`)))), any: list.length > 0 };
+  return { greeted: list.some((m) => Object.values(GREETING).some((x) => m.content.startsWith(x) || m.content.startsWith(oldName(x)))), told: list.some((m) => textsOf(m).some((x) => [heading('en'), heading('fr')].some((h) => x.startsWith(`## ${h}\n`)))), any: list.length > 0 };
 }

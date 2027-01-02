@@ -1,6 +1,9 @@
 // Every version of Haki, newest first, for the person who runs it. Only their portal shows this.
 // Add an entry on top with every release. A test checks that it is there. Times are in UTC.
 export const HISTORY = [
+  { version: '3.66.0', at: '2027-01-02T15:20Z',
+    en: ['Only the patch notes', 'The message after an update, /new and the news channels now show the patch notes themselves: what is new, better and fixed. The story and the "Patch notes" button are gone.', 'Your own message also shows what changed on the portal. News channels stay quiet when a version has nothing for everyone.', 'The news window on the dashboard shows the same list.'],
+    fr: ['Seulement les notes de version', 'Le message après une mise à jour, /new et les salons de nouvelles montrent maintenant directement les notes de version : ce qui est nouveau, mieux et réparé. L\'histoire et le bouton « Notes de version » ne sont plus là.', 'Ton message montre aussi ce qui a changé sur le portail. Les salons de nouvelles restent silencieux quand une version n\'a rien pour tout le monde.', 'La fenêtre des nouveautés du tableau de bord montre la même liste.'] },
   { version: '3.65.0', at: '2027-01-02T15:10Z',
     en: ['Checks that explain themselves', 'On the overview, each check that isn\'t green opens like a dropdown. It says in plain words what it is, if it is bad and what to do, with a button to the right place.', 'For errors, Haki explains the latest one when it knows that kind. If it doesn\'t, it says so. The technical text is folded away below.'],
     fr: ['Des vérifications qui s\'expliquent', 'Sur l\'aperçu, chaque vérification qui n\'est pas verte s\'ouvre comme un menu. Elle dit simplement ce que c\'est, si c\'est grave et que faire, avec un bouton vers le bon endroit.', 'Pour les erreurs, Haki explique la dernière quand il connaît ce genre d\'erreur. Sinon, il le dit. Le texte technique est replié en dessous.'] },

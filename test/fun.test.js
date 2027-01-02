@@ -10,6 +10,7 @@ import { countMessage, describeLevels, handleBuy, levelCommand, levelOf, pointsF
 import { lifeOf } from '../src/life.js';
 import { readNews, tellNews } from '../src/news-channel.js';
 import { checkAlerts, readAlerts, twitchName, youtubeName } from '../src/social.js';
+import { notesOf } from '../src/patch-notes.js';
 import { NEWS, textsOf } from '../src/whats-new.js';
 import { ChannelType, fakeClient, fakeMember } from './fake-client.js';
 
@@ -91,6 +92,6 @@ test('the news goes to the chosen channel, once for each version, also after the
   ctx.settings.data = {}; await tellNews(client, ctx); assert.equal(posted.length, 1); assert.equal(readNews(ctx.settings, guild).channelId, channel.id);
   ctx.settings.data = {}; posted[0] = old('Version 1.0.0 · Haki News'); await tellNews(client, ctx); assert.equal(posted.length, 2);
   await actions.news(guild, { on: false }, ctx); ctx.settings.data = {}; posted.length = 1; await tellNews(client, ctx); assert.equal(posted.length, 1); assert.equal(readNews(ctx.settings, guild).on, false);
-  assert.match(last(), /\d$/, 'the mark is gone'); assert.ok(textsOf(posted[0]).includes(NEWS.items[0]), 'and nothing else');
+  assert.match(last(), /\d$/, 'the mark is gone'); assert.ok(textsOf(posted[0])[0].startsWith(`## ${notesOf().title}`), 'and nothing else');
   posted[0] = old('Version 1.0.0 · Haki News'); await actions.news(guild, { on: true, channelId: channel.id }, ctx); await actions.news(guild, { on: false }, ctx); assert.equal(posted.at(-1).embeds[0].footer.text, 'Version 1.0.0');
 });
