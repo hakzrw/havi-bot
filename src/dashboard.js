@@ -91,6 +91,7 @@ const FILES = {
   '/chat.js': ['../web/chat.js', 'text/javascript'],
   '/reply-swap.js': ['../web/reply-swap.js', 'text/javascript'],
   '/phone-tickets.js': ['../web/phone-tickets.js', 'text/javascript'],
+  '/check-help.js': ['../web/check-help.js', 'text/javascript'],
   '/charts.js': ['../web/charts.js', 'text/javascript'],
   '/niches.js': ['niches.js', 'text/javascript'],
   '/text.js': ['../web/text.js', 'text/javascript'],
