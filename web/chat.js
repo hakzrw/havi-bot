@@ -192,8 +192,7 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
     const stamp = () => [m.pinned ? icon('pin') : null, m.edited ? `${t('ct_edited')} ` : '', clock(m.at), m.mine ? ticks(m.seen) : null];
     const name = h('b', { className: 'name1' }, x?.name ?? m.by); name.style.color = `light-dark(${tone(m.who)[0]},${tone(m.who)[1]})`;
     return h('div', { className: `msg bub${m.mine ? ' own' : ''}${near ? ' near' : ''}${m.you ? ' forMe' : ''}${glow === m.id ? ' glow' : ''}${menu === m.id ? ' chosen' : ''}${m.reactions ? ' liked' : ''}`, 'data-id': m.id },
-      m.mine || direct ? null : near ? h('span', { className: 'gap1' }) : disc(x ?? { name: m.by, id: m.who }),
-      h('div', { className: 'told' }, tools(m), near || m.mine || direct ? null : h('div', { className: 'name2' }, name, h('small', {}, position(m.title))),
+      h('div', { className: 'told' }, tools(m), near ? null : disc(x ?? { name: m.by, id: m.who }), near || m.mine || direct ? null : h('div', { className: 'name2' }, name, h('small', {}, position(m.title))),
         old ? (old.id ? h('button', { type: 'button', className: 'quoted', title: t('ct_seeFirst'), onclick: () => goTo(old.id) }, h('b', {}, old.mine ? t('ct_self') : old.by), h('span', {}, inShort(old))) : h('p', { className: 'quoted' }, h('span', {}, t('ct_origGone')))) : null,
         m.kind === 'escalated' ? h('b', { className: 'flag' }, icon('escalate'), t('ct_escalated')) : m.kind === 'note' ? h('b', { className: 'flag' }, icon('note'), m.head) : m.kind === 'voice' ? h('b', { className: 'flag' }, icon('mic'), t('vm_title')) : null,
         m.ticket ? card(m.ticket, true) : null, m.files.length ? h('div', { className: 'files' }, m.files.map((f) => show(f, m.kind === 'voice'))) : null,
