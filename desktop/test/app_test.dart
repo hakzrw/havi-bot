@@ -71,6 +71,8 @@ void main() {
     await t.pumpWidget(HakiApp(keep: Pocket(), lang: 'fr', mode: ThemeMode.light)); await t.pump(); await t.pump();
     expect(find.text('Se connecter au portail dev'), findsOneWidget); expect(find.byType(Logo), findsOneWidget); expect(find.text('Sunny Reef'), findsNothing);
     await t.tap(find.text("Utiliser mon application d'authentification")); await t.pump(); expect(find.text('Ton code'), findsOneWidget);
+    await t.ensureVisible(find.textContaining('Faire un tour')); await t.pump(); await t.tap(find.textContaining('Faire un tour')); await t.pump(); expect(find.text('Sunny Reef'), findsOneWidget);
+    await t.tap(named('Ton statut')); await t.pumpAndSettle(); await t.ensureVisible(find.text('Se déconnecter')); await t.tap(find.text('Se déconnecter')); await t.pumpAndSettle(); expect(find.text('Se connecter au portail dev'), findsOneWidget);
   });
   testWidgets('search finds words inside a ticket', (t) async {
     await start(t); await t.enterText(find.widgetWithText(TextField, 'Search tickets'), 'poll every'); await t.pump();

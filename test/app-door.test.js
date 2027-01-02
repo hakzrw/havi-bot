@@ -23,7 +23,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'app-')); const { client, guil
 const home = fakeClient().guild; Object.assign(home, { id: '20', name: 'Home', ownerId: BOSS, client }); client.guilds.cache.set('20', home); client.application = { owner: { id: BOSS } };
 const sent = []; client.users = { send: async (id, m) => { sent.push([id, JSON.stringify(m)]); }, fetch: async (id) => ({ id, username: `u${id.slice(-2)}`, bot: false }) };
 const file = (n, d) => new JsonFile(path.join(dir, n), d); const settings = file('s.json', {});
-const ctx = { store: new TempStore(path.join(dir, 't.json')), cases: file('c.json', []), settings, assistant: new Assistant(), serves: () => true, online: true, publicUrl: 'https://havi.example', dataDir: dir, keepsData: true, sessions: new Sessions(file('ss.json', {})), backups: new Backups(path.join(dir, 'b'), settings) };
+const ctx = { store: new TempStore(path.join(dir, 't.json')), cases: file('c.json', []), settings, assistant: new Assistant(), serves: () => true, online: true, publicUrl: 'https://havi.example', dataDir: dir, keepsData: true, sessions: new Sessions(file('sessions.json', {})), backups: new Backups(path.join(dir, 'b'), settings) };
 ctx.managers = new Managers(client, ctx); ctx.twoFactor = new TwoFactor(file('two.json', {}), { keepsData: true }); ctx.devs = new Devs(file('devs.json', {}), client, ctx, { keepsData: true });
 ctx.feed = new Feed(file('notices.json', {}), '1.0.0'); ctx.logins = new Logins(file('logins.json', {})); ctx.support = new Support(file('support.json', {}), client, ctx);
 let port; const logins = {};
@@ -60,7 +60,7 @@ test('the app signs in with the code from Discord, and its key opens nothing els
   const unknown = await act(null, 'code', { login: 'nobody' }); const known = await act(null, 'code', { login: logins[ANA] });
   assert.deepEqual([unknown.status, Object.keys(unknown.json)], [known.status, Object.keys(known.json)]);
   assert.equal((await act(null, 'enter', { ask: known.json.ask, code: '00000000x' })).json.code, 'wrong_otp');
-  const key = await signIn(ANA); assert.match(key, /^[\w-]{43}$/); assert.ok(!fs.readFileSync(path.join(dir, 'ss.json'), 'utf8').includes(key));
+  const key = await signIn(ANA); assert.match(key, /^[\w-]{43}$/); assert.ok(!fs.readFileSync(path.join(dir, 'sessions.json'), 'utf8').includes(key));
   // Not as a cookie, and not at the website's own addresses.
   for (const url of ['/api/state', '/api/support', '/api/sessions']) { assert.equal((await ask('GET', url, { key })).status, 401); assert.equal((await ask('GET', url, { more: { cookie: `__Host-havi=${key}` } })).status, 401); }
   const web = ctx.sessions.create(ANA); assert.equal((await ask('GET', '/app/v1/room?room=team', { key: web })).status, 401); assert.equal((await ask('GET', '/app/v1/room?room=team', { more: { cookie: `__Host-havi=${web}` } })).status, 401);
@@ -86,7 +86,7 @@ test('the line starts with everything, then says only what changed', async () =>
   const { id } = await ctx.support.open({ id: OWNER, name: 'hakz' }, guild, { kind: 'problem', text: 'It broke' });
   const news = await until(l, (x) => x.tickets); assert.equal(news.first, undefined); assert.equal(news.people, undefined); const [x] = news.tickets; assert.equal(news.tickets.length, 1); assert.deepEqual([x.id, x.server, x.fresh, x.messages[0].text], [id, guild.name, true, 'It broke']);
   assert.ok(!JSON.stringify(news).includes(OWNER)); // nobody's Discord id, as on the website
-  assert.equal((await act(key, 'answer', { id, text: 'On it!' })).json.ok, true); const after1 = (await until(l, (y) => y.tickets)).tickets[0]; assert.deepEqual([after1.status, after1.assignee, after1.messages.at(-1).dev], ['waiting', ANA, true]);
+  assert.equal((await act(key, 'answer', { id, text: 'On it!' })).json.ok, true); const after1 = (await until(l, (y) => y.tickets)).tickets[0]; assert.deepEqual([after1.status, after1.assignee, after1.messages.at(-1).mine], ['waiting', ANA, true]);
   // What the team says about the ticket never reaches the person who wrote it.
   await act(key, 'say', { room: `ticket:${id}`, text: 'odd one' }); const talk = await until(l, (y) => y.rooms); assert.equal(talk.rooms[0].room, `ticket:${id}`); assert.equal(talk.tickets, undefined);
   assert.equal((await ask('GET', `/app/v1/room?room=ticket:${id}`, { key })).json.messages[0].text, 'odd one'); assert.ok(!JSON.stringify(ctx.support.listFor(OWNER)).includes('odd one'));
@@ -106,6 +106,7 @@ test('the same rights as on the website', async () => {
 test('someone who leaves the team, or signs out, loses the line at once', async () => {
   const one = ctx.sessions.createApp(ANA, 'Windows'); const two = ctx.sessions.createApp(ANA, 'Windows'); const a = await line(one); const b = await line(two); await a.next(); await b.next();
   await act(one, 'out'); assert.equal(await until(a, () => false), null); assert.equal((await act(one, 'here')).status, 401); assert.equal((await act(two, 'here')).status, 200);
+  const c = await line(ctx.sessions.createApp(ANA, 'Mac')); await c.next(); const t0 = Date.now(); ctx.sessions.end(ANA, null, ctx.sessions.list(ANA).find((x) => x.device === 'Haki app · Mac').id); assert.equal(await until(c, () => false), null); assert.ok(Date.now() - t0 < 5000); // from the website
   ctx.devs.remove({ id: ANA }); assert.equal(await until(b, () => false), null); assert.equal((await act(two, 'here')).status, 401);
 });
 

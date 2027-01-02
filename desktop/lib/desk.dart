@@ -30,7 +30,7 @@ class _DeskState extends State<Desk> {
   // Does something with Haki, and says so when it didn't work.
   Future<bool> attempt(Future<void> Function() act) async {
     try { await act(); return true; } on Trouble catch (e) {
-      if (mounted) ScaffoldMessenger.of(context)..hideCurrentSnackBar()..showSnackBar(SnackBar(content: Text(t.trouble(e.code, e.message)), behavior: SnackBarBehavior.floating, width: 420));
+      if (mounted && e.code != 'session') ScaffoldMessenger.of(context)..hideCurrentSnackBar()..showSnackBar(SnackBar(content: Text(t.trouble(e.code, e.message)), behavior: SnackBarBehavior.floating, width: 420));
       return false;
     }
   }

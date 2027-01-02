@@ -109,7 +109,7 @@ abstract class Store extends ChangeNotifier {
 
 // Made-up people and servers, to try the app before it can sign in.
 class DemoStore extends Store {
-  DemoStore() {
+  DemoStore({this.onOut}) {
     DateTime ago(int minutes, [int seconds = 0]) => DateTime.now().subtract(Duration(minutes: minutes, seconds: seconds));
     me = Person('sam', 'Sam', 0xff7c4dff, 'busy', ago(12, 7));
     people = [me, Person('alex', 'Alex', 0xffa12a5e, 'available', ago(84, 7)), Person('nadia', 'Nadia', 0xff5f6b14, 'break', ago(8, 42)), Person('leo', 'Leo', 0xff0f6f60, 'off', null)];
@@ -140,6 +140,7 @@ class DemoStore extends Store {
     ];
     alerts = [Alert(3, 'team_mention', ago(8), name: 'Alex', room: 'team'), Alert(2, 'ticket_new', ago(18), name: 'Jonas', ticket: 11, read: true), Alert(1, 'ticket_new', ago(31), name: 'Aya', ticket: 10, read: true)];
   }
+  final VoidCallback? onOut;
   late final Map<String, List<Message>> said;
   @override
   late final Person me;
@@ -179,5 +180,5 @@ class DemoStore extends Store {
   @override
   Future<void> readAlerts([Alert? one]) async { for (final x in alerts) { if (one == null || x == one) x.read = true; } notifyListeners(); }
   @override
-  Future<void> signOut() async {}
+  Future<void> signOut() async => onOut?.call();
 }

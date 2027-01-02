@@ -130,7 +130,7 @@ class LiveStore extends Store {
   int _place(Room r) => r.person != null ? 1000 + people.indexWhere((p) => p.id == r.person) : r.id == 'team' ? 0 : int.tryParse(r.id.replaceFirst('ch:', '')) ?? 999;
   Ticket _ticket(Map<String, dynamic> t) => Ticket(
     t['id'], t['handle'] ?? t['who'], Server(t['server'] ?? '', icon: t['icon']), t['kind'],
-    [for (final m in t['messages'] as List) Message(m['by'] ?? '', m['text'], _at(m['at']), team: m['dev'] == true, mine: m['dev'] == true && m['by'] == me.name)],
+    [for (final m in t['messages'] as List) Message(m['by'] ?? '', m['text'], _at(m['at']), team: m['dev'] == true, mine: m['mine'] == true)],
     assignee: t['assignee'], fresh: t['fresh'] == true, status: t['status'], lang: t['lang'] ?? 'en',
   );
 

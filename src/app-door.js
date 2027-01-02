@@ -10,7 +10,7 @@ const BEAT = 20_000; // shows that the line still works, and notices statuses th
 const CALM = 250; // several changes at once go out together
 const MAX_LINES = 5; // for one person
 const MAX_OVER = 40; // finished tickets
-const MATTERS = /^(?:support|team|notices|devs|portal)\.json$/; // files that the app shows something from; chats lie in a folder of their own
+const MATTERS = /^(?:support|team|notices|devs|portal|sessions)\.json$/; // files that the app shows something from; chats lie in a folder of their own
 const ALERTS = /^(?:ticket_(?:new|answer|over|escalated|assigned|late)|team_|shift_)/;
 const OVER = ['resolved', 'closed'];
 const mark = (value) => crypto.createHash('sha1').update(JSON.stringify(value)).digest('base64url').slice(0, 12);
@@ -49,10 +49,10 @@ export class AppDoor {
 
   // What someone sees now. Each part names its fields one by one, so nothing new slips out by itself.
   tickets(userId) {
-    const all = this.ctx.support.listFor(userId); let over = 0;
+    const all = this.ctx.support.listFor(userId); const me = this.ctx.support.profile({ id: userId }).name; const mine = this.ctx.team.nameNow(userId); let over = 0;
     return all.filter((x) => !OVER.includes(x.status) || (over += 1) <= MAX_OVER).map((x) => ({
       id: x.id, kind: x.kind, status: x.status, who: x.userName, handle: x.handle, server: x.guildName, icon: x.guildIcon ?? null, lang: x.lang, assignee: x.assignee, at: x.at, updated: x.updated, fresh: x.fresh, own: x.mine,
-      messages: x.messages.map((m) => ({ by: m.by, text: m.text, at: m.at, dev: m.dev === true })),
+      messages: x.messages.map((m) => ({ by: m.by, text: m.text, at: m.at, dev: m.dev === true, mine: m.dev === true && [me, mine].includes(m.by) })),
     }));
   }
   rooms(userId) {

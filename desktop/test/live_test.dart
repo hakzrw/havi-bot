@@ -6,7 +6,7 @@ import 'package:haki_portal/live.dart';
 import 'package:haki_portal/store.dart';
 
 Map<String, dynamic> person(String id, String name, {bool me = false, String status = 'available'}) => {'id': id, 'name': name, 'title': 'Dev', 'me': me, 'boss': false, 'avatar': null, 'status': status, 'since': 1000, 'words': null};
-Map<String, dynamic> ticket(int id, int at, {String text = 'Help', String status = 'open'}) => {'id': id, 'kind': 'problem', 'status': status, 'who': 'hakz', 'handle': '@hakz', 'server': 'Home', 'icon': null, 'lang': 'fr', 'assignee': null, 'at': at, 'updated': at, 'fresh': true, 'own': false, 'messages': [{'by': '@hakz', 'text': text, 'at': at, 'dev': false}]};
+Map<String, dynamic> ticket(int id, int at, {String text = 'Help', String status = 'open'}) => {'id': id, 'kind': 'problem', 'status': status, 'who': 'hakz', 'handle': '@hakz', 'server': 'Home', 'icon': null, 'lang': 'fr', 'assignee': null, 'at': at, 'updated': at, 'fresh': true, 'own': false, 'messages': [{'by': '@hakz', 'text': text, 'at': at, 'dev': false, 'mine': false}]};
 Map<String, dynamic> room(String id, String v, {int fresh = 0}) => {'room': id, 'kind': 'channel', 'key': 'general', 'name': null, 'fresh': fresh, 'last': null, 'v': v};
 final first = {'first': true, 'people': [person('2', 'Alex K.'), person('1', 'Sam', me: true)], 'tickets': [ticket(1, 1000), ticket(2, 2000)], 'rooms': [room('ch:1', 'a'), room('team', 'a', fresh: 2)], 'alerts': [], 'replies': [{'id': 1, 'title': 'Hi', 'titleFr': '', 'en': '', 'fr': 'Salut {name}', 'kinds': ['problem']}]};
 
@@ -44,6 +44,10 @@ void main() {
     String? why = 'no'; final store = open(onOut: (x) => why = x); await until(() => store.ready);
     await lines.last.close(); await until(() => lines.length == 2); expect(store.online, true); expect(store.tickets.length, 2);
     status = 401; await expectLater(store.say('team', 'x'), throwsA(isA<Trouble>().having((x) => x.code, 'code', 'session'))); expect(why, 'session');
+  });
+  test('when Haki ends the line and the key, the app signs out by itself', () async {
+    String? why; final store = open(onOut: (x) => why = x); await until(() => store.ready);
+    status = 401; await lines.last.close(); await until(() => why != null); expect(why, 'session');
   });
   test('no connection is trouble that the app has words for', () async {
     final port = server.port; await server.close(force: true);

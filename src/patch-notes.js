@@ -6,6 +6,9 @@ import { ContainerBuilder, MessageFlags, TextDisplayBuilder } from 'discord.js';
 import { teller } from './lang.js';
 
 export const PATCHES = [
+  { version: '3.67.0',
+    team: { en: { new: ['Your Dev portal has an app for Windows and Mac. Tickets, people and team chat on one screen, no browser tabs to lose', 'It shows up under "Your sessions", and you can sign it out from there'] },
+      fr: { new: ['Ton portail dev a une app pour Windows et Mac. Tickets, équipe et chat sur un seul écran, sans onglets à perdre', 'Elle apparaît dans « Tes sessions », et tu peux la déconnecter de là'] } } },
   { version: '3.66.0',
     en: { better: ['The patch notes are the message now. No button, no treasure hunt', 'Only what matters, one line each'] },
     fr: { better: ['Les notes de version sont maintenant le message. Pas de bouton, pas de chasse au trésor', 'Seulement l\'essentiel, une ligne à la fois'] },

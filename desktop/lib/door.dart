@@ -9,11 +9,11 @@ import 'store.dart';
 import 'words.dart';
 
 class Door extends StatefulWidget {
-  const Door({super.key, required this.line, required this.words, required this.onKey, required this.onLang, this.why});
+  const Door({super.key, required this.line, required this.words, required this.onKey, required this.onLang, required this.onLook, this.why});
   final Line line;
   final Words words;
   final void Function(String key) onKey;
-  final VoidCallback onLang;
+  final VoidCallback onLang, onLook; // onLook: made-up people, without signing in
   final String? why; // why the last sign-in ended
   @override
   State<Door> createState() => _DoorState();
@@ -64,6 +64,7 @@ class _DoorState extends State<Door> {
       Tap(onTap: busy ? null : go, radius: 22, color: look.accent, padding: const EdgeInsets.symmetric(vertical: 11), child: Text(t(busy ? 'loading' : typing ? 'enter' : 'sendcode'), textAlign: TextAlign.center, style: TextStyle(color: look.onAccent, fontSize: 15, fontWeight: FontWeight.w600))),
       const SizedBox(height: 6),
       if (ask != null) small(t('again'), () => setState(() { ask = null; wrong = null; code.clear(); })) else small(t(app ? 'usedm' : 'useapp'), () => setState(() { app = !app; wrong = null; code.clear(); })),
+      if (ask == null) small(t('look'), widget.onLook),
       small(t('other'), widget.onLang),
     ]))))));
   }

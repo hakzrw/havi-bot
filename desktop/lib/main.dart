@@ -32,6 +32,7 @@ class _HakiAppState extends State<HakiApp> {
   late ThemeMode mode = widget.mode ?? ThemeMode.system;
   late final AppLifecycleListener life;
   late Line line = Line(address: widget.address);
+  late Store? demo = widget.demo;
   LiveStore? live; String? why; bool looked = false;
 
   @override
@@ -59,9 +60,9 @@ class _HakiAppState extends State<HakiApp> {
   void onMode(bool dark) { setState(() => mode = dark ? ThemeMode.dark : ThemeMode.light); widget.keep.write('colors', dark ? 'dark' : 'light'); }
 
   Widget screen() {
-    final words = Words(lang); final store = widget.demo ?? live;
+    final words = Words(lang); final store = demo ?? live;
     if (!looked) return const Scaffold();
-    if (store == null) return Door(key: ObjectKey(line), line: line, words: words, why: why, onLang: onLang, onKey: (key) { widget.keep.write('key', key); enter(key); });
+    if (store == null) return Door(key: ObjectKey(line), line: line, words: words, why: why, onLang: onLang, onLook: () => setState(() => demo = DemoStore(onOut: () => setState(() => demo = null))), onKey: (key) { widget.keep.write('key', key); enter(key); });
     Widget desk() => Desk(key: ObjectKey(store), store: store, words: words, onLang: onLang, onMode: onMode);
     return store is! LiveStore ? desk() : ListenableBuilder(listenable: store, builder: (context, _) => store.ready ? desk() : Scaffold(body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const Logo(size: 64), const SizedBox(height: 16), Text(words(store.online ? 'loading' : 'lost'))]))));
   }
