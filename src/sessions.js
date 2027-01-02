@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 const LINK_TIME = 10 * 60_000;
 const PENDING_TIME = 10 * 60_000; // to type the second code
 const DAY = 24 * 3_600_000;
+const APP_TIME = 30 * DAY; // the same, for the desktop app
 const SESSION_TIME = 60 * DAY; // since the last visit, so whoever comes back stays signed in
 // What a browser calls itself, in a few words.
 function device(agent) {
@@ -45,10 +46,25 @@ export class Sessions {
   find(session, pending) {
     if (!session) return null;
     const found = Object.hasOwn(this.file.data, hash(session)) ? this.file.data[hash(session)] : null;
-    return found && found.expires > Date.now() && Boolean(found.pending) === pending ? found.userId : null;
+    return found && !found.app && found.expires > Date.now() && Boolean(found.pending) === pending ? found.userId : null;
   }
   user(session) { return this.find(session, false); }
   pending(session) { return this.find(session, true); }
+  // The desktop app has a key of its own. It opens the app's door and nothing else, and a browser's session doesn't open that door.
+  createApp(userId, system) {
+    const key = secret(); const now = Date.now();
+    this.file.data[hash(key)] = { userId, app: true, expires: now + APP_TIME, at: now, seen: now, device: ['Haki app', system].filter(Boolean).join(' · ') };
+    this.file.save();
+    return key;
+  }
+  app(key) {
+    const found = key && Object.hasOwn(this.file.data, hash(key)) ? this.file.data[hash(key)] : null;
+    return found?.app && found.expires > Date.now() ? found.userId : null;
+  }
+  visitApp(key) {
+    const own = this.file.data[hash(key)]; const now = Date.now();
+    if (now - own.seen > 60_000) { own.seen = now; own.expires = now + APP_TIME; this.file.soon(); }
+  }
   // Each visit moves the end further away. Returns true when the browser should keep its cookie longer too.
   visit(session) {
     if (!this.user(session)) return false;

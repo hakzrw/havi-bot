@@ -1,4 +1,5 @@
 // The control page. It listens on this computer only, and every request needs the private key.
+import { AppDoor } from './app-door.js';
 import { readDoor, readWelcome } from './door.js';
 import { readTiktok } from './tiktok.js';
 import { finishLink, readLink, takeLink, tiktokReady } from './tiktok-link.js';
@@ -242,6 +243,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
     if (client.application?.botPublic === false && Date.now() - asked > 60_000) { asked = Date.now(); await client.application.fetch().catch(() => {}); } // it may be on by now
     return client.application?.botPublic !== false;
   };
+  const appDoor = online && logins && ctx.support ? new AppDoor(client, ctx) : null;
   let bound;
   const server = http.createServer(async (req, res) => {
     const send = (status, body, headers = {}) => {
@@ -266,6 +268,7 @@ export async function startDashboard({ client, ctx, invite, dataDir, saveKey, up
       const origins = online ? [publicUrl] : [`http://localhost:${bound}`, `http://127.0.0.1:${bound}`];
       if (!origins.some((o) => o && new URL(o).host === req.headers.host)) return send(403, 'Forbidden');
       const url = new URL(req.url, `http://${req.headers.host}`);
+      if (appDoor && url.pathname.startsWith('/app/')) return await appDoor.handle(req, res, url, { json, readBody });
       const cookieName = online ? '__Host-havi' : `haven_${bound}`;
       const ours = origins.includes(req.headers.origin) && req.headers['content-type']?.startsWith('application/json');
       // The team's own way in. Whoever is signed in goes on at once.

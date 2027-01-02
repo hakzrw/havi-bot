@@ -1,4 +1,5 @@
 // Small JSON files on disk, written safely. A second copy lies next to each one, for when the first is damaged.
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -29,9 +30,12 @@ export function writeSafely(file, text) {
   for (const one of [file, `${file}.copy`]) { fs.writeFileSync(`${one}.tmp`, text); fs.renameSync(`${one}.tmp`, one); }
 }
 
+// Says which file was just saved, for whoever shows what is in it.
+export const saved = new EventEmitter().setMaxListeners(0);
+
 export class JsonFile {
   constructor(file, initial, { strict = false } = {}) { this.file = file; this.data = readSafely(file, initial, strict); }
   // For things that change all the time: writes them together, a little later.
   soon() { this.timer ??= setTimeout(() => this.save(), 20_000); this.timer.unref?.(); }
-  save() { clearTimeout(this.timer); this.timer = null; writeSafely(this.file, JSON.stringify(this.data, null, 2)); }
+  save() { clearTimeout(this.timer); this.timer = null; writeSafely(this.file, JSON.stringify(this.data, null, 2)); saved.emit('save', this.file); }
 }

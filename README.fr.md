@@ -15,6 +15,7 @@ Gérer un serveur devrait ressembler à une fête, pas à une déclaration d'imp
 - 🛡️ **Il garde la porte** pendant que tu dors, et passe le balai après. 🧹
 - 💾 **Il se souvient** de tout, au cas où quelqu'un appuie sur le mauvais bouton.
 - 🔔 **Il te fait signe** quand il se passe quelque chose, annonce tes nouveaux TikTok et apporte ses notes de version à chaque mise à jour.
+- 🖥️ **Son équipe a son propre bureau :** les personnes qui répondent à tes tickets ont maintenant une vraie app sur ordinateur. Café non compris. ☕
 - 📱 **Il tient dans ta poche,** en français ou en anglais.
 
 Tu as déjà un serveur ? Haki s'installe sans toucher aux meubles. 🪑 Tu quittes un autre bot ? Il porte les cartons, et personne ne perd son niveau. 📦
