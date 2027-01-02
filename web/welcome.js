@@ -15,8 +15,7 @@ let lang = (localStorage.lang ?? navigator.language).startsWith('fr') ? 'fr' : '
 let discord = false; let open = null; let legal = false; // not known yet
 let setup = 'community'; let feature = 'listen';
 const pick = (text) => text.split('|')[lang === 'fr' ? 1 : 0];
-const storm = scene({ h, label: (paused) => (paused ? WORDS[lang].play : WORDS[lang].pause) });
-$('window').append(storm.el);
+$('window').append(scene({ h }).el);
 
 // One row of tabs with one panel. The arrow keys move between the tabs.
 function tabs({ id, label, list, now, choose, panel }) {
@@ -104,7 +103,7 @@ function draw() {
   $('end').replaceChildren(...[h('h2', {}, w.end.title), p(open === false ? w.end.textClosed : w.end.text), h('div', { className: 'cta' }, ...[addButton(w), h('a', { className: 'btn big', href: '/tickets' }, w.end.ticket)].filter(Boolean))]);
   $('foot').replaceChildren(p(w.foot), h('div', {}, ...[h('a', { href: '/faq' }, w.nav.faq), legal && h('a', { href: '/privacy' }, w.privacy), legal && h('a', { href: '/terms' }, w.terms)].filter(Boolean),
     h('button', { type: 'button', id: 'shadeBtn', onclick: () => { nextTheme(); draw(); $('shadeBtn').focus(); } }, w[theme()])));
-  known(); storm.show();
+  known();
 }
 // What depends on the answer of the server.
 function known() {

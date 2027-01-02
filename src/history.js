@@ -1,6 +1,9 @@
 // Every version of Haki, newest first, for the person who runs it. Only their portal shows this.
 // Add an entry on top with every release. A test checks that it is there. Times are in UTC.
 export const HISTORY = [
+  { version: '3.56.1', at: '2027-01-02T11:57Z',
+    en: ['No more button on the sunset', 'The pause button on the public home page is gone, and the scene keeps moving. It stays still for people who asked their device for less movement.'],
+    fr: ['Plus de bouton sur le coucher de soleil', 'Le bouton pause de la page d\'accueil publique est parti, et la scène bouge toujours. Elle reste immobile pour les gens qui ont demandé moins de mouvement à leur appareil.'] },
   { version: '3.56.0', at: '2027-01-02T11:43Z',
     en: ['The lighthouse at dusk', 'The top of the public home page is now one wide scene: a sunset, a calm sea and the lighthouse below the words. It replaced the round window with the storm.', 'The light turns and the sea moves. The button in the corner pauses it, and it starts still for people who asked their device for less movement.'],
     fr: ['Le phare au crépuscule', 'Le haut de la page d\'accueil publique est maintenant une grande scène : un coucher de soleil, une mer calme et le phare sous les mots. Elle remplace la fenêtre ronde et sa tempête.', 'La lumière tourne et la mer bouge. Le bouton dans le coin met la scène en pause, et elle démarre à l\'arrêt pour les gens qui ont demandé moins de mouvement à leur appareil.'] },

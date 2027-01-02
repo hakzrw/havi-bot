@@ -6,7 +6,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, Message
 
 // Each item is a row of the card: an emoji and a short bold name, then one line under it.
 export const NEWS = {
-  version: '3.56.0',
+  version: '3.56.1',
   // The version these public lines came with. News channels that had them don't get them twice.
   since: '3.55.0',
   title: 'Haki got dressed up ✨',
@@ -14,9 +14,9 @@ export const NEWS = {
   items: ['🎨 **Cards and colors everywhere**\nA little color tells you right away what is on, off or locked.', '👀 **Your server at a glance**\nChannels and Members have a card that counts for you. Tap a line to see only those.'],
   // The same in French.
   fr: { title: 'Haki s\'est mis sur son 31 ✨', intro: 'Chaque page porte maintenant le look de la page Rôles.', items: ['🎨 **Des cartes et des couleurs partout**\nUne touche de couleur te dit tout de suite ce qui est activé, désactivé ou verrouillé.', '👀 **Ton serveur d\'un coup d\'œil**\nSalons et Membres ont une carte qui compte pour toi. Touche une ligne pour ne voir que ça.'],
-    owner: ['🌅 **Le soleil se couche sur le phare**\nLa page d\'accueil publique s\'ouvre sur une mer calme. Le hublot est parti.'] },
+    owner: ['🌅 **Le soleil se couche sur le phare**\nLa page d\'accueil publique s\'ouvre sur une mer calme. Plus de hublot, plus de bouton : juste la vue.'] },
   // Only for the person who runs Haki. Never shown by /new.
-  owner: ['🌅 **Sunset at the lighthouse**\nThe public home page opens on a calm sea. The porthole is gone.'],
+  owner: ['🌅 **Sunset at the lighthouse**\nThe public home page opens on a calm sea. No porthole, no button, just the view.'],
 };
 // How Haki's first message starts.
 export const GREETING = { en: "Hi! I'm Haki", fr: "Salut ! C'est Haki" };
