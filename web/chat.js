@@ -64,22 +64,29 @@ export function teamChat({ h, t, icon, button, field, select, toast, post, openF
   // The next time the clock shows this, today or tomorrow
   const nextAt = (value) => { if (!value) return null; const d = new Date(); const [hour, min] = value.split(':').map(Number); d.setHours(hour, min, 0, 0); if (d <= new Date()) d.setDate(d.getDate() + 1); return d.getTime(); };
   const timeIn = (ms) => (ms > Date.now() ? new Date(ms).toTimeString().slice(0, 5) : '');
-  const backField = (own) => h('input', { id: 'f-until', type: 'time', value: timeIn(own.until) });
+  // The field for the time, with buttons for the usual ones. A button keeps the exact moment, so "15 min" counts down from 15:00.
+  function backField(own) {
+    const input = h('input', { id: 'f-until', type: 'time', value: timeIn(own.until) }); let exact = null;
+    const show = () => { for (const el of quick.children) el.setAttribute('aria-pressed', String(exact?.min === Number(el.dataset.min))); };
+    const quick = h('div', { className: 'soon1' }, [15, 30, 60].map((min) => h('button', { type: 'button', 'data-min': String(min), 'aria-pressed': 'false', onclick: () => { exact = exact?.min === min ? null : { min }; input.value = exact ? timeIn(Date.now() + min * 60_000) : ''; show(); } }, t(`sh_soon${min}`))));
+    input.oninput = () => { exact = null; show(); };
+    return { el: h('div', {}, field(t('sh_back'), input), quick), at: () => (exact ? Date.now() + exact.min * 60_000 : nextAt(input.value)) };
+  }
   const noBack = (status) => ['available', 'off'].includes(status);
   // When someone is back, and a reminder that only they get
   function myTimes(own) {
     const until = backField(own); const after = select('f-after', [0, 15, 30, 45, 60].map((n) => [String(n), n ? t('sh_afterMin').replace('{n}', n) : t('sh_afterNever')]), String(own.after ?? 0)); const none = noBack(own.status);
-    openForm(t('sh_times'), [none ? h('p', { className: 'soft' }, t('sh_noBack')) : h('div', {}, field(t('sh_back'), until), h('p', { className: 'soft' }, t('sh_backHelp'))), h('div', {}, field(t('sh_after'), after), h('p', { className: 'soft' }, t('sh_afterHelp')))],
-      t('save'), () => send('times', { until: none ? null : nextAt(until.value), after: Number(after.value) }));
+    openForm(t('sh_times'), [none ? h('p', { className: 'soft' }, t('sh_noBack')) : h('div', {}, until.el, h('p', { className: 'soft' }, t('sh_backHelp'))), h('div', {}, field(t('sh_after'), after), h('p', { className: 'soft' }, t('sh_afterHelp')))],
+      t('save'), () => send('times', { until: none ? null : until.at(), after: Number(after.value) }));
   }
   // A status in someone's own words. They also say what it means for new tickets.
   function ownStatus(own) {
     const words = h('input', { id: 'f-words', maxLength: 40, required: true, autocomplete: 'off', value: own.words ?? '', placeholder: t('sh_ownHint') });
     const add = (emoji) => { const rest = words.value.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''); words.value = `${emoji} ${rest}`.slice(0, 40); words.focus(); };
     const kind = select('f-own', ['available', 'busy', 'away', 'off'].map((s) => [s, t(`sh_own_${s}`)]), own.words && ['available', 'busy', 'away', 'off'].includes(own.status) ? own.status : 'busy');
-    const until = backField(own); const back = h('div', {}, field(t('sh_back'), until)); const fit = () => { back.hidden = noBack(kind.value); }; kind.onchange = fit; fit();
+    const until = backField(own); const back = until.el; const fit = () => { back.hidden = noBack(kind.value); }; kind.onchange = fit; fit();
     openForm(t('sh_ownTitle'), [field(t('sh_ownWords'), words), h('div', { className: 'emojis' }, ['☕', '🍽️', '🎧', '📚', '🏫', '🛠️', '🚗', '🤒', '🌴', '😴'].map((e) => h('button', { type: 'button', 'aria-label': e, onclick: () => add(e) }, e))), field(t('sh_ownKind'), kind), back, h('p', { className: 'soft' }, t('sh_ownSeen'))],
-      t('save'), () => send('shift', { status: kind.value, words: words.value, until: noBack(kind.value) ? null : nextAt(until.value) }), false, () => told(kind.value, own));
+      t('save'), () => send('shift', { status: kind.value, words: words.value, until: noBack(kind.value) ? null : until.at() }), false, () => told(kind.value, own));
     words.focus();
   }
   const myShift = () => {
