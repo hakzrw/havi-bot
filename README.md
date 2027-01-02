@@ -43,7 +43,7 @@ It speaks English or French, one at a time, and it fits in your pocket: the phon
 
 Choose your server, then write `/dashboard` in it. Haki takes it from there.
 
-Just looking? [Take the tour](https://havi-bot-production.up.railway.app). Watch a server build itself, and find the elephant before the robots do. 🐘
+Just looking? [Take the tour](https://havi-bot-production.up.railway.app). Watch a server build itself, and find the elephant before the robots do. 🐘 The sunset over the lighthouse is free. 🌅
 
 Stuck, or have an idea? Try the [quick answers](https://havi-bot-production.up.railway.app/faq), or [open a ticket](https://havi-bot-production.up.railway.app/tickets). A real person answers, already knowing which server you mean, and you can write back without leaving Discord. 💬 On the website, just hit Enter and off it goes. ⌨️ On your phone, it feels like texting a friend. 📱 And the bell sorts your news into neat little piles. 🔔 The team whispers about it backstage first, so you get one good answer instead of five, and Haki sweeps up their old files. 🤫🧹 They only come into your server if you hand them the key. 🔑 Happy with the answer? Leave some stars. ⭐
 
